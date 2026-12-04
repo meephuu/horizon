@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   RoadmapReadOnlyError,
+  activateMilestone,
   addMilestone,
   addSubtask,
   addTask,
@@ -203,6 +204,22 @@ describe("editing rewrites only the lines that changed", () => {
     const after = serializeRoadmap(updateSubtask(parseRoadmap(SPEC), "t1", 1, { done: true }));
     expect(changedLines(SPEC, after)).toEqual([8]);
     expect(after).toContain("  - [x] Add Tailwind and design tokens\n");
+  });
+
+  it("reads and writes a milestone start date", () => {
+    const text = "## A {#m1 status:active start:2026-11-14 due:2026-12-20}\n";
+    const r = parseRoadmap(text);
+    expect([r.milestones[0].start, r.milestones[0].due]).toEqual(["2026-11-14", "2026-12-20"]);
+    expect(serializeRoadmap(r)).toBe(text);
+    expect(serializeRoadmap(updateMilestone(r, "m1", { start: "2026-11-15" }))).toBe(text.replace("11-14", "11-15"));
+    expect(isReadOnly(parseRoadmap("## A {#m1 start:soon}\n"))).toBe(true);
+  });
+
+  it("sets the start date when a milestone becomes active, but keeps one already set", () => {
+    const after = serializeRoadmap(activateMilestone(parseRoadmap(SPEC), "m2", "2026-12-04"));
+    expect(after).toContain("## v0.2 — Polish {#m2 status:active start:2026-12-04 due:2027-01-15}\n");
+    const set = parseRoadmap("## A {#m1 start:2026-11-01}\n");
+    expect(serializeRoadmap(activateMilestone(set, "m1", "2026-12-04"))).toBe("## A {#m1 status:active start:2026-11-01}\n");
   });
 
   it("changes a milestone heading", () => {

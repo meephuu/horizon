@@ -82,7 +82,7 @@ Plain Markdown that people and Claude can both read and edit. Metadata goes in `
 ```markdown
 # Roadmap
 
-## v0.1 — MVP {#m1 status:active due:2026-12-20}
+## v0.1 — MVP {#m1 status:active start:2026-11-14 due:2026-12-20}
 
 - [/] Set up Tauri project {#t1 priority:high due:2026-12-05}
   Scaffold the app with React + Tailwind and wire the palette tokens.
@@ -99,7 +99,7 @@ Plain Markdown that people and Claude can both read and edit. Metadata goes in `
 Rules:
 | Syntax | Meaning |
 |---|---|
-| `## Title {#m1 …}` | Milestone. Attributes: `status:active\|planned\|done`, `due:YYYY-MM-DD` |
+| `## Title {#m1 …}` | Milestone. Attributes: `status:active\|planned\|done`, `start:YYYY-MM-DD`, `due:YYYY-MM-DD`. `start` is set by Horizon when a milestone is created or becomes active; if it's missing, the Dashboard's horizon line starts at the previous milestone's `due`, or else at the project's `createdAt` |
 | `- [ ]` | Task: todo |
 | `- [/]` | Task: in progress |
 | `- [x]` | Task: done |

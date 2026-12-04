@@ -176,6 +176,102 @@
   .kbd {
     @apply rounded-xs border border-border-strong px-[5px] font-mono text-2xs leading-4 text-subtle;
   }
+  .num {
+    @apply text-stat font-medium tracking-[-0.02em] tnum;
+  }
+
+  /* Horizon line (Dashboard focus card): thin track, eclipse fill up to today, the sun on the today line,
+     one tick per week. Set --p (0–100%) inline. */
+  .horizon {
+    position: relative;
+    height: 40px;
+  }
+  .horizon .track {
+    position: absolute; left: 0; right: 0; top: 18px; height: 1px;
+    background: var(--border-strong);
+  }
+  .horizon .fill {
+    position: absolute; left: 0; top: 17px; height: 3px; width: var(--p);
+    border-radius: 3px; background: var(--eclipse);
+    transform-origin: left; animation: horizon-rise 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .horizon .pace {
+    position: absolute; left: var(--p); top: 6px; height: 25px;
+    border-left: 1px dashed var(--muted-foreground);
+  }
+  .horizon .tip {
+    position: absolute; left: var(--p); top: 18px; width: 0; height: 0;
+    animation: horizon-tip 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .horizon .tip::before {
+    content: ""; position: absolute; left: -80px; top: -9px; width: 160px; height: 18px;
+    background: radial-gradient(50% 50% at 50% 50%, rgb(255 246 234 / 0.95) 0%, rgb(255 193 116 / 0.55) 18%,
+      rgb(225 98 53 / 0.22) 45%, rgb(225 98 53 / 0) 72%);
+  }
+  .horizon .tip::after {
+    content: ""; position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--core); box-shadow: 0 0 10px 2px rgb(255 193 116 / 0.65);
+  }
+  .horizon .ticks { position: absolute; left: 0; right: 0; top: 24px; height: 6px; }
+  .horizon .ticks i { position: absolute; top: 0; width: 1px; height: 6px; background: var(--border-strong); }
+  .horizon .ticks i.past { background: rgb(255 246 234 / 0.4); }
+
+  .meter {
+    position: relative; height: 3px; overflow: hidden; border-radius: 3px;
+    background: var(--border-strong);
+  }
+  .meter > span {
+    position: absolute; inset: 0 auto 0 0; border-radius: 3px;
+    background: rgb(255 246 234 / 0.45);
+  }
+
+  /* Task status dot: todo (ring), in progress (half), done (filled). */
+  .st {
+    width: 14px; height: 14px; flex: none; border-radius: 50%;
+    border: 1.5px solid var(--subtle);
+  }
+  .st.prog {
+    border-color: var(--gold); padding: 2px; background-clip: content-box;
+    background-image: conic-gradient(var(--gold) 0 50%, transparent 50% 100%);
+  }
+  .st.done { border-color: var(--muted-foreground); background: var(--muted-foreground); }
+  .st.cancel { border-style: dashed; opacity: 0.7; }
+
+  /* Roadmap list: tag chips, subtask boxes, the active-milestone dot. */
+  .chip {
+    display: inline-flex; align-items: center; gap: 2px; height: 18px; padding: 0 6px;
+    border: 1px solid var(--border); border-radius: 4px;
+    font-size: 11px; line-height: 16px; color: var(--subtle); white-space: nowrap;
+  }
+  .sub-box {
+    width: 13px; height: 13px; flex: none; display: grid; place-items: center;
+    border-radius: 3px; border: 1.5px solid var(--subtle);
+  }
+  .sub-box.on { background: var(--muted-foreground); border-color: var(--muted-foreground); }
+  .sub-box.on::after {
+    content: ""; width: 6px; height: 3px; transform: translateY(-1px) rotate(-45deg);
+    border: solid var(--background); border-width: 0 0 1.5px 1.5px;
+  }
+  .ms-dot {
+    width: 8px; height: 8px; flex: none; border-radius: 50%;
+    background: linear-gradient(135deg, #ffc174, #e16235 55%, #a12032);
+  }
+
+  .live { position: relative; width: 8px; height: 8px; flex: none; }
+  .live::before, .live::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ember);
+  }
+  .live::after { animation: var(--animate-pulse-ring); }
+}
+
+@keyframes horizon-rise {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes horizon-tip {
+  from { left: 0; opacity: 0; }
+  30% { opacity: 1; }
+  to { left: var(--p); }
 }
 
 @utility tnum {

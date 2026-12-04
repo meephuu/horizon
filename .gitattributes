@@ -1,0 +1,2 @@
+# The roadmap tests compare files byte for byte, so the fixtures must keep LF endings on every checkout.
+src/lib/roadmap/fixtures/** text eol=lf

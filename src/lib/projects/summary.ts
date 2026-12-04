@@ -1,0 +1,125 @@
+// What the Dashboard and sidebar show, computed from parsed roadmaps. Pure functions: `today` is passed in.
+import { allTasks, milestoneStatus, taskPriority, type Milestone, type Roadmap, type Task } from "@/lib/roadmap";
+import { addDays, daysBetween, toISODate } from "@/lib/dates";
+import type { Project } from "./model";
+
+const isOpen = (t: Task) => t.status === "todo" || t.status === "in_progress";
+const tasksOf = (m: Milestone) => m.items.filter((i): i is Task => i.kind === "task");
+
+/** Todo + in progress, across the whole roadmap. */
+export function openTaskCount(r: Roadmap | null): number {
+  return r ? allTasks(r).filter(isOpen).length : 0;
+}
+
+/** The active milestone due soonest; one with no due date comes last. */
+export function focusMilestone(r: Roadmap | null): Milestone | null {
+  if (!r) return null;
+  const active = r.milestones.filter((m) => milestoneStatus(m) === "active");
+  // A stable sort keeps file order between milestones with the same (or no) due date.
+  return [...active].sort((a, b) => (a.due ?? "9999-12-31").localeCompare(b.due ?? "9999-12-31"))[0] ?? null;
+}
+
+/** Done tasks out of all tasks, leaving cancelled ones out. */
+export function milestoneProgress(m: Milestone): { done: number; total: number; percent: number } {
+  const tasks = tasksOf(m).filter((t) => t.status !== "cancelled");
+  const done = tasks.filter((t) => t.status === "done").length;
+  return { done, total: tasks.length, percent: tasks.length ? Math.round((done / tasks.length) * 100) : 0 };
+}
+
+/**
+ * Where the milestone's horizon line starts: its `start:`, else the previous milestone's `due:`,
+ * else the day the project was added.
+ */
+export function milestoneStart(r: Roadmap, m: Milestone, createdAt: string): string {
+  if (m.start) return m.start;
+  const i = r.milestones.indexOf(m);
+  for (let j = i - 1; j >= 0; j--) {
+    const due = r.milestones[j].due;
+    if (due) return due;
+  }
+  const created = new Date(createdAt);
+  return Number.isNaN(created.getTime()) || created.getTime() === 0 ? (m.due ?? toISODate(new Date())) : toISODate(created);
+}
+
+export interface Timeline {
+  start: string;
+  due: string;
+  /** Today's position from start to due, 0–1. */
+  elapsed: number;
+  daysLeft: number;
+  /** Days from start at each full week. */
+  weekTicks: number[];
+  spanDays: number;
+  /** Tasks done minus the tasks expected by now if work went at an even pace. */
+  aheadBy: number;
+}
+
+export function milestoneTimeline(r: Roadmap, m: Milestone, createdAt: string, today: string): Timeline | null {
+  if (!m.due) return null;
+  const start = milestoneStart(r, m, createdAt);
+  const spanDays = daysBetween(start, m.due);
+  if (spanDays <= 0) return null;
+  const elapsed = Math.min(1, Math.max(0, daysBetween(start, today) / spanDays));
+  const { done, total } = milestoneProgress(m);
+  const weekTicks: number[] = [];
+  for (let d = 7; d < spanDays; d += 7) weekTicks.push(d);
+  return { start, due: m.due, elapsed, daysLeft: daysBetween(today, m.due), weekTicks, spanDays, aheadBy: done - total * elapsed };
+}
+
+export function paceText(aheadBy: number): string {
+  const n = Math.round(Math.abs(aheadBy));
+  if (n === 0) return "On pace";
+  return `About ${n} task${n === 1 ? "" : "s"} ${aheadBy < 0 ? "behind" : "ahead of"} pace`;
+}
+
+const PRIORITY_RANK = { high: 0, medium: 1, low: 2 } as const;
+
+/** In progress first, then todo by priority (file order within each). */
+export function nextTasks(m: Milestone, count: number): Task[] {
+  const tasks = tasksOf(m);
+  const doing = tasks.filter((t) => t.status === "in_progress");
+  const todo = tasks.filter((t) => t.status === "todo").sort((a, b) => PRIORITY_RANK[taskPriority(a)] - PRIORITY_RANK[taskPriority(b)]);
+  return [...doing, ...todo].slice(0, count);
+}
+
+/**
+ * The project to put in the focus card: the active project you changed most recently that has an
+ * active milestone; if none has one, the most recently changed active project. Projects with a
+ * problem (e.g. a roadmap.md with errors) are left out.
+ */
+export function focusProject(projects: Project[]): Project | null {
+  const active = projects
+    .filter((p) => p.meta.status === "active" && p.roadmap && !p.problem)
+    .sort((a, b) => (b.roadmapModified ?? 0) - (a.roadmapModified ?? 0));
+  return active.find((p) => focusMilestone(p.roadmap)) ?? active[0] ?? null;
+}
+
+export interface DueItem {
+  kind: "task" | "milestone";
+  title: string;
+  due: string;
+  project: Project;
+  /** Days from today (negative = overdue). */
+  inDays: number;
+}
+
+/** Open tasks and unfinished milestones due within `days` (overdue ones included), soonest first. */
+export function dueSoon(projects: Project[], today: string, days = 7): DueItem[] {
+  const until = addDays(today, days);
+  const items: DueItem[] = [];
+  for (const project of projects) {
+    if (!project.roadmap || project.meta.status !== "active") continue;
+    for (const m of project.roadmap.milestones) {
+      if (m.due && m.due <= until && milestoneStatus(m) !== "done") {
+        items.push({ kind: "milestone", title: m.title, due: m.due, project, inDays: daysBetween(today, m.due) });
+      }
+      if (milestoneStatus(m) === "done") continue;
+      for (const t of tasksOf(m)) {
+        if (t.due && t.due <= until && isOpen(t)) {
+          items.push({ kind: "task", title: t.title, due: t.due, project, inDays: daysBetween(today, t.due) });
+        }
+      }
+    }
+  }
+  return items.sort((a, b) => a.due.localeCompare(b.due));
+}

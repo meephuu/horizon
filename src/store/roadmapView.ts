@@ -1,0 +1,59 @@
+// How each project's Roadmap tab is set up (filters, folded milestones, open drawer). Kept in
+// memory for this run of the app, so leaving a project and coming back keeps your view.
+import { create } from "zustand";
+import { DEFAULT_FILTERS, type TaskFilters, type TaskRef } from "@/lib/roadmap";
+
+export type RoadmapViewMode = "list" | "board";
+export type ProjectTab = "overview" | "roadmap" | "activity" | "settings";
+
+export interface ProjectView {
+  tab: ProjectTab;
+  mode: RoadmapViewMode;
+  filters: TaskFilters;
+  /** Milestone index → unfolded? Missing means "use the default" (active milestones open). */
+  open: Record<number, boolean>;
+  /** Milestones whose "N done" fold is open. */
+  showDone: Record<number, boolean>;
+  /** Tasks whose subtasks are unfolded in the list, by ID or position key. */
+  expanded: Record<string, boolean>;
+  /** The toolbar's "+ Task" bumps `n` to open the add field at the bottom of `milestone`. */
+  addTask: { milestone: number; n: number } | null;
+}
+
+const freshView = (): ProjectView => ({
+  tab: "roadmap",
+  mode: "list",
+  filters: DEFAULT_FILTERS,
+  open: {},
+  showDone: {},
+  expanded: {},
+  addTask: null,
+});
+
+type ViewState = {
+  views: Record<string, ProjectView>;
+  /** The task open in the drawer. */
+  drawer: { path: string; ref: TaskRef } | null;
+  update: (path: string, fn: (v: ProjectView) => Partial<ProjectView>) => void;
+  openDrawer: (path: string, ref: TaskRef) => void;
+  closeDrawer: () => void;
+};
+
+export const useRoadmapView = create<ViewState>((set, get) => ({
+  views: {},
+  drawer: null,
+  update: (path, fn) => {
+    const v = get().views[path] ?? freshView();
+    set({ views: { ...get().views, [path]: { ...v, ...fn(v) } } });
+  },
+  openDrawer: (path, ref) => set({ drawer: { path, ref } }),
+  closeDrawer: () => set({ drawer: null }),
+}));
+
+export function useProjectView(path: string): ProjectView {
+  return useRoadmapView((s) => s.views[path]) ?? FALLBACK;
+}
+const FALLBACK = freshView();
+
+/** Key for a task in `expanded`: its ID, or its position while it has none. */
+export const refKey = (ref: TaskRef): string => ref.id ?? `@${ref.milestone}:${ref.item}`;

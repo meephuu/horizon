@@ -1,0 +1,149 @@
+import { AlertTriangle, CodeXml, RefreshCw, Terminal, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { ProjectFolderArt } from "@/components/project-icons";
+import { Button } from "@/components/ui/button";
+import { TYPE_LABEL, problemText, type Project } from "@/lib/projects/model";
+import { openTaskCount } from "@/lib/projects/summary";
+import { useEditor } from "@/store/editor";
+import { useProjectView, useRoadmapView, type ProjectTab } from "@/store/roadmapView";
+import { RoadmapTab } from "./RoadmapTab";
+import { TaskDrawer } from "./TaskDrawer";
+
+export const TAB_LABEL: Record<ProjectTab, string> = {
+  overview: "Overview",
+  roadmap: "Roadmap",
+  activity: "Activity",
+  settings: "Settings",
+};
+
+const STATUS_PILL: Record<Project["meta"]["status"], string | null> = { active: null, paused: "Paused", done: "Done", archived: "Archived" };
+
+function Header({ project }: { project: Project }) {
+  const { meta } = project;
+  const pill = STATUS_PILL[meta.status];
+  return (
+    <header className="max-w-[1640px] px-6 pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <ProjectFolderArt color={meta.color} />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5">
+              <h1 className="truncate">{meta.name}</h1>
+              {pill && <span className="flex-none rounded-full border border-border px-2 py-0.5 text-2xs text-muted-foreground">{pill}</span>}
+            </div>
+            {meta.description && <p className="mt-0.5 text-sm text-muted-foreground">{meta.description}</p>}
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-2xs">
+              <span className="rounded-xs border border-border-strong bg-muted px-1.5 py-px text-muted-foreground">{TYPE_LABEL[meta.type]}</span>
+              <span className="px-1 font-mono text-subtle">{project.path}</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button disabled title="Comes in a later step">
+            <CodeXml strokeWidth={1.75} />
+            Open in editor
+          </Button>
+          <Button variant="sunset" disabled title="Comes in Step 3: starts Claude Code in this folder">
+            <Terminal className="size-4" strokeWidth={1.75} />
+            Start Claude
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function Tabs({ project, tab, onTab }: { project: Project; tab: ProjectTab; onTab: (t: ProjectTab) => void }) {
+  return (
+    <nav className="sticky top-12 z-[5] mt-4 border-b border-border bg-background/95 px-6" aria-label="Project sections">
+      <div className="flex gap-6 text-sm" role="tablist">
+        {(Object.keys(TAB_LABEL) as ProjectTab[]).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            className={cn(
+              "relative py-2.5",
+              tab === t
+                ? "font-medium text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            onClick={() => onTab(t)}
+          >
+            {TAB_LABEL[t]}
+            {t === "roadmap" && project.roadmap && (
+              <span className="tnum ml-1 text-2xs font-normal text-subtle">{openTaskCount(project.roadmap)}</span>
+            )}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+function NoticeBanner({ path }: { path: string }) {
+  const notice = useEditor((s) => s.notices[path]);
+  const dismiss = useEditor((s) => s.dismissNotice);
+  if (!notice) return null;
+  const Icon = notice.kind === "reloaded" ? RefreshCw : AlertTriangle;
+  return (
+    <div
+      role="alert"
+      className={cn(
+        "mx-6 mt-4 flex max-w-[1592px] items-start gap-3 rounded-sm border px-3 py-2 text-xs",
+        notice.kind === "reloaded" ? "border-border-strong bg-muted" : "border-crimson/60 bg-crimson/10",
+      )}
+    >
+      <Icon className={cn("mt-0.5 size-3.5 flex-none", notice.kind === "reloaded" ? "text-gold" : "text-ember")} strokeWidth={1.75} />
+      <span className="flex-1 leading-5">{notice.text}</span>
+      <button className="grid size-5 place-items-center rounded-xs text-subtle hover:bg-muted hover:text-foreground" aria-label="Dismiss" onClick={() => dismiss(path)}>
+        <X className="size-3.5" strokeWidth={1.75} />
+      </button>
+    </div>
+  );
+}
+
+function ProblemCard({ project }: { project: Project }) {
+  return (
+    <div className="max-w-[1640px] px-6 pt-4">
+      <section role="alert" className="card flex gap-3 p-4">
+        <AlertTriangle className="mt-0.5 size-4 flex-none text-ember" strokeWidth={1.75} />
+        <div>
+          <p className="text-sm font-semibold">This project needs attention</p>
+          <p className="mt-1 text-xs text-muted-foreground">{project.problem && problemText(project.problem)}</p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Placeholder({ tab }: { tab: ProjectTab }) {
+  return (
+    <div className="max-w-[1640px] px-6 pt-4">
+      <section className="card p-4">
+        <p className="text-sm font-semibold">{TAB_LABEL[tab]} comes later</p>
+        <p className="mt-1 text-xs text-muted-foreground">This tab is built in Step 4. The Roadmap tab works now.</p>
+      </section>
+    </div>
+  );
+}
+
+export function ProjectPage({ project }: { project: Project }) {
+  const { tab } = useProjectView(project.path);
+  const update = useRoadmapView((s) => s.update);
+
+  let body;
+  if (tab !== "roadmap") body = <Placeholder tab={tab} />;
+  else if (!project.roadmap) body = <ProblemCard project={project} />;
+  else body = <RoadmapTab project={project} />;
+
+  return (
+    <>
+      <Header project={project} />
+      <Tabs project={project} tab={tab} onTab={(t) => update(project.path, () => ({ tab: t }))} />
+      <NoticeBanner path={project.path} />
+      {body}
+      <TaskDrawer />
+    </>
+  );
+}

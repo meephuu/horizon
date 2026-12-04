@@ -11,7 +11,12 @@ type TaskPatch = Partial<{
   tags: string[];
 }>;
 
-type MilestonePatch = Partial<{ title: string; status: MilestoneStatus | undefined; due: string | undefined }>;
+type MilestonePatch = Partial<{
+  title: string;
+  status: MilestoneStatus | undefined;
+  start: string | undefined;
+  due: string | undefined;
+}>;
 
 const blank = (): RawLine => ({ kind: "raw", text: "" });
 const isBlank = (i: MilestoneItem) => i.kind === "raw" && i.text.trim() === "";
@@ -190,6 +195,11 @@ export function updateMilestone(r: Roadmap, id: string, patch: MilestonePatch): 
   return mapMilestone(r, id, (m) => ({ ...m, ...patch }));
 }
 
+/** Marks a milestone active. If it has no start date yet, `today` becomes its start. */
+export function activateMilestone(r: Roadmap, id: string, today: string): Roadmap {
+  return mapMilestone(r, id, (m) => ({ ...m, status: "active", start: m.start ?? today }));
+}
+
 export function addMilestone(
   r: Roadmap,
   fields: { title: string } & MilestonePatch,
@@ -205,6 +215,21 @@ export function addMilestone(
   }
   milestones.push({ kind: "milestone", id, extra: [], items: [], ...fields });
   return { roadmap: { ...r, milestones, finalNewline: true }, id };
+}
+
+/** Removes a milestone with everything under it (the UI only offers this for milestones without tasks). */
+export function removeMilestone(r: Roadmap, id: string): Roadmap {
+  const index = r.milestones.findIndex((m) => m.id === id);
+  if (index === -1) throw new Error(`No milestone #${id}`);
+  const milestones = r.milestones.filter((m) => m.id !== id);
+  // Removing the last one: the blank lines that separated it from the one before go too.
+  const prev = milestones[index - 1];
+  if (index === r.milestones.length - 1 && prev) {
+    const items = [...prev.items];
+    while (items.length && isBlank(items[items.length - 1])) items.pop();
+    milestones[index - 1] = { ...prev, items };
+  }
+  return { ...r, milestones };
 }
 
 /** Gives every milestone and task without an ID the next free one (`#m<n>`, `#t<n>`), in file order. */

@@ -216,8 +216,8 @@ function parseMilestone(text: string, line: string, lineNo: number, issues: Issu
     if (key === "status") {
       if ((MILESTONE_STATUSES as readonly string[]).includes(value)) m.status = value as Milestone["status"];
       else issues.push({ line: lineNo, severity: "error", message: `Unknown milestone status "${value}". Use active, planned or done.` });
-    } else if (key === "due") {
-      if (isValidDate(value)) m.due = value;
+    } else if (key === "due" || key === "start") {
+      if (isValidDate(value)) m[key] = value;
       else issues.push({ line: lineNo, severity: "error", message: `"${value}" isn't a date. Use YYYY-MM-DD.` });
     } else {
       m.extra.push(tok);

@@ -1,6 +1,9 @@
 import type { ComponentType, ReactNode } from "react";
+import { ContextMenu } from "radix-ui";
 import {
   Activity,
+  AlertTriangle,
+  FolderMinus,
   FolderPlus,
   LayoutGrid,
   ListChecks,
@@ -12,6 +15,10 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNav, type Page } from "@/store/nav";
+import { useProjects } from "@/store/projects";
+import { problemText, type Project } from "@/lib/projects/model";
+import { openTaskCount } from "@/lib/projects/summary";
+import { ProjectFolderIcon } from "@/components/project-icons";
 import logo from "@/assets/horizon-logo-glow.svg";
 
 const navItem =
@@ -45,7 +52,65 @@ function NavLink({
   );
 }
 
+function ProjectLink({ project }: { project: Project }) {
+  const active = useNav((s) => s.page === "project" && s.projectPath === project.path);
+  const openProject = useNav((s) => s.openProject);
+  const remove = useProjects((s) => s.remove);
+  const paused = project.meta.status === "paused";
+  const done = project.meta.status === "done";
+
+  let trailing: ReactNode = null;
+  if (project.problem) {
+    trailing = <AlertTriangle className="size-3.5 flex-none text-ember" strokeWidth={1.75} aria-label="Needs attention" />;
+  } else if (paused) {
+    trailing = <span className="text-2xs">Paused</span>;
+  } else if (done) {
+    trailing = <span className="text-2xs">Done</span>;
+  } else {
+    const open = openTaskCount(project.roadmap);
+    if (open) trailing = <span className="tnum text-2xs text-subtle">{open}</span>;
+  }
+
+  return (
+    <li>
+      <ContextMenu.Root>
+        <ContextMenu.Trigger asChild>
+          <button
+            className={cn(navItem, (paused || done) && "text-subtle", active && navItemActive)}
+            aria-current={active ? "page" : undefined}
+            title={project.problem ? problemText(project.problem) : project.path}
+            onClick={() => openProject(project.path)}
+          >
+            <ProjectFolderIcon color={project.meta.color} muted={paused || done} />
+            <span className="flex-1 truncate">{project.meta.name}</span>
+            {trailing}
+          </button>
+        </ContextMenu.Trigger>
+        <ContextMenu.Portal>
+          <ContextMenu.Content className="z-50 min-w-[200px] rounded-md border border-border-strong bg-card p-1 shadow-xl">
+            <ContextMenu.Item
+              className="flex cursor-default items-center gap-2 rounded-xs px-2 py-1.5 text-sm text-foreground outline-none data-[highlighted]:bg-muted"
+              onSelect={() => remove(project.path)}
+            >
+              <FolderMinus className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+              Remove from Horizon
+            </ContextMenu.Item>
+            <p className="px-2 pt-0.5 pb-1 text-2xs text-subtle">The folder and its files stay where they are.</p>
+          </ContextMenu.Content>
+        </ContextMenu.Portal>
+      </ContextMenu.Root>
+    </li>
+  );
+}
+
 export function Sidebar() {
+  const projects = useProjects((s) => s.projects);
+  const status = useProjects((s) => s.status);
+  const addFromPicker = useProjects((s) => s.addFromPicker);
+  const listed = projects.filter((p) => p.meta.status !== "archived");
+  const openTotal = projects.reduce((n, p) => n + (p.meta.status === "active" ? openTaskCount(p.roadmap) : 0), 0);
+  const canAdd = status === "ready";
+
   return (
     <aside className="flex w-[220px] flex-none flex-col gap-3 border-r border-border p-3">
       <button className="flex items-center gap-2.5 rounded-md border border-border bg-card px-2.5 py-2 text-left transition-colors duration-150 ease-out hover:bg-muted">
@@ -63,7 +128,11 @@ export function Sidebar() {
         <NavLink page="dashboard" icon={LayoutGrid}>
           Dashboard
         </NavLink>
-        <NavLink page="my-tasks" icon={ListChecks}>
+        <NavLink
+          page="my-tasks"
+          icon={ListChecks}
+          trailing={openTotal > 0 && <span className="tnum text-2xs text-subtle">{openTotal}</span>}
+        >
           My tasks
         </NavLink>
         <NavLink page="activity" icon={Activity}>
@@ -75,15 +144,28 @@ export function Sidebar() {
         <div className="flex items-center justify-between px-2.5 pb-1">
           <span className="text-2xs font-medium text-subtle">Projects</span>
           <button
-            className="grid size-5 place-items-center rounded-xs text-subtle hover:bg-muted hover:text-foreground"
+            className="grid size-5 place-items-center rounded-xs text-subtle hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             aria-label="Add project"
+            disabled={!canAdd}
+            onClick={addFromPicker}
           >
             <Plus className="size-3.5" strokeWidth={1.75} />
           </button>
         </div>
-        {/* Project list is filled from config.json in Step 2 Part B. */}
-        <p className="px-2.5 py-1.5 text-xs text-subtle">No projects yet</p>
-        <button className={cn(navItem, "text-subtle")}>
+        {listed.length > 0 ? (
+          <ul className="space-y-px">
+            {listed.map((p) => (
+              <ProjectLink key={p.path} project={p} />
+            ))}
+          </ul>
+        ) : (
+          status === "ready" && <p className="px-2.5 py-1.5 text-xs text-subtle">No projects yet</p>
+        )}
+        <button
+          className={cn(navItem, "mt-px text-subtle disabled:pointer-events-none disabled:opacity-50")}
+          disabled={!canAdd}
+          onClick={addFromPicker}
+        >
           <FolderPlus className="size-4" strokeWidth={1.75} />
           Add project
         </button>

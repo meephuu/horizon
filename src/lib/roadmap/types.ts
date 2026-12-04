@@ -72,6 +72,8 @@ export interface Milestone {
   title: string;
   /** Not written in the file means planned (see `milestoneStatus`). */
   status?: MilestoneStatus;
+  /** YYYY-MM-DD. When work on the milestone began; the start of the Dashboard's horizon line. */
+  start?: string;
   due?: string;
   extra: string[];
   items: MilestoneItem[];

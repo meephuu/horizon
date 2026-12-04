@@ -1,9 +1,16 @@
-import { Activity, FolderPlus, LayoutGrid, ListChecks, Plus, Settings, type LucideIcon } from "lucide-react";
+import { useEffect } from "react";
+import { Activity, ChevronRight, FolderPlus, LayoutGrid, ListChecks, Settings, X, type LucideIcon } from "lucide-react";
 import { TitleBar } from "@/components/shell/TitleBar";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { PageBar } from "@/components/shell/PageBar";
 import { Button } from "@/components/ui/button";
+import { AddProjectDialog } from "@/components/AddProjectDialog";
+import { ProjectFolderIcon } from "@/components/project-icons";
+import { Dashboard } from "@/pages/dashboard/Dashboard";
+import { ProjectPage, TAB_LABEL } from "@/pages/project/ProjectPage";
 import { pageTitles, useNav, type Page } from "@/store/nav";
+import { useProjects } from "@/store/projects";
+import { useRoadmapView } from "@/store/roadmapView";
 
 const pageIcons: Record<Page, LucideIcon> = {
   dashboard: LayoutGrid,
@@ -12,9 +19,76 @@ const pageIcons: Record<Page, LucideIcon> = {
   settings: Settings,
 };
 
+function Placeholder({ title }: { title: string }) {
+  return (
+    <div className="max-w-[1640px] px-6 pt-5 pb-10">
+      <h1>{title}</h1>
+      <section className="card mt-4 p-4">
+        <p className="text-sm font-semibold">Nothing here yet</p>
+        <p className="mt-1 text-muted-foreground">This page is built in a later step.</p>
+      </section>
+    </div>
+  );
+}
+
+function ErrorBanner() {
+  const error = useProjects((s) => s.actionError);
+  const dismiss = useProjects((s) => s.dismissError);
+  if (!error) return null;
+  return (
+    <div role="alert" className="mx-6 mt-4 flex items-center gap-3 rounded-sm border border-crimson/60 bg-crimson/10 px-3 py-2 text-xs">
+      <span className="flex-1">{error}</span>
+      <button className="grid size-5 place-items-center rounded-xs text-subtle hover:bg-muted hover:text-foreground" aria-label="Dismiss" onClick={dismiss}>
+        <X className="size-3.5" strokeWidth={1.75} />
+      </button>
+    </div>
+  );
+}
+
 export default function App() {
   const page = useNav((s) => s.page);
-  const Icon = pageIcons[page];
+  const projectPath = useNav((s) => s.projectPath);
+  const project = useProjects((s) => s.projects.find((p) => p.path === projectPath));
+  const load = useProjects((s) => s.load);
+  const canAdd = useProjects((s) => s.status === "ready");
+  const addFromPicker = useProjects((s) => s.addFromPicker);
+  const projectTab = useRoadmapView((s) => (projectPath ? (s.views[projectPath]?.tab ?? "roadmap") : null));
+
+  useEffect(() => {
+    load();
+    // Pick up edits made outside Horizon (your editor, Claude) when you come back to the window.
+    // Live file watching comes in Step 3.
+    const onFocus = () => useProjects.getState().load();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [load]);
+
+  let crumbs;
+  let body;
+  if (page === "project") {
+    crumbs = project ? (
+      <>
+        <ProjectFolderIcon color={project.meta.color} />
+        {project.meta.name}
+        {projectTab && (
+          <>
+            <ChevronRight className="size-3.5 text-subtle" strokeWidth={1.75} />
+            <span className="text-foreground">{TAB_LABEL[projectTab]}</span>
+          </>
+        )}
+      </>
+    ) : null;
+    body = project ? <ProjectPage project={project} /> : <Placeholder title="Project not found" />;
+  } else {
+    const Icon = pageIcons[page];
+    crumbs = (
+      <>
+        <Icon className="size-4" strokeWidth={1.75} />
+        {pageTitles[page]}
+      </>
+    );
+    body = page === "dashboard" ? <Dashboard /> : <Placeholder title={pageTitles[page]} />;
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -23,38 +97,21 @@ export default function App() {
         <Sidebar />
         <main className="min-w-0 flex-1 overflow-y-auto">
           <PageBar
-            crumbs={
-              <>
-                <Icon className="size-4" strokeWidth={1.75} />
-                {pageTitles[page]}
-              </>
-            }
+            crumbs={crumbs}
             actions={
               page === "dashboard" && (
-                <>
-                  <Button>
-                    <Plus strokeWidth={1.75} />
-                    New task
-                  </Button>
-                  <Button>
-                    <FolderPlus strokeWidth={1.75} />
-                    Add project
-                  </Button>
-                </>
+                <Button disabled={!canAdd} onClick={addFromPicker}>
+                  <FolderPlus strokeWidth={1.75} />
+                  Add project
+                </Button>
               )
             }
           />
-          <div className="max-w-[1640px] px-6 pt-5 pb-10">
-            <h1>{pageTitles[page]}</h1>
-            <section className="card mt-4 p-4">
-              <p className="text-sm font-semibold">Nothing here yet</p>
-              <p className="mt-1 text-muted-foreground">
-                This page gets real data from your project folders in the next part of Step 2.
-              </p>
-            </section>
-          </div>
+          <ErrorBanner />
+          {body}
         </main>
       </div>
+      <AddProjectDialog />
     </div>
   );
 }

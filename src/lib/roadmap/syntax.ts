@@ -71,13 +71,13 @@ export const taskSig = (t: Task): string =>
   JSON.stringify([t.id, t.title, t.status, t.priority, t.due, t.tags, t.extra, t.indent, t.bullet]);
 
 export const milestoneSig = (m: Milestone): string =>
-  JSON.stringify([m.id, m.title, m.status, m.due, m.extra]);
+  JSON.stringify([m.id, m.title, m.status, m.start, m.due, m.extra]);
 
 export const subtaskSig = (s: Subtask): string => JSON.stringify([s.title, s.done, s.indent, s.bullet]);
 
 export const descSig = (text: string): string => JSON.stringify([text]);
 
-// Line writers for changed or new nodes. Attribute order: #id, status/priority, due, tags, unknown.
+// Line writers for changed or new nodes. Attribute order: #id, status/priority, start, due, tags, unknown.
 
 export function formatTask(t: Task): string {
   const tokens: string[] = [];
@@ -93,6 +93,7 @@ export function formatMilestone(m: Milestone): string {
   const tokens: string[] = [];
   if (m.id) tokens.push(`#${m.id}`);
   if (m.status) tokens.push(`status:${m.status}`);
+  if (m.start) tokens.push(`start:${m.start}`);
   if (m.due) tokens.push(`due:${m.due}`);
   tokens.push(...m.extra);
   return `## ${m.title}${attrBlock(tokens)}`;
