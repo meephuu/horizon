@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Horizon — Project overview</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['var(--font-body)'],
+            mono: ['"Geist Mono"', 'Prompt', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            background: 'var(--background)',
+            foreground: 'var(--foreground)',
+            card: 'var(--card)',
+            muted: { DEFAULT: 'var(--muted)', foreground: 'var(--muted-foreground)' },
+            subtle: 'var(--subtle)',
+            border: 'var(--border)',
+            'border-strong': 'var(--border-strong)',
+            core: 'var(--core)',
+            gold: 'var(--gold)',
+            ember: 'var(--ember)',
+            crimson: 'var(--crimson)',
+            wine: 'var(--wine)',
+          },
+          fontSize: {
+            '2xs': ['11px', '14px'],
+            xs: ['12px', '16px'],
+            sm: ['13px', '18px'],
+            base: ['13px', '20px'],
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      --background: #0A090B;
+      --card: #111013;
+      --muted: #19171B;
+      --border: #232025;
+      --border-strong: #322D34;
+      --foreground: #FFF6EA;
+      --muted-foreground: #A0979A;
+      --subtle: #867D81;
+      --core: #FFF6EA;
+      --gold: #FFC174;
+      --ember: #E16235;
+      --crimson: #A12032;
+      --wine: #7A1240;
+      --ring: #E16235;
+      /* v2: orange → red for the highlight card and the primary button */
+      --sunset: linear-gradient(90deg, #C2511D 0%, #B8421F 45%, #9C2D1D 100%);
+      --sunset-card: linear-gradient(100deg, #B04819 0%, #A63B1C 40%, #922B1C 72%, #761F1A 100%);
+      /* v1 horizon line */
+      --eclipse: linear-gradient(90deg, #7A1240 0%, #A12032 30%, #E16235 62%, #FFC174 88%, #FFF6EA 100%);
+      --on-sunset: #FFFFFF;
+      color-scheme: dark;
+    }
+    html, body { background: var(--background); color: var(--foreground); }
+    body { font-size: 13px; line-height: 20px; -webkit-font-smoothing: antialiased; }
+    :root { --font-body: 'Geist', 'Prompt', ui-sans-serif, system-ui, sans-serif; /* Prompt only draws Thai: Geist has no Thai letters */ --font-title: var(--font-body); }
+    body { font-family: var(--font-body); }
+    h1, h2, h3, .num { font-family: var(--font-title); }
+    h1 { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .num { font-size: 26px; line-height: 30px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+    ::selection { background: rgba(225, 98, 53, .35); color: var(--core); }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; border: 3px solid var(--background); }
+    :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+    .sunset-card { background: var(--sunset-card); color: var(--on-sunset); border-radius: 12px; }
+    .btn-sunset { background: var(--sunset); color: var(--on-sunset); }
+    .btn-sunset:hover { filter: brightness(1.1); }
+    .btn-sunset:active { filter: brightness(.96); }
+
+    /* horizon line (from v1): thin track, eclipse fill, flared tip, pace notch, one tick per task */
+    /* v3: the sun sits on the today line; the fill shows time passed, the 43% above shows tasks done */
+    .horizon { position: relative; height: 40px; --pace: 46%; --p: var(--pace); }
+    .horizon .track { position: absolute; left: 0; right: 0; top: 18px; height: 1px; background: var(--border-strong); }
+    .horizon .fill { position: absolute; left: 0; top: 17px; height: 3px; width: var(--p); border-radius: 3px; background: var(--eclipse);
+      transform-origin: left; animation: rise 1100ms cubic-bezier(.16,1,.3,1) both; }
+    .horizon .tip { position: absolute; left: var(--p); top: 18px; width: 0; height: 0; animation: tip-in 1100ms cubic-bezier(.16,1,.3,1) both; }
+    .horizon .tip::before { content: ""; position: absolute; left: -80px; top: -9px; width: 160px; height: 18px;
+      background: radial-gradient(50% 50% at 50% 50%, rgba(255,246,234,.95) 0%, rgba(255,193,116,.55) 18%, rgba(225,98,53,.22) 45%, rgba(225,98,53,0) 72%); }
+    .horizon .tip::after { content: ""; position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--core); box-shadow: 0 0 10px 2px rgba(255,193,116,.65); }
+    .horizon .pace { position: absolute; left: var(--pace); top: 6px; height: 25px; border-left: 1px dashed var(--muted-foreground); }
+    /* one tick per week of the milestone, not per task */
+    .horizon .ticks { position: absolute; left: 0; right: 0; top: 24px; height: 6px; }
+    .horizon .ticks i { position: absolute; top: 0; width: 1px; height: 6px; background: var(--border-strong); }
+    .horizon .ticks i.past { background: rgba(255,246,234,.4); }
+    @keyframes rise { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes tip-in { from { left: 0; opacity: 0; } 30% { opacity: 1; } to { left: var(--p); } }
+
+    .meter { position: relative; height: 3px; background: var(--border-strong); border-radius: 3px; overflow: hidden; }
+    .meter > span { position: absolute; inset: 0 auto 0 0; background: rgba(255,246,234,.45); border-radius: 3px; }
+
+    .live { position: relative; width: 8px; height: 8px; flex: none; }
+    .live::before, .live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ember); }
+    .live::after { animation: pulse 2s cubic-bezier(.16,1,.3,1) infinite; }
+    @keyframes pulse { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(2.8); opacity: 0; } }
+
+    .st { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--subtle); flex: none; }
+    .st.prog { border-color: var(--gold); background: conic-gradient(var(--gold) 0 50%, transparent 50% 100%); background-clip: content-box; padding: 2px; }
+    .st.done { border-color: var(--muted-foreground); background: var(--muted-foreground); }
+
+    .kbd { font-family: "Geist Mono", monospace; font-size: 11px; line-height: 16px; padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 4px; color: var(--subtle); }
+
+    /* chart */
+    #chart svg { display: block; overflow: visible; }
+    .chart-tip { pointer-events: none; position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .horizon .fill, .horizon .tip, .live::after { animation: none; }
+    }
+  </style>
+</head>
+
+<body class="h-screen overflow-hidden font-sans">
+  <!-- inline SVG defs: folder illustration -->
+  <svg width="0" height="0" class="absolute">
+    <defs>
+      <symbol id="folder" viewBox="0 0 88 60">
+        <path d="M6 4.5h22.5c1.6 0 3 .8 3.9 2.1l3 4.4H82c1.9 0 3.5 1.6 3.5 3.5V54c0 1.9-1.6 3.5-3.5 3.5H6c-1.9 0-3.5-1.6-3.5-3.5V8c0-1.9 1.6-3.5 3.5-3.5Z" fill="#19171B" stroke="#322D34"/>
+        <path d="M2.5 18.5c0-1.9 1.6-3.5 3.5-3.5h76c1.9 0 3.5 1.6 3.5 3.5V54c0 1.9-1.6 3.5-3.5 3.5H6c-1.9 0-3.5-1.6-3.5-3.5Z" fill="#1E1B20" stroke="#3A343C"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="flex h-full flex-col">
+    <!-- Window title bar -->
+    <header class="flex h-8 flex-none items-center justify-between border-b border-border select-none" data-tauri-drag-region>
+      <div class="pl-4 text-2xs text-subtle">Horizon</div>
+      <div class="flex h-full">
+        <button class="grid h-full w-11 place-items-center text-muted-foreground hover:bg-muted" aria-label="Minimize"><i data-lucide="minus" class="h-3.5 w-3.5"></i></button>
+        <button class="grid h-full w-11 place-items-center text-muted-foreground hover:bg-muted" aria-label="Maximize"><i data-lucide="square" class="h-3 w-3"></i></button>
+        <button class="grid h-full w-11 place-items-center text-muted-foreground hover:bg-crimson hover:text-core" aria-label="Close"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
+      </div>
+    </header>
+
+    <div class="flex min-h-0 flex-1">
+      <!-- Sidebar -->
+      <aside class="flex w-[220px] flex-none flex-col gap-3 border-r border-border p-3">
+        <button class="flex items-center gap-2.5 rounded-lg border border-border bg-card px-2.5 py-2 text-left hover:bg-muted">
+          <img src="../idea/horizon-logo/horizon-logo-glow.svg" alt="" class="h-[22px] w-[40px] flex-none object-cover" />
+          <span class="flex-1 text-sm font-semibold">Horizon</span>
+          <span class="font-mono text-2xs text-subtle">v0.1</span>
+        </button>
+
+        <nav class="space-y-px">
+          <button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="search" class="h-4 w-4"></i><span class="flex-1 text-left">Search</span><span class="kbd">Ctrl K</span>
+          </button>
+          <a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="layout-grid" class="h-4 w-4"></i>Dashboard
+          </a>
+          <a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="list-checks" class="h-4 w-4"></i><span class="flex-1">My tasks</span><span class="tnum text-2xs text-subtle">23</span>
+          </a>
+          <a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="activity" class="h-4 w-4"></i>Activity
+          </a>
+        </nav>
+
+        <div class="border-t border-border pt-3">
+          <div class="flex items-center justify-between px-2.5 pb-1">
+            <span class="text-2xs font-medium text-subtle">Projects</span>
+            <button class="grid h-5 w-5 place-items-center rounded text-subtle hover:bg-muted hover:text-foreground" aria-label="Add project"><i data-lucide="plus" class="h-3.5 w-3.5"></i></button>
+          </div>
+          <ul class="space-y-px">
+            <li><a href="#" aria-current="page" class="flex items-center gap-2.5 rounded-md border border-border bg-muted px-2.5 py-1.5 font-medium">
+              <i data-lucide="folder" class="h-4 w-4 flex-none fill-ember/30 text-ember" style="fill:rgba(225,98,53,.25)"></i><span class="flex-1 truncate">Horizon</span><span class="live" aria-label="Claude live"></span></a></li>
+            <li><a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <i data-lucide="folder" class="h-4 w-4 flex-none text-crimson" style="fill:rgba(161,32,50,.3)"></i><span class="flex-1 truncate">thesis-rag</span><span class="tnum text-2xs text-subtle">4</span></a></li>
+            <li><a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <i data-lucide="folder" class="h-4 w-4 flex-none text-gold" style="fill:rgba(255,193,116,.25)"></i><span class="flex-1 truncate">portfolio-v3</span><span class="tnum text-2xs text-subtle">7</span></a></li>
+            <li><a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <i data-lucide="folder" class="h-4 w-4 flex-none text-core" style="fill:rgba(255,246,234,.18)"></i><span class="flex-1 truncate">photo-zine</span><span class="tnum text-2xs text-subtle">5</span></a></li>
+            <li><a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-subtle hover:bg-muted hover:text-foreground">
+              <i data-lucide="folder" class="h-4 w-4 flex-none"></i><span class="flex-1 truncate">budget-cli</span><span class="text-2xs">Paused</span></a></li>
+          </ul>
+          <button class="mt-px flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-subtle hover:bg-muted hover:text-foreground">
+            <i data-lucide="folder-plus" class="h-4 w-4"></i>Add project
+          </button>
+        </div>
+
+        <div class="mt-auto space-y-2">
+          <div class="rounded-lg border border-border bg-card p-3">
+            <div class="flex items-center gap-2">
+              <span class="grid h-7 w-7 place-items-center rounded-md border border-border-strong bg-muted"><i data-lucide="terminal" class="h-3.5 w-3.5 text-foreground"></i></span>
+              <div class="min-w-0">
+                <p class="text-sm font-medium">Claude Code</p>
+                <p class="text-2xs text-subtle">Connected · hooks on in 3 projects</p>
+              </div>
+            </div>
+          </div>
+          <a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="settings" class="h-4 w-4"></i>Settings
+          </a>
+        </div>
+      </aside>
+
+      <!-- Main -->
+      <main class="min-w-0 flex-1 overflow-y-auto">
+        <!-- page bar -->
+        <div class="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-border px-6" style="background:rgba(10,9,11,.96)">
+          <div class="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <i data-lucide="folders" class="h-4 w-4"></i>Projects
+            <i data-lucide="chevron-right" class="h-3.5 w-3.5 text-subtle"></i>
+            <span class="text-foreground">Horizon</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted"><i data-lucide="plus" class="h-3.5 w-3.5 text-muted-foreground"></i>New task</button>
+            <button class="grid h-8 w-8 place-items-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="More actions"><i data-lucide="ellipsis" class="h-4 w-4"></i></button>
+          </div>
+        </div>
+
+        <!-- project header: the same on every tab -->
+        <header class="max-w-[1640px] px-6 pt-5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex min-w-0 items-center gap-4">
+              <svg class="h-[52px] w-[76px] flex-none" aria-hidden="true"><use href="#folder"/><rect x="54" y="46" width="14" height="2" rx="1" fill="#E16235"/></svg>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2.5">
+                  <h1 class="text-[22px] font-semibold leading-7 tracking-[-0.02em]">Horizon</h1>
+                  <span class="flex flex-none items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-2xs text-muted-foreground"><span class="live" aria-hidden="true"></span>Claude live</span>
+                </div>
+                <p class="mt-0.5 text-sm text-muted-foreground">Desktop project manager</p>
+                <div class="mt-2 flex flex-wrap items-center gap-1.5 text-2xs">
+                  <span class="rounded border border-border-strong bg-muted px-1.5 py-px text-muted-foreground">Code</span>
+                  <button class="inline-flex items-center gap-1 rounded px-1 py-px font-mono text-subtle hover:bg-muted hover:text-foreground" title="Open in Explorer"><i data-lucide="folder-open" class="h-3 w-3"></i>D:\Work-Uni\hobby\horizon</button>
+                  <span class="text-subtle">·</span>
+                  <span class="rounded border border-border px-1.5 py-px text-subtle">Tauri 2</span>
+                  <span class="rounded border border-border px-1.5 py-px text-subtle">React</span>
+                  <span class="rounded border border-border px-1.5 py-px text-subtle">TypeScript</span>
+                  <span class="rounded border border-border px-1.5 py-px text-subtle">Tailwind</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted"><i data-lucide="code-xml" class="h-3.5 w-3.5 text-muted-foreground"></i>Open in editor</button>
+              <button class="btn-sunset inline-flex h-8 items-center gap-2 rounded-md px-3.5 text-sm font-medium"><i data-lucide="terminal" class="h-4 w-4"></i>Start Claude</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- tabs -->
+        <nav class="sticky top-12 z-10 mt-4 border-b border-border px-6" style="background:rgba(10,9,11,.96)" aria-label="Project sections">
+          <div class="flex gap-6 text-sm" role="tablist">
+            <a href="#" role="tab" aria-selected="true" class="relative py-2.5 font-medium text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-foreground">Overview</a>
+            <a href="project-roadmap.html" role="tab" aria-selected="false" class="py-2.5 text-muted-foreground hover:text-foreground">Roadmap <span class="tnum text-2xs text-subtle">21</span></a>
+            <a href="project-activity.html" role="tab" aria-selected="false" class="py-2.5 text-muted-foreground hover:text-foreground">Activity</a>
+            <a href="project-settings.html" role="tab" aria-selected="false" class="py-2.5 text-muted-foreground hover:text-foreground">Settings</a>
+          </div>
+        </nav>
+
+        <div class="max-w-[1640px] space-y-3 px-6 pb-10 pt-4">
+
+          <!-- Row 1: active milestone + Claude session -->
+          <div class="grid grid-cols-1 gap-3 min-[1180px]:grid-cols-12">
+            <section class="card flex flex-col p-4 min-[1180px]:col-span-8" aria-labelledby="ms-title">
+              <div class="flex items-start justify-between gap-3">
+                <h2 id="ms-title" class="text-sm font-semibold">v0.1 — MVP <span class="font-normal text-subtle">· Active milestone</span></h2>
+                <div class="flex items-center gap-3">
+                  <span class="text-2xs text-muted-foreground">Due <span class="text-foreground">Dec 20</span> · 19 days left</span>
+                  <button class="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">All milestones<i data-lucide="chevron-down" class="h-3 w-3"></i></button>
+                </div>
+              </div>
+
+              <div class="mt-4 flex flex-wrap items-baseline justify-between gap-3">
+                <div class="flex items-baseline gap-3">
+                  <span class="num">43%</span>
+                  <span class="text-2xs text-muted-foreground"><span class="tnum text-foreground">9</span> of <span class="tnum">21</span> tasks done</span>
+                </div>
+                <div class="flex items-center gap-4 text-2xs text-muted-foreground">
+                  <span class="flex items-center gap-1.5"><span class="st done" aria-hidden="true"></span>Done <span class="tnum text-foreground">9</span></span>
+                  <span class="flex items-center gap-1.5"><span class="st prog" aria-hidden="true"></span>In progress <span class="tnum text-foreground">1</span></span>
+                  <span class="flex items-center gap-1.5"><span class="st" aria-hidden="true"></span>Todo <span class="tnum text-foreground">11</span></span>
+                </div>
+              </div>
+              <div class="horizon mt-1" role="img" aria-label="Milestone timeline: today is 46 percent of the way from Nov 14 to Dec 20; 43 percent of tasks are done">
+                <div class="track"></div><div class="pace"></div><div class="fill"></div><div class="tip"></div><div class="ticks" id="ticks"></div>
+              </div>
+              <div class="relative h-4 font-mono text-2xs text-subtle">
+                <span class="absolute left-0">Nov 14</span>
+                <span class="absolute -translate-x-1/2" style="left:46%">today</span>
+                <span class="absolute right-0">Dec 20</span>
+              </div>
+              <p class="mt-auto pt-3 text-2xs text-subtle">About 1 task behind pace · at this rate you finish around Dec 22</p>
+            </section>
+
+            <section class="card flex flex-col p-4 min-[1180px]:col-span-4" aria-labelledby="session-title">
+              <div class="flex items-center justify-between gap-3">
+                <h2 id="session-title" class="text-sm font-semibold">Claude session</h2>
+                <span class="flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-2xs text-muted-foreground"><span class="live" aria-hidden="true"></span>Live now</span>
+              </div>
+              <p class="mt-0.5 text-2xs text-subtle">Started 14:02 · 12 min ago</p>
+
+              <div class="mt-3 flex items-center gap-2.5 rounded-md bg-muted px-2.5 py-2">
+                <span class="st prog" aria-label="In progress"></span>
+                <span class="flex-1 truncate">Roadmap file parser</span>
+                <span class="text-2xs text-ember">working on</span>
+              </div>
+
+              <dl class="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-md border border-border py-2"><dt class="text-2xs text-subtle">Time</dt><dd class="tnum mt-0.5 font-medium">12m</dd></div>
+                <div class="rounded-md border border-border py-2"><dt class="text-2xs text-subtle">Tasks ticked</dt><dd class="tnum mt-0.5 font-medium">1</dd></div>
+                <div class="rounded-md border border-border py-2"><dt class="text-2xs text-subtle">Files</dt><dd class="tnum mt-0.5 font-medium">5</dd></div>
+              </dl>
+
+              <a href="#" class="mt-auto flex items-center gap-1 pt-3 text-2xs text-muted-foreground hover:text-foreground">See it in Activity<i data-lucide="arrow-right" class="h-3 w-3"></i></a>
+            </section>
+          </div>
+
+          <!-- Row 2: next up + git -->
+          <div class="grid grid-cols-1 gap-3 min-[1180px]:grid-cols-12">
+            <section class="card flex flex-col p-4 min-[1180px]:col-span-8" aria-labelledby="next-title">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h2 id="next-title" class="text-sm font-semibold">Next up</h2>
+                  <p class="mt-0.5 text-2xs text-subtle">In progress first, then by priority, then by due date</p>
+                </div>
+                <a href="#" class="flex items-center gap-1 text-2xs text-muted-foreground hover:text-foreground">Open roadmap<i data-lucide="arrow-right" class="h-3 w-3"></i></a>
+              </div>
+
+              <div class="mt-3 grid grid-cols-[minmax(0,1fr)_56px_64px_64px_96px] px-2.5 pb-1.5 text-2xs text-subtle"><span>Task</span><span>Subtasks</span><span>Priority</span><span>Due</span><span></span></div>
+              <ul class="space-y-1.5">
+                <li class="grid grid-cols-[minmax(0,1fr)_56px_64px_64px_96px] items-center rounded-md bg-muted px-2.5 py-2">
+                  <span class="flex min-w-0 items-center gap-2.5"><span class="st prog" aria-label="In progress"></span><span class="truncate">Roadmap file parser</span></span>
+                  <span class="tnum text-2xs text-muted-foreground">2/5</span>
+                  <span class="text-2xs text-ember">High</span>
+                  <span class="font-mono text-2xs text-muted-foreground">Dec 3</span>
+                  <span class="flex items-center justify-end gap-1 text-2xs text-ember"><i data-lucide="terminal" class="h-3 w-3"></i>Claude on it</span>
+                </li>
+                <li class="grid grid-cols-[minmax(0,1fr)_56px_64px_64px_96px] items-center rounded-md bg-muted px-2.5 py-2">
+                  <span class="flex min-w-0 items-center gap-2.5"><span class="st" aria-label="Todo"></span><span class="truncate">Roadmap list view</span></span>
+                  <span class="tnum text-2xs text-muted-foreground">0/4</span>
+                  <span class="text-2xs text-ember">High</span>
+                  <span class="font-mono text-2xs text-muted-foreground">Dec 5</span>
+                  <span class="flex justify-end"><button class="inline-flex h-6 items-center gap-1 rounded border border-border-strong px-2 text-2xs text-muted-foreground hover:bg-card hover:text-foreground"><i data-lucide="terminal" class="h-3 w-3"></i>Work on it</button></span>
+                </li>
+                <li class="grid grid-cols-[minmax(0,1fr)_56px_64px_64px_96px] items-center rounded-md bg-muted px-2.5 py-2">
+                  <span class="flex min-w-0 items-center gap-2.5"><span class="st" aria-label="Todo"></span><span class="truncate">Task drawer</span></span>
+                  <span class="tnum text-2xs text-subtle">—</span>
+                  <span class="text-2xs text-muted-foreground">Medium</span>
+                  <span class="font-mono text-2xs text-muted-foreground">Dec 8</span>
+                  <span class="flex justify-end"><button class="inline-flex h-6 items-center gap-1 rounded border border-border-strong px-2 text-2xs text-muted-foreground hover:bg-card hover:text-foreground"><i data-lucide="terminal" class="h-3 w-3"></i>Work on it</button></span>
+                </li>
+              </ul>
+              <p class="mt-auto pt-3 text-2xs text-subtle">10 more todo in v0.1 — MVP</p>
+            </section>
+
+            <section class="card flex flex-col p-4 min-[1180px]:col-span-4" aria-labelledby="git-title">
+              <div class="flex items-center justify-between gap-3">
+                <h2 id="git-title" class="text-sm font-semibold">Git</h2>
+                <span class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 font-mono text-2xs text-muted-foreground"><i data-lucide="git-branch" class="h-3 w-3"></i>main</span>
+              </div>
+              <p class="mt-0.5 text-2xs text-subtle"><span class="text-gold">4 uncommitted changes</span> · 2 commits not pushed</p>
+
+              <p class="mt-3 text-2xs text-subtle">Last commits</p>
+              <ul class="mt-1 divide-y divide-border">
+                <li class="flex items-center gap-2.5 py-1.5"><span class="font-mono text-2xs text-subtle">a1b2c3d</span><span class="flex-1 truncate">Parse task attributes</span><span class="text-2xs text-subtle">2h</span></li>
+                <li class="flex items-center gap-2.5 py-1.5"><span class="font-mono text-2xs text-subtle">9f8e7d6</span><span class="flex-1 truncate">Add roadmap parser skeleton</span><span class="text-2xs text-subtle">5h</span></li>
+                <li class="flex items-center gap-2.5 py-1.5"><span class="font-mono text-2xs text-subtle">5c4b3a2</span><span class="flex-1 truncate">Design tokens in globals.css</span><span class="text-2xs text-subtle">1d</span></li>
+                <li class="flex items-center gap-2.5 py-1.5"><span class="font-mono text-2xs text-subtle">e6d5c4b</span><span class="flex-1 truncate">Set up Tauri 2 + Vite</span><span class="text-2xs text-subtle">2d</span></li>
+                <li class="flex items-center gap-2.5 py-1.5"><span class="font-mono text-2xs text-subtle">0a9b8c7</span><span class="flex-1 truncate">Initial commit</span><span class="text-2xs text-subtle">3d</span></li>
+              </ul>
+            </section>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
+
+    // milestone runs Nov 14 → Dec 20 (36 days): one tick per week; weeks before today are brighter
+    const tickRow = document.getElementById('ticks'), span = 36, today = 17;
+    for (let d = 7; d < span; d += 7) {
+      const t = document.createElement('i');
+      t.style.left = (d / span * 100) + '%';
+      if (d <= today) t.className = 'past';
+      tickRow.appendChild(t);
+    }
+  </script>
+
+</body>
+</html>

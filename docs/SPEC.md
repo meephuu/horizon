@@ -1,0 +1,464 @@
+# Horizon — Product Spec
+
+> Status: Draft v0.2 · Last updated: 2026-12-01 · Design system: [DESIGN.md](../DESIGN.md) · Dashboard mockup: [design/dashboard.html](../design/dashboard.html)
+
+Horizon is a local desktop app for managing personal projects together with Claude.
+You add a folder and it becomes a project. Horizon keeps the project's roadmap, tasks and activity
+**inside that folder** as plain files. Claude Code can then read and update them while it works,
+and Horizon shows the changes live.
+
+---
+
+## 1. Goals and non-goals
+
+### Goals
+- One place to see every project: what's in progress, what's next, what's due.
+- Roadmaps with milestones → tasks → subtasks that **Claude can update by itself** while working.
+- See what Claude did in each project (sessions, tasks completed, files changed).
+- Start a Claude session on a specific task in one click.
+- Minimal and quiet UI. It should feel calm to open every day.
+
+### Non-goals (for now)
+- No cloud sync, accounts, or multiple users.
+- No mobile app.
+- No built-in code editor. Horizon opens your editor; it doesn't replace it.
+- No time tracking or billing.
+
+---
+
+## 2. Core concepts
+
+| Concept | Description |
+|---|---|
+| **Project** | A folder on disk that Horizon tracks. Identified by its `.horizon/project.json`. |
+| **Milestone** | A group of tasks with an optional due date (e.g. "v0.1 MVP"). More than one milestone can be *active* at the same time. |
+| **Task** | A unit of work inside a milestone. It has a status, priority, optional due date and description. |
+| **Subtask** | A checklist item under a task. Only done/not done. |
+| **Activity event** | Something that happened: a Claude session started or ended, a task changed, files were edited, a commit was made. |
+| **Live session** | A Claude Code session currently running in a project folder (known from hooks). |
+
+---
+
+## 3. Data storage
+
+### 3.1 Per project: `.horizon/` folder
+
+Horizon creates this folder inside every project:
+
+```
+<project>/
+  .horizon/
+    project.json   ← project metadata
+    roadmap.md     ← milestones, tasks, subtasks (source of truth)
+    log.jsonl      ← activity events, one JSON object per line
+```
+
+These files are meant to be committed to git, except `log.jsonl`, which you can choose to ignore.
+Horizon doesn't add anything to `.gitignore` automatically; it offers to.
+
+#### `project.json`
+```json
+{
+  "version": 1,
+  "id": "b3f1c9e2-…",
+  "name": "Horizon",
+  "color": "ember",
+  "type": "code",
+  "status": "active",
+  "deadline": "2027-02-01",
+  "createdAt": "2026-12-01T10:00:00Z",
+  "claude": { "rule": true, "hooks": true }
+}
+```
+- `color`: one of `gold | ember | crimson | wine | core`.
+- `type`: one of `code | uni | creative`. Picked when the project is added; changeable in project Settings → General.
+- `status`: `active | paused | done | archived`.
+- The stack (React, Python, …) is **detected** each time the project loads. It isn't stored.
+
+#### `roadmap.md` format
+
+Plain Markdown that people and Claude can both read and edit. Metadata goes in `{…}` at the end of a line.
+
+```markdown
+# Roadmap
+
+## v0.1 — MVP {#m1 status:active due:2026-12-20}
+
+- [/] Set up Tauri project {#t1 priority:high due:2026-12-05}
+  Scaffold the app with React + Tailwind and wire the palette tokens.
+  - [x] Init Tauri 2 app
+  - [ ] Add Tailwind and design tokens
+- [ ] Add Project modal {#t2 priority:medium}
+- [x] Pick palette {#t3}
+
+## v0.2 — Polish {#m2 due:2027-01-15}
+
+- [ ] Timeline view {#t4}
+```
+
+Rules:
+| Syntax | Meaning |
+|---|---|
+| `## Title {#m1 …}` | Milestone. Attributes: `status:active\|planned\|done`, `due:YYYY-MM-DD` |
+| `- [ ]` | Task: todo |
+| `- [/]` | Task: in progress |
+| `- [x]` | Task: done |
+| `- [-]` | Task: cancelled |
+| `{#t1 priority:high due:… tags:ui,parser}` | Task attributes. `priority:high\|medium\|low` (default `medium`); `tags:` comma-separated, no spaces |
+| Indented plain lines under a task | Task description |
+| Indented `- [ ]` / `- [x]` under a task | Subtasks (todo/done only) |
+
+- **IDs**: `#m<n>` for milestones, `#t<n>` for tasks. IDs are optional when writing. If Claude or you add a
+  line without one, Horizon assigns the next free ID the next time it saves that file.
+- **Order** in the file is the display order.
+- **Round-trip safety**: the parser must keep any content it doesn't understand (other headings,
+  paragraphs, comments) exactly as written, and only rewrite the lines it changes.
+- If the file can't be parsed, Horizon shows the error with the line number and switches the roadmap
+  to read-only until the file is fixed. It never overwrites a file it couldn't parse.
+
+#### `log.jsonl` format
+```json
+{"ts":"2026-12-01T10:02:11Z","source":"claude","type":"session_start","sessionId":"abc"}
+{"ts":"2026-12-01T10:05:40Z","source":"claude","type":"file_changed","sessionId":"abc","path":"src/App.tsx"}
+{"ts":"2026-12-01T10:06:02Z","source":"claude","type":"task_status","taskId":"t1","from":"todo","to":"in_progress"}
+{"ts":"2026-12-01T10:30:00Z","source":"claude","type":"session_end","sessionId":"abc"}
+{"ts":"2026-12-01T11:00:00Z","source":"user","type":"task_added","taskId":"t5","title":"Write spec"}
+```
+- `source`: `claude | user | horizon`.
+- `type`: `session_start | session_end | file_changed | task_added | task_status | task_edited | task_deleted | subtask_done | milestone_changed`.
+- Git commits are **not** stored here. They're read from `git log` when needed.
+
+### 3.2 Global app data
+
+Stored in `%APPDATA%/Horizon/config.json`:
+```json
+{
+  "projects": [
+    { "path": "D:/Work-Uni/hobby/horizon", "pinned": true, "order": 0 }
+  ],
+  "settings": {
+    "terminal": "wt",
+    "editorCommand": "code",
+    "claudePath": "claude",
+    "promptTemplate": "…"
+  }
+}
+```
+
+---
+
+## 4. Claude integration (MVP)
+
+There are three parts, and each one can be turned on or off per project.
+
+### 4.1 CLAUDE.md rule
+If it's enabled, Horizon adds a marked block to the project's `CLAUDE.md` (and creates the file if it's missing).
+It only ever edits the content between the markers.
+
+```markdown
+<!-- horizon:start -->
+## Project roadmap (managed with Horizon)
+This project's roadmap lives in `.horizon/roadmap.md`. While you work:
+- When you start a task, change its checkbox to `[/]`. When it's finished, change it to `[x]`.
+- Tick subtasks as you complete them.
+- If you discover new work, add it as a new task or subtask under the right milestone
+  (leave out the `{#id}`, Horizon assigns one).
+- Don't rewrite or reorder tasks you're not working on.
+- Follow the format described at the top of `.horizon/roadmap.md`.
+<!-- horizon:end -->
+```
+
+### 4.2 "Work on this with Claude"
+The button in the Task drawer opens a new terminal in the project folder and runs Claude Code with a
+one-line prompt (one line avoids quoting problems on Windows):
+
+```
+wt -d "<project path>" claude "Work on task #t1 'Set up Tauri project' from .horizon/roadmap.md. Read the task and its subtasks first, mark it in progress, and update subtasks as you finish them."
+```
+- The terminal (`wt` / PowerShell) and the prompt template can be changed in Settings.
+- **Copy prompt** puts the same prompt on the clipboard, for when you already have a session open.
+
+### 4.3 Hooks → Activity
+If it's enabled, Horizon writes Claude Code hooks into the project's `.claude/settings.local.json`
+(this file isn't committed by default). Each hook runs Horizon's own binary in CLI mode:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "\"<horizon.exe>\" hook" }] }],
+    "PostToolUse":  [{ "matcher": "Edit|Write|MultiEdit",
+                       "hooks": [{ "type": "command", "command": "\"<horizon.exe>\" hook" }] }],
+    "SessionEnd":   [{ "hooks": [{ "type": "command", "command": "\"<horizon.exe>\" hook" }] }]
+  }
+}
+```
+- `horizon.exe hook` reads the hook JSON from stdin (`hook_event_name`, `session_id`, `cwd`,
+  `tool_input.file_path`), appends an event to `<cwd>/.horizon/log.jsonl`, and exits.
+- It must be fast (< 100 ms), must **always exit 0**, and must never print to stdout. A broken Horizon
+  must never break Claude.
+- When Horizon starts, it checks that the `<horizon.exe>` path in each project's hooks is still
+  correct (it can change after an app update) and fixes it.
+- Merge carefully: keep any existing hooks the user already has, and only add or remove Horizon's entries.
+
+### 4.4 Who changed the roadmap?
+Horizon watches `roadmap.md`. When it changes:
+- If the change came from Horizon's own UI, it was already logged as `source: user`.
+- If a Claude session is live in that project, Horizon diffs the old and new task states and logs them as `source: claude`.
+- Otherwise it logs them as `source: user` (an edit by hand).
+
+---
+
+## 5. Pages
+
+The sidebar is always visible:
+```
+[logo] Horizon
+  Dashboard
+  ─────────
+  PROJECTS
+  ● project-a      ← color dot; pulsing when a Claude session is live
+  ● project-b
+  + Add project
+  ─────────
+  Settings
+```
+Selecting a project opens it with tabs: **Overview · Roadmap · Activity · Settings**.
+
+### 5.1 Welcome / Onboarding
+Shown when no projects have been added.
+- Centered logo with a soft glow, plus "Welcome to Horizon" and one line about what it does.
+- **Claude Code check**: runs `claude --version`. Shows ✓ with the version, or "Not found" with a link to install it and a field to set a custom path.
+- Primary button: **Add your first project** (gradient) → opens the Add Project modal.
+
+### 5.2 Dashboard
+The overview across all projects. **Chosen design: [design/dashboard-v4.html](../design/dashboard-v4.html)** (compact, card-based, no stat cards).
+- **Page bar** (sticky): breadcrumb; **New task** and **Add project** buttons.
+- **Header**: greeting, a "You left off in *project* N min ago" line, and the date.
+- **Focus project card** (4 cols, first): the most recent project, with milestone, due date, days left, a Live pill, % done, and the **horizon line**
+  (weekly ticks, today notch with the sun on it, "about N tasks behind/ahead of pace"). Then the task Claude is on and the next task,
+  then **Open** and **Work on this with Claude** (both outline buttons).
+- **Tasks completed chart** (8 cols): weekly tasks done over the last 13 weeks, with Claude as a solid ember line with the
+  horizon-colour fill and You as a dashed line. Hovering shows that week's numbers. It has a range selector.
+- **Your projects**: folder cards (folder drawing in the project colour with the name, description, type and status beside it, milestone meter and %,
+  **Open** / **Claude** buttons). Filter: Active / All, plus search.
+- **Recent activity** (8 cols): pill rows (what happened · project · by · when). Filter: All / Claude / You.
+- **Due soon** (4 cols): tasks and milestones due in the next 7 days, with a date block on each row.
+- Empty states for each section (still to design).
+
+### 5.3 Project → Overview
+- **Header**: project name, folder path (click to open in Explorer), detected stack tags, status pill.
+  Actions: **Start Claude** (opens the terminal with no task prompt), **Open in editor**.
+- **Milestone card**: active milestone name, due date, days left, and the **horizon progress line** (gradient).
+- **Next up**: up to 3 tasks. In-progress tasks come first, then by priority, then by due date. Clicking one opens the Task drawer.
+- **Last Claude session**: when it happened, how long it lasted, tasks completed, number of files changed.
+  Shows "Live now" with a pulse if a session is running.
+- **Git**: current branch, count of uncommitted changes, last 5 commits. Hidden if the folder isn't a git repo.
+- **Milestones**: a short list of all milestones with their progress.
+
+### 5.4 Project → Roadmap
+- **Toolbar**: view switcher (**List** | **Board**), search, and filters (status, priority, milestone). Also **+ Task** and **+ Milestone** buttons.
+- **List view**:
+  - Grouped by milestone. Groups can be collapsed, and the active milestone is marked with a small gradient dot.
+  - Each row shows a checkbox (click to mark done, Shift+click to set in progress), title, subtask count `2/5`,
+    priority marker and due date.
+  - Drag to reorder within or between milestones.
+  - Type at the bottom of a group to add a task inline.
+  - Clicking a row opens the Task drawer.
+- **Board view**: columns **Todo · In progress · Done**. Cancelled tasks are hidden behind a toggle.
+  Drag a card between columns to change its status. Filter by milestone (defaults to the active one).
+- **Live updates**: when `roadmap.md` changes on disk, the view refreshes. Tasks Claude just changed
+  briefly flash their status.
+- **Parse error**: a banner with the line number, an "Open file" button, and a read-only view.
+
+### 5.5 Project → Activity
+- **Live banner** at the top when a Claude session is running ("Claude is working · started 12m ago"),
+  with a gradient pulse dot.
+- **Timeline** grouped by day, newest first.
+  - A **Claude session** is one collapsible item: start and end time, duration, tasks changed, and the list of files changed.
+  - Task events: "✓ Completed *Set up Tauri project*" and similar.
+  - Git commits are listed in the same timeline.
+- **Filters**: source (Claude / You / Git) and event type.
+- **Unfolded Claude session** shows two lists: tasks/subtasks it started or finished (with times), and files changed
+  with + / − line counts (click a file to open it in the editor).
+- **Side panel** (4 cols, sticky): *This week* (Claude time, sessions, tasks done split Claude / you, files changed,
+  Claude time per day) and *Most changed files* this week. A small line shows whether activity hooks are on.
+  Mockup: [design/project-activity.html](../design/project-activity.html).
+
+### 5.6 Project → Settings
+Mockup: [design/project-settings.html](../design/project-settings.html). A left menu (General · Folder · Claude integration · Git ·
+Danger zone) follows the scroll; sections sit in cards on the right. **Every change saves right away** to `project.json`
+(a short "Saved" note shows), so there is no Save button.
+- **General**: name, description, type (Code / Uni / Creative), color (palette swatches with a live folder preview),
+  status (Active / Paused / Done / Archived), deadline.
+- **Folder**: current path. If the folder was moved, **Relink** to point to the new location.
+- **Claude integration**: toggles for *CLAUDE.md rule* and *Activity hooks*. Each has a **"Show what it writes"** link that
+  unfolds the exact text and the file it goes in. Turning one off removes Horizon's block or entries cleanly.
+  The "Work on this with Claude" prompt and terminal are app-wide (link to app Settings).
+- **Git**: "Add `.horizon/log.jsonl` to .gitignore" button.
+- **Danger zone**:
+  - *Remove from Horizon* (keeps all files).
+  - *Delete Horizon data* (deletes `.horizon/` and removes the CLAUDE.md block and hooks). Requires typing the project name to confirm.
+
+### 5.7 Settings (global)
+- **Claude Code**: detected path and version, custom path override, terminal choice (Windows Terminal / PowerShell),
+  and the prompt template editor with `{id}`, `{title}`, `{milestone}` placeholders and a preview.
+- **Editor**: command used to open projects (default `code`).
+- **Shortcuts**: a read-only list for now.
+- **About**: version and the logo.
+
+### 5.8 Panels and modals
+
+#### Task drawer (slides in from the right)
+- Editable title.
+- Status, priority, due date, milestone (dropdowns).
+- Subtask checklist: tick, add, reorder, delete.
+- Description (plain text, saved to the indented lines in `roadmap.md`).
+- History: this task's events from `log.jsonl`.
+- **Work on this with Claude** (gradient button), with **Copy prompt** next to it.
+- Delete task (with confirmation).
+- `Esc` closes the drawer. Changes save automatically.
+
+#### Add Project modal
+1. **Pick folder** (native folder dialog).
+2. **Detect**: git repo? stack (package.json, pyproject.toml, Cargo.toml, go.mod, …)? existing `.horizon/`?
+   existing `TODO.md` / `ROADMAP.md`?
+   - If `.horizon/` already exists, the project is just added (shows "Existing Horizon project found").
+3. **Details**: name (defaults to the folder name) and color.
+4. **Roadmap start**: *Empty roadmap* (with one "v0.1" milestone) or *Import from TODO.md / ROADMAP.md*
+   (turns existing checkboxes into tasks).
+5. **Claude integration**: the two toggles (both on by default, each with a "what this writes" note).
+6. **Add project** → creates the files and opens the project's Overview.
+
+---
+
+## 6. Design system
+
+The style is **compact, card-based and flat**: an almost-black background, flat cards with thin borders, lots of information per screen.
+No glass, blur or heavy shadows. Gradients are rare, so when one appears it means "this is the important thing".
+
+> **DESIGN.md is the source of truth** for tokens and component rules. The chosen Dashboard mockup is `design/dashboard-v4.html`
+> (`design/dashboard.html` is the earlier v1, kept for reference). The table below is a summary.
+
+### Colors (True Eclipse on near-black; names follow shadcn/ui)
+| Token | Hex | Use |
+|---|---|---|
+| `--background` | `#0A090B` | App background (almost black) |
+| `--card` | `#111013` | Raised panels |
+| `--muted` | `#19171B` | Hover, selected fills, list-row pills |
+| `--border` | `#232025` | 1px borders and dividers |
+| `--border-strong` | `#322D34` | Progress tracks |
+| `--foreground` | `#FFF6EA` (core) | Main text |
+| `--muted-foreground` | `#A0979A` | Secondary text |
+| `--subtle` | `#867D81` | Tertiary text and meta |
+| `--gold` | `#FFC174` | In-progress status |
+| `--ember` | `#E16235` | Live / urgent / high priority, focus ring |
+| `--crimson` | `#A12032` | Destructive actions, project dot |
+| `--wine` | `#7A1240` | Gradient end, project dot |
+
+### Gradients (two kinds)
+| Gradient | Colours | Where |
+|---|---|---|
+| **Sunset** (orange → red) | Button `#C2511D → #B8421F → #9C2D1D`; card `#B04819 → #A63B1C → #922B1C → #761F1A`. White text. | At most **one highlight card** and **one primary button** per screen |
+| **Eclipse** (True Eclipse palette) | wine `#7A1240` → crimson → ember → gold → core | The **horizon progress line**, and the fill under **Claude's chart line** |
+
+Everything else uses flat colours. No gradient text.
+
+### Type and shape
+- Font: **Geist** for titles and body (chosen after comparing 5 title and 5 body options); **Geist Mono** for paths, dates, IDs only.
+  **Prompt** is the Thai fallback in every font stack (`'Geist', 'Prompt', sans-serif`); bundle its files with the app.
+  Numbers use `font-variant-numeric: tabular-nums`.
+- Sizes: 11 / 12 / 13 (body) / 22 (page title) / 26 (stat numbers).
+- Radius: 6 px (buttons, inputs, row pills), 8 px (icon tiles), 12 px (cards), 14 px (modals and drawer).
+- Icons: **Lucide**, 16 px, 1.75 stroke.
+- Motion: 150 ms ease-out for hovers and the drawer. The live pulse is a slow 2 s loop. Respects reduced-motion settings.
+- Dark theme only in the MVP.
+
+### Logo
+The files are in `idea/horizon-logo/`. Use `horizon-logo-true-eclipse.svg` in the sidebar and as the app icon,
+and `horizon-logo-glow.svg` on the Welcome page. The logo's horizontal line inspired the progress line.
+
+---
+
+## 7. Tech stack and architecture
+
+| Layer | Choice |
+|---|---|
+| Shell | **Tauri 2** (Rust) |
+| UI | **React + TypeScript + Vite** |
+| Styling | **Tailwind CSS** with the design tokens above as CSS variables |
+| Components | **shadcn/ui** (Radix primitives, copied into the repo). It's restyled with the Horizon tokens, which already use shadcn's variable names. Good fit: unstyled-first, accessible, and easy to keep minimal. |
+| State | Zustand |
+| Drag and drop | dnd-kit |
+| Icons | lucide-react (1.75 stroke) |
+
+**Rust side (commands exposed to the UI)**
+- Read/write `project.json`, `roadmap.md` and `log.jsonl`, and the global config.
+- File watcher on each project's `.horizon/` folder (`notify` crate) → emits events to the UI.
+- Git info via the `git` CLI (branch, status count, recent commits).
+- Launch the terminal and the editor.
+- `horizon.exe hook`: CLI mode for Claude Code hooks (no window).
+- Detect the Claude Code path and version.
+- Read and merge `CLAUDE.md` and `.claude/settings.local.json`.
+
+**TypeScript side**
+- The `roadmap.md` parser and serializer (round-trip safe, covered by unit tests with fixture files).
+- All UI.
+
+**Performance targets**: cold start < 1.5 s; a roadmap change on disk shows up in the UI within 300 ms.
+
+---
+
+## 8. Keyboard shortcuts (MVP)
+| Key | Action |
+|---|---|
+| `N` | New task (in the Roadmap) |
+| `Esc` | Close the drawer or modal |
+| `Ctrl+1…9` | Jump to project 1–9 |
+| `Ctrl+,` | Settings |
+
+---
+
+## 9. Release plan
+
+### v0.1 — MVP
+Welcome, Dashboard, Project Overview, Roadmap (List + Board), Activity, Project Settings, Settings,
+Task drawer, Add Project modal, CLAUDE.md rule, "Work on this with Claude", hooks → activity.
+
+### v0.2
+- **Timeline view** in the Roadmap (milestones on a time axis, a "today" line).
+- **Notes** tab per project (a decision log that Claude reads for context).
+- **Claude panel**: chat about the current project ("break this task down", "what's left?").
+- **Command palette** (Ctrl+K).
+- Draft a roadmap with Claude from a README or a rough idea.
+
+### v0.3
+- **Inbox**: capture quick ideas and let Claude sort them into projects.
+- **Weekly Review**: a summary across projects, written by Claude.
+- **Horizon MCP server**: tools such as `add_task` and `complete_subtask` so Claude doesn't edit Markdown directly.
+- Stale-project nudges, light theme, an embedded terminal.
+
+---
+
+## 10. Decisions made
+- **2026-12-01 · Claude integration: Claude Code only for v0.1.** Claude Code edits `.horizon/roadmap.md` (guided by the
+  CLAUDE.md rule) and hooks log its sessions. No in-app chat or API key in v0.1; the Claude panel stays in v0.2.
+- **2026-12-01 · Dashboard design:** v2 (compact, card-based). See [DESIGN.md](../DESIGN.md).
+- **2026-12-03 · Dashboard v4:** no stat cards; focus project card first, then the chart; dark "Work on this with Claude";
+  project name beside the folder on project cards; the horizon-line sun sits on today.
+- **2026-12-03 · Project Activity:** timeline (8 cols) + side panel with this week's numbers (4 cols); git commits are in the
+  same timeline; an unfolded Claude session shows tasks ticked and files changed (no prompt or commands list).
+- **2026-12-03 · Project Settings:** left menu + section cards; changes save right away; Claude integration shows what it
+  writes behind an expandable "Show what it writes" link.
+- **2026-12-01 · Font:** Geist for titles and body, Geist Mono for data, **Prompt** as the Thai fallback (Geist has no Thai letters).
+- **2026-12-01 · Projects can be any kind** (code, uni, creative). Features must not assume a git repo or a code stack.
+- **2026-12-03 · Project page:** the project header (name, path, stack, Live pill, Open in editor, Start Claude) and the tab row stay on all 4 tabs.
+  Start Claude is the one orange button there; the Task drawer covers it when open. Overview shows milestone, Claude session, Next up and Git.
+- **2026-12-03 · Project type** (code / uni / creative) is stored in `project.json` and set in project Settings.
+- **2026-12-04 · Milestones:** a project can have **more than one active milestone**.
+- **2026-12-03 · Roadmap:** Board keeps 3 columns (no Blocked). List view unfolds subtasks inline. Tasks get **tags** (`tags:` attribute).
+
+## 11. Open questions
+1. Should `log.jsonl` be committed to git by default, or ignored?
+2. ~~Should the Board have a fourth column, e.g. **Blocked**?~~ No: 3 columns (decided 2026-12-03).
+3. ~~Should a project be able to have more than one active milestone?~~ Yes (decided 2026-12-04).
+4. Should task due dates show on the Dashboard only for the active milestone, or for all milestones?

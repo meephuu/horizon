@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Horizon — Project settings</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['var(--font-body)'],
+            mono: ['"Geist Mono"', 'Prompt', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            background: 'var(--background)',
+            foreground: 'var(--foreground)',
+            card: 'var(--card)',
+            muted: { DEFAULT: 'var(--muted)', foreground: 'var(--muted-foreground)' },
+            subtle: 'var(--subtle)',
+            border: 'var(--border)',
+            'border-strong': 'var(--border-strong)',
+            core: 'var(--core)',
+            gold: 'var(--gold)',
+            ember: 'var(--ember)',
+            crimson: 'var(--crimson)',
+            wine: 'var(--wine)',
+          },
+          fontSize: {
+            '2xs': ['11px', '14px'],
+            xs: ['12px', '16px'],
+            sm: ['13px', '18px'],
+            base: ['13px', '20px'],
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      --background: #0A090B;
+      --card: #111013;
+      --muted: #19171B;
+      --border: #232025;
+      --border-strong: #322D34;
+      --foreground: #FFF6EA;
+      --muted-foreground: #A0979A;
+      --subtle: #867D81;
+      --core: #FFF6EA;
+      --gold: #FFC174;
+      --ember: #E16235;
+      --crimson: #A12032;
+      --wine: #7A1240;
+      --ring: #E16235;
+      /* v2: orange → red for the highlight card and the primary button */
+      --sunset: linear-gradient(90deg, #C2511D 0%, #B8421F 45%, #9C2D1D 100%);
+      --sunset-card: linear-gradient(100deg, #B04819 0%, #A63B1C 40%, #922B1C 72%, #761F1A 100%);
+      /* v1 horizon line */
+      --eclipse: linear-gradient(90deg, #7A1240 0%, #A12032 30%, #E16235 62%, #FFC174 88%, #FFF6EA 100%);
+      --on-sunset: #FFFFFF;
+      color-scheme: dark;
+    }
+    html, body { background: var(--background); color: var(--foreground); }
+    body { font-size: 13px; line-height: 20px; -webkit-font-smoothing: antialiased; }
+    :root { --font-body: 'Geist', 'Prompt', ui-sans-serif, system-ui, sans-serif; /* Prompt only draws Thai: Geist has no Thai letters */ --font-title: var(--font-body); }
+    body { font-family: var(--font-body); }
+    h1, h2, h3, .num { font-family: var(--font-title); }
+    h1 { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .num { font-size: 26px; line-height: 30px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+    ::selection { background: rgba(225, 98, 53, .35); color: var(--core); }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; border: 3px solid var(--background); }
+    :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+    .sunset-card { background: var(--sunset-card); color: var(--on-sunset); border-radius: 12px; }
+    .btn-sunset { background: var(--sunset); color: var(--on-sunset); }
+    .btn-sunset:hover { filter: brightness(1.1); }
+    .btn-sunset:active { filter: brightness(.96); }
+
+    /* horizon line (from v1): thin track, eclipse fill, flared tip, pace notch, one tick per task */
+    /* v3: the sun sits on the today line; the fill shows time passed, the 43% above shows tasks done */
+    .horizon { position: relative; height: 40px; --pace: 46%; --p: var(--pace); }
+    .horizon .track { position: absolute; left: 0; right: 0; top: 18px; height: 1px; background: var(--border-strong); }
+    .horizon .fill { position: absolute; left: 0; top: 17px; height: 3px; width: var(--p); border-radius: 3px; background: var(--eclipse);
+      transform-origin: left; animation: rise 1100ms cubic-bezier(.16,1,.3,1) both; }
+    .horizon .tip { position: absolute; left: var(--p); top: 18px; width: 0; height: 0; animation: tip-in 1100ms cubic-bezier(.16,1,.3,1) both; }
+    .horizon .tip::before { content: ""; position: absolute; left: -80px; top: -9px; width: 160px; height: 18px;
+      background: radial-gradient(50% 50% at 50% 50%, rgba(255,246,234,.95) 0%, rgba(255,193,116,.55) 18%, rgba(225,98,53,.22) 45%, rgba(225,98,53,0) 72%); }
+    .horizon .tip::after { content: ""; position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--core); box-shadow: 0 0 10px 2px rgba(255,193,116,.65); }
+    .horizon .pace { position: absolute; left: var(--pace); top: 6px; height: 25px; border-left: 1px dashed var(--muted-foreground); }
+    /* one tick per week of the milestone, not per task */
+    .horizon .ticks { position: absolute; left: 0; right: 0; top: 24px; height: 6px; }
+    .horizon .ticks i { position: absolute; top: 0; width: 1px; height: 6px; background: var(--border-strong); }
+    .horizon .ticks i.past { background: rgba(255,246,234,.4); }
+    @keyframes rise { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes tip-in { from { left: 0; opacity: 0; } 30% { opacity: 1; } to { left: var(--p); } }
+
+    .meter { position: relative; height: 3px; background: var(--border-strong); border-radius: 3px; overflow: hidden; }
+    .meter > span { position: absolute; inset: 0 auto 0 0; background: rgba(255,246,234,.45); border-radius: 3px; }
+
+    .live { position: relative; width: 8px; height: 8px; flex: none; }
+    .live::before, .live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ember); }
+    .live::after { animation: pulse 2s cubic-bezier(.16,1,.3,1) infinite; }
+    @keyframes pulse { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(2.8); opacity: 0; } }
+
+    .st { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--subtle); flex: none; }
+    .st.prog { border-color: var(--gold); background: conic-gradient(var(--gold) 0 50%, transparent 50% 100%); background-clip: content-box; padding: 2px; }
+    .st.done { border-color: var(--muted-foreground); background: var(--muted-foreground); }
+
+    .kbd { font-family: "Geist Mono", monospace; font-size: 11px; line-height: 16px; padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 4px; color: var(--subtle); }
+
+    /* chart */
+    #chart svg { display: block; overflow: visible; }
+    .chart-tip { pointer-events: none; position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .horizon .fill, .horizon .tip, .live::after { animation: none; }
+    }
+  </style>
+</head>
+
+<body class="h-screen overflow-hidden font-sans">
+  <!-- inline SVG defs: folder illustration -->
+  <svg width="0" height="0" class="absolute">
+    <defs>
+      <symbol id="folder" viewBox="0 0 88 60">
+        <path d="M6 4.5h22.5c1.6 0 3 .8 3.9 2.1l3 4.4H82c1.9 0 3.5 1.6 3.5 3.5V54c0 1.9-1.6 3.5-3.5 3.5H6c-1.9 0-3.5-1.6-3.5-3.5V8c0-1.9 1.6-3.5 3.5-3.5Z" fill="#19171B" stroke="#322D34"/>
+        <path d="M2.5 18.5c0-1.9 1.6-3.5 3.5-3.5h76c1.9 0 3.5 1.6 3.5 3.5V54c0 1.9-1.6 3.5-3.5 3.5H6c-1.9 0-3.5-1.6-3.5-3.5Z" fill="#1E1B20" stroke="#3A343C"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="flex h-full flex-col">
+    <!-- Window title bar -->
+    <header class="flex h-8 flex-none items-center justify-between border-b border-border select-none" data-tauri-drag-region>
+      <div class="pl-4 text-2xs text-subtle">Horizon</div>
+      <div class="flex h-full">
+        <button class="grid h-full w-11 place-items-center text-muted-foreground hover:bg-muted" aria-label="Minimize"><i data-lucide="minus" class="h-3.5 w-3.5"></i></button>
+        <button class="grid h-full w-11 place-items-center text-muted-foreground hover:bg-muted" aria-label="Maximize"><i data-lucide="square" class="h-3 w-3"></i></button>
+        <button class="grid h-full w-11 place-items-center text-muted-foreground hover:bg-crimson hover:text-core" aria-label="Close"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
+      </div>
+    </header>
+
+    <div class="flex min-h-0 flex-1">
+      <!-- Sidebar -->
+      <aside class="flex w-[220px] flex-none flex-col gap-3 border-r border-border p-3">
+        <button class="flex items-center gap-2.5 rounded-lg border border-border bg-card px-2.5 py-2 text-left hover:bg-muted">
+          <img src="../idea/horizon-logo/horizon-logo-glow.svg" alt="" class="h-[22px] w-[40px] flex-none object-cover" />
+          <span class="flex-1 text-sm font-semibold">Horizon</span>
+          <span class="font-mono text-2xs text-subtle">v0.1</span>
+        </button>
+
+        <nav class="space-y-px">
+          <button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="search" class="h-4 w-4"></i><span class="flex-1 text-left">Search</span><span class="kbd">Ctrl K</span>
+          </button>
+          <a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="layout-grid" class="h-4 w-4"></i>Dashboard
+          </a>
+          <a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="list-checks" class="h-4 w-4"></i><span class="flex-1">My tasks</span><span class="tnum text-2xs text-subtle">23</span>
+          </a>
+          <a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="activity" class="h-4 w-4"></i>Activity
+          </a>
+        </nav>
+
+        <div class="border-t border-border pt-3">
+          <div class="flex items-center justify-between px-2.5 pb-1">
+            <span class="text-2xs font-medium text-subtle">Projects</span>
+            <button class="grid h-5 w-5 place-items-center rounded text-subtle hover:bg-muted hover:text-foreground" aria-label="Add project"><i data-lucide="plus" class="h-3.5 w-3.5"></i></button>
+          </div>
+          <ul class="space-y-px">
+            <li><a href="#" aria-current="page" class="flex items-center gap-2.5 rounded-md border border-border bg-muted px-2.5 py-1.5 font-medium">
+              <i data-lucide="folder" class="h-4 w-4 flex-none fill-ember/30 text-ember" style="fill:rgba(225,98,53,.25)"></i><span class="flex-1 truncate">Horizon</span><span class="live" aria-label="Claude live"></span></a></li>
+            <li><a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <i data-lucide="folder" class="h-4 w-4 flex-none text-crimson" style="fill:rgba(161,32,50,.3)"></i><span class="flex-1 truncate">thesis-rag</span><span class="tnum text-2xs text-subtle">4</span></a></li>
+            <li><a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <i data-lucide="folder" class="h-4 w-4 flex-none text-gold" style="fill:rgba(255,193,116,.25)"></i><span class="flex-1 truncate">portfolio-v3</span><span class="tnum text-2xs text-subtle">7</span></a></li>
+            <li><a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <i data-lucide="folder" class="h-4 w-4 flex-none text-core" style="fill:rgba(255,246,234,.18)"></i><span class="flex-1 truncate">photo-zine</span><span class="tnum text-2xs text-subtle">5</span></a></li>
+            <li><a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-subtle hover:bg-muted hover:text-foreground">
+              <i data-lucide="folder" class="h-4 w-4 flex-none"></i><span class="flex-1 truncate">budget-cli</span><span class="text-2xs">Paused</span></a></li>
+          </ul>
+          <button class="mt-px flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-subtle hover:bg-muted hover:text-foreground">
+            <i data-lucide="folder-plus" class="h-4 w-4"></i>Add project
+          </button>
+        </div>
+
+        <div class="mt-auto space-y-2">
+          <div class="rounded-lg border border-border bg-card p-3">
+            <div class="flex items-center gap-2">
+              <span class="grid h-7 w-7 place-items-center rounded-md border border-border-strong bg-muted"><i data-lucide="terminal" class="h-3.5 w-3.5 text-foreground"></i></span>
+              <div class="min-w-0">
+                <p class="text-sm font-medium">Claude Code</p>
+                <p class="text-2xs text-subtle">Connected · hooks on in 3 projects</p>
+              </div>
+            </div>
+          </div>
+          <a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="settings" class="h-4 w-4"></i>Settings
+          </a>
+        </div>
+      </aside>
+
+      <!-- Main -->
+      <main class="min-w-0 flex-1 overflow-y-auto">
+        <!-- page bar -->
+        <div class="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-border px-6" style="background:rgba(10,9,11,.96)">
+          <div class="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <i data-lucide="folders" class="h-4 w-4"></i>Projects
+            <i data-lucide="chevron-right" class="h-3.5 w-3.5 text-subtle"></i>
+            <span>Horizon</span>
+            <i data-lucide="chevron-right" class="h-3.5 w-3.5 text-subtle"></i>
+            <span class="text-foreground">Settings</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted"><i data-lucide="plus" class="h-3.5 w-3.5 text-muted-foreground"></i>New task</button>
+            <button class="grid h-8 w-8 place-items-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="More actions"><i data-lucide="ellipsis" class="h-4 w-4"></i></button>
+          </div>
+        </div>
+
+        <!-- project header: the same on every tab -->
+        <header class="max-w-[1640px] px-6 pt-5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex min-w-0 items-center gap-4">
+              <svg class="h-[52px] w-[76px] flex-none" aria-hidden="true"><use href="#folder"/><rect x="54" y="46" width="14" height="2" rx="1" fill="#E16235"/></svg>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2.5">
+                  <h1 class="text-[22px] font-semibold leading-7 tracking-[-0.02em]">Horizon</h1>
+                  <span class="flex flex-none items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-2xs text-muted-foreground"><span class="live" aria-hidden="true"></span>Claude live</span>
+                </div>
+                <p class="mt-0.5 text-sm text-muted-foreground">Desktop project manager</p>
+                <div class="mt-2 flex flex-wrap items-center gap-1.5 text-2xs">
+                  <span class="rounded border border-border-strong bg-muted px-1.5 py-px text-muted-foreground">Code</span>
+                  <button class="inline-flex items-center gap-1 rounded px-1 py-px font-mono text-subtle hover:bg-muted hover:text-foreground" title="Open in Explorer"><i data-lucide="folder-open" class="h-3 w-3"></i>D:\Work-Uni\hobby\horizon</button>
+                  <span class="text-subtle">·</span>
+                  <span class="rounded border border-border px-1.5 py-px text-subtle">Tauri 2</span>
+                  <span class="rounded border border-border px-1.5 py-px text-subtle">React</span>
+                  <span class="rounded border border-border px-1.5 py-px text-subtle">TypeScript</span>
+                  <span class="rounded border border-border px-1.5 py-px text-subtle">Tailwind</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted"><i data-lucide="code-xml" class="h-3.5 w-3.5 text-muted-foreground"></i>Open in editor</button>
+              <button class="btn-sunset inline-flex h-8 items-center gap-2 rounded-md px-3.5 text-sm font-medium"><i data-lucide="terminal" class="h-4 w-4"></i>Start Claude</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- tabs -->
+        <nav class="sticky top-12 z-10 mt-4 border-b border-border px-6" style="background:rgba(10,9,11,.96)" aria-label="Project sections">
+          <div class="flex gap-6 text-sm" role="tablist">
+            <a href="project-overview.html" role="tab" aria-selected="false" class="py-2.5 text-muted-foreground hover:text-foreground">Overview</a>
+            <a href="project-roadmap.html" role="tab" aria-selected="false" class="py-2.5 text-muted-foreground hover:text-foreground">Roadmap <span class="tnum text-2xs text-subtle">21</span></a>
+            <a href="project-activity.html" role="tab" aria-selected="false" class="py-2.5 text-muted-foreground hover:text-foreground">Activity</a>
+            <a href="project-settings.html" role="tab" aria-selected="true" class="relative py-2.5 font-medium text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-foreground">Settings</a>
+          </div>
+        </nav>
+
+        <style>
+          details > summary { list-style: none; }
+          details > summary::-webkit-details-marker { display: none; }
+          details[open] > summary .chev { transform: rotate(90deg); }
+          .row { display: grid; grid-template-columns: 200px minmax(0,1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--border); }
+          .row:first-of-type { border-top: 0; padding-top: 4px; }
+          .field { height: 32px; width: 100%; max-width: 360px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); padding: 0 10px; color: var(--foreground); }
+          .field:focus { outline: none; border-color: var(--ring); }
+          .switch { position: relative; width: 32px; height: 18px; border-radius: 9px; background: var(--border-strong); flex: none; transition: background 150ms ease-out; cursor: pointer; }
+          .switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted-foreground); transition: transform 150ms ease-out, background 150ms ease-out; }
+          .switch[aria-checked="true"] { background: var(--ember); }
+          .switch[aria-checked="true"]::after { transform: translateX(14px); background: #fff; }
+          .swatch { width: 22px; height: 22px; border-radius: 50%; outline-offset: 2px; }
+          .swatch[aria-checked="true"] { outline: 2px solid var(--foreground); }
+          .seg button[aria-checked="true"] { background: var(--muted); color: var(--foreground); }
+          .code { font-family: "Geist Mono", monospace; font-size: 11px; line-height: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
+          .menu a[aria-current="true"] { background: var(--muted); color: var(--foreground); }
+          #saved { opacity: 0; transition: opacity 150ms ease-out; }
+          #saved.show { opacity: 1; }
+        </style>
+
+        <div class="max-w-[1640px] px-6 pb-[35vh] pt-4">
+          <div class="grid grid-cols-1 gap-6 min-[1000px]:grid-cols-[200px_minmax(0,820px)]">
+
+            <!-- left menu -->
+            <nav class="menu min-[1000px]:sticky min-[1000px]:top-[104px] min-[1000px]:self-start" aria-label="Settings sections">
+              <ul class="space-y-px text-sm">
+                <li><a href="#general" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"><i data-lucide="sliders-horizontal" class="h-4 w-4"></i>General</a></li>
+                <li><a href="#location" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"><i data-lucide="folder" class="h-4 w-4"></i>Folder</a></li>
+                <li><a href="#claude" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"><i data-lucide="terminal" class="h-4 w-4"></i>Claude integration</a></li>
+                <li><a href="#git" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"><i data-lucide="git-branch" class="h-4 w-4"></i>Git</a></li>
+                <li><a href="#danger" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"><i data-lucide="triangle-alert" class="h-4 w-4"></i>Danger zone</a></li>
+              </ul>
+              <p class="mt-4 flex items-center gap-1.5 px-2.5 text-2xs text-subtle"><i data-lucide="check" class="h-3 w-3"></i>Changes save on their own</p>
+              <p id="saved" class="mt-1 px-2.5 font-mono text-2xs text-muted-foreground">Saved to .horizon/project.json</p>
+            </nav>
+
+            <div class="space-y-3">
+
+              <!-- General -->
+              <section id="general" class="card scroll-mt-[104px] p-4" aria-labelledby="general-title">
+                <h2 id="general-title" class="text-sm font-semibold">General</h2>
+                <div class="mt-3">
+                  <div class="row">
+                    <div><p class="font-medium">Name</p><p class="text-2xs text-subtle">Shown in the sidebar and on the dashboard.</p></div>
+                    <div><input class="field" value="Horizon" /></div>
+                  </div>
+                  <div class="row">
+                    <div><p class="font-medium">Description</p><p class="text-2xs text-subtle">One line about the project.</p></div>
+                    <div><input class="field" value="Desktop project manager" /></div>
+                  </div>
+                  <div class="row">
+                    <div><p class="font-medium">Type</p><p class="text-2xs text-subtle">Used to group projects on the dashboard.</p></div>
+                    <div class="seg inline-flex w-fit self-start rounded-md border border-border p-0.5 text-xs" role="radiogroup" aria-label="Type">
+                      <button role="radio" aria-checked="true" class="inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-muted-foreground hover:text-foreground"><i data-lucide="code-xml" class="h-3.5 w-3.5"></i>Code</button>
+                      <button role="radio" aria-checked="false" class="inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-muted-foreground hover:text-foreground"><i data-lucide="graduation-cap" class="h-3.5 w-3.5"></i>Uni</button>
+                      <button role="radio" aria-checked="false" class="inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-muted-foreground hover:text-foreground"><i data-lucide="palette" class="h-3.5 w-3.5"></i>Creative</button>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div><p class="font-medium">Colour</p><p class="text-2xs text-subtle">The folder icon and dot for this project.</p></div>
+                    <div class="flex items-center gap-4">
+                      <div class="flex items-center gap-2.5" role="radiogroup" aria-label="Colour" id="swatches">
+                        <button role="radio" aria-checked="false" aria-label="Gold" class="swatch" style="background:#FFC174"></button>
+                        <button role="radio" aria-checked="true" aria-label="Ember" class="swatch" style="background:#E16235"></button>
+                        <button role="radio" aria-checked="false" aria-label="Crimson" class="swatch" style="background:#A12032"></button>
+                        <button role="radio" aria-checked="false" aria-label="Wine" class="swatch" style="background:#7A1240"></button>
+                        <button role="radio" aria-checked="false" aria-label="Core" class="swatch" style="background:#FFF6EA"></button>
+                      </div>
+                      <span class="flex items-center gap-2 rounded-md border border-border px-2 py-1 text-2xs text-muted-foreground"><i id="preview-folder" data-lucide="folder" class="h-4 w-4" style="color:#E16235;fill:rgba(225,98,53,.25)"></i>Horizon</span>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div><p class="font-medium">Status</p><p class="text-2xs text-subtle">Paused and done projects leave the Active list.</p></div>
+                    <div class="seg inline-flex w-fit self-start rounded-md border border-border p-0.5 text-xs" role="radiogroup" aria-label="Status">
+                      <button role="radio" aria-checked="true" class="rounded px-2.5 py-1 text-muted-foreground hover:text-foreground">Active</button>
+                      <button role="radio" aria-checked="false" class="rounded px-2.5 py-1 text-muted-foreground hover:text-foreground">Paused</button>
+                      <button role="radio" aria-checked="false" class="rounded px-2.5 py-1 text-muted-foreground hover:text-foreground">Done</button>
+                      <button role="radio" aria-checked="false" class="rounded px-2.5 py-1 text-muted-foreground hover:text-foreground">Archived</button>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div><p class="font-medium">Deadline</p><p class="text-2xs text-subtle">For the whole project. Milestones have their own due dates.</p></div>
+                    <div class="flex items-center gap-2">
+                      <button class="inline-flex h-8 items-center gap-2 rounded-md border border-border px-3 font-mono text-xs hover:bg-muted"><i data-lucide="calendar" class="h-3.5 w-3.5 text-subtle"></i>Feb 1, 2027</button>
+                      <button class="h-8 rounded-md px-2 text-xs text-subtle hover:bg-muted hover:text-foreground">Clear</button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Folder -->
+              <section id="location" class="card scroll-mt-[104px] p-4" aria-labelledby="folder-title">
+                <h2 id="folder-title" class="text-sm font-semibold">Folder</h2>
+                <div class="mt-3">
+                  <div class="row">
+                    <div><p class="font-medium">Location</p><p class="text-2xs text-subtle">Moved the folder? Relink it here.</p></div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="flex h-8 min-w-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 font-mono text-xs text-muted-foreground"><i data-lucide="folder-open" class="h-3.5 w-3.5 flex-none text-subtle"></i><span class="truncate">D:\Work-Uni\hobby\horizon</span><i data-lucide="circle-check" class="h-3.5 w-3.5 flex-none" style="color:#8FBF8A" aria-label="Found"></i></span>
+                      <button class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted"><i data-lucide="external-link" class="h-3.5 w-3.5 text-muted-foreground"></i>Open</button>
+                      <button class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted"><i data-lucide="link" class="h-3.5 w-3.5 text-muted-foreground"></i>Relink</button>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div><p class="font-medium">Detected stack</p><p class="text-2xs text-subtle">Read from the folder each time it opens.</p></div>
+                    <div class="flex flex-wrap items-center gap-1.5 text-2xs">
+                      <span class="rounded border border-border px-1.5 py-px text-subtle">Tauri 2</span>
+                      <span class="rounded border border-border px-1.5 py-px text-subtle">React</span>
+                      <span class="rounded border border-border px-1.5 py-px text-subtle">TypeScript</span>
+                      <span class="rounded border border-border px-1.5 py-px text-subtle">Tailwind</span>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div><p class="font-medium">Horizon files</p><p class="text-2xs text-subtle">Plain files inside your project.</p></div>
+                    <ul class="max-w-[420px] space-y-1 font-mono text-xs">
+                      <li class="flex items-center gap-2 rounded-md bg-muted px-2.5 py-1.5"><i data-lucide="file-json" class="h-3.5 w-3.5 text-subtle"></i><span class="flex-1">.horizon/project.json</span><span class="text-2xs text-subtle">412 B</span><a href="#" class="font-sans text-2xs text-muted-foreground hover:text-foreground">Open</a></li>
+                      <li class="flex items-center gap-2 rounded-md bg-muted px-2.5 py-1.5"><i data-lucide="file-text" class="h-3.5 w-3.5 text-subtle"></i><span class="flex-1">.horizon/roadmap.md</span><span class="text-2xs text-subtle">6.8 KB</span><a href="#" class="font-sans text-2xs text-muted-foreground hover:text-foreground">Open</a></li>
+                      <li class="flex items-center gap-2 rounded-md bg-muted px-2.5 py-1.5"><i data-lucide="file-clock" class="h-3.5 w-3.5 text-subtle"></i><span class="flex-1">.horizon/log.jsonl</span><span class="text-2xs text-subtle">48 KB</span><a href="#" class="font-sans text-2xs text-muted-foreground hover:text-foreground">Open</a></li>
+                    </ul>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Claude integration -->
+              <section id="claude" class="card scroll-mt-[104px] p-4" aria-labelledby="claude-title">
+                <h2 id="claude-title" class="text-sm font-semibold">Claude integration</h2>
+                <p class="mt-0.5 text-2xs text-subtle">Turning one off removes exactly what Horizon added, and nothing else.</p>
+                <div class="mt-3">
+                  <div class="row">
+                    <div><p class="font-medium">CLAUDE.md rule</p><p class="text-2xs text-subtle">Tells Claude to keep the roadmap up to date while it works.</p></div>
+                    <div>
+                      <div class="flex items-center gap-3">
+                        <button class="switch" role="switch" aria-checked="true" aria-label="CLAUDE.md rule"></button>
+                        <span class="text-xs text-muted-foreground" data-switch-label>On · block added to <span class="font-mono">CLAUDE.md</span></span>
+                      </div>
+                      <details class="mt-2">
+                        <summary class="inline-flex cursor-pointer items-center gap-1 text-2xs text-muted-foreground hover:text-foreground"><i data-lucide="chevron-right" class="chev h-3 w-3 transition-transform"></i>Show what it writes</summary>
+                        <div class="mt-2 overflow-hidden rounded-md border border-border bg-background">
+                          <div class="flex items-center justify-between border-b border-border px-3 py-1.5 font-mono text-2xs text-subtle"><span>CLAUDE.md · between the horizon markers</span><button class="font-sans hover:text-foreground">Copy</button></div>
+                          <div class="code px-3 py-2.5 text-muted-foreground">&lt;!-- horizon:start --&gt;
+## Project roadmap (managed with Horizon)
+This project's roadmap lives in `.horizon/roadmap.md`. While you work:
+- When you start a task, change its checkbox to `[/]`. When it's finished, change it to `[x]`.
+- Tick subtasks as you complete them.
+- If you discover new work, add it as a new task or subtask under the right milestone
+  (leave out the `{#id}`, Horizon assigns one).
+- Don't rewrite or reorder tasks you're not working on.
+- Follow the format described at the top of `.horizon/roadmap.md`.
+&lt;!-- horizon:end --&gt;</div>
+                        </div>
+                      </details>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div><p class="font-medium">Activity hooks</p><p class="text-2xs text-subtle">Log Claude's sessions and file edits for the Activity tab.</p></div>
+                    <div>
+                      <div class="flex items-center gap-3">
+                        <button class="switch" role="switch" aria-checked="true" aria-label="Activity hooks"></button>
+                        <span class="text-xs text-muted-foreground" data-switch-label>On · 3 hooks in <span class="font-mono">.claude/settings.local.json</span></span>
+                      </div>
+                      <details class="mt-2">
+                        <summary class="inline-flex cursor-pointer items-center gap-1 text-2xs text-muted-foreground hover:text-foreground"><i data-lucide="chevron-right" class="chev h-3 w-3 transition-transform"></i>Show what it writes</summary>
+                        <div class="mt-2 overflow-hidden rounded-md border border-border bg-background">
+                          <div class="flex items-center justify-between border-b border-border px-3 py-1.5 font-mono text-2xs text-subtle"><span>.claude/settings.local.json · merged with your own hooks</span><button class="font-sans hover:text-foreground">Copy</button></div>
+                          <div class="code px-3 py-2.5 text-muted-foreground">{
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "\"C:\\…\\horizon.exe\" hook" }] }],
+    "PostToolUse":  [{ "matcher": "Edit|Write|MultiEdit",
+                       "hooks": [{ "type": "command", "command": "\"C:\\…\\horizon.exe\" hook" }] }],
+    "SessionEnd":   [{ "hooks": [{ "type": "command", "command": "\"C:\\…\\horizon.exe\" hook" }] }]
+  }
+}</div>
+                        </div>
+                      </details>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div><p class="font-medium">Claude prompt</p><p class="text-2xs text-subtle">Used by "Work on this with Claude".</p></div>
+                    <p class="self-center text-xs text-muted-foreground">Uses the app-wide prompt and terminal · <a href="#" class="text-foreground underline decoration-border-strong underline-offset-2 hover:decoration-foreground">Change in app Settings</a></p>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Git -->
+              <section id="git" class="card scroll-mt-[104px] p-4" aria-labelledby="git-title">
+                <h2 id="git-title" class="text-sm font-semibold">Git</h2>
+                <div class="mt-3">
+                  <div class="row">
+                    <div><p class="font-medium">Repository</p><p class="text-2xs text-subtle">Hidden on Overview when there is no repo.</p></div>
+                    <p class="flex items-center gap-2 self-center text-xs text-muted-foreground"><i data-lucide="circle-check" class="h-3.5 w-3.5" style="color:#8FBF8A"></i>Git repo found · branch <span class="font-mono text-foreground">main</span></p>
+                  </div>
+                  <div class="row">
+                    <div><p class="font-medium">Activity log in git</p><p class="text-2xs text-subtle">The log changes often; most people leave it out of commits.</p></div>
+                    <div class="flex flex-wrap items-center gap-3">
+                      <span class="text-xs text-muted-foreground"><span class="font-mono">.horizon/log.jsonl</span> is not in .gitignore</span>
+                      <button class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted"><i data-lucide="eye-off" class="h-3.5 w-3.5 text-muted-foreground"></i>Add to .gitignore</button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Danger zone -->
+              <section id="danger" class="scroll-mt-[104px] rounded-xl border p-4" style="border-color:rgba(161,32,50,.55);background:var(--card)" aria-labelledby="danger-title">
+                <h2 id="danger-title" class="text-sm font-semibold">Danger zone</h2>
+                <div class="mt-3">
+                  <div class="row">
+                    <div><p class="font-medium">Remove from Horizon</p><p class="text-2xs text-subtle">Stops tracking this project.</p></div>
+                    <div class="flex flex-wrap items-center gap-3">
+                      <button class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted"><i data-lucide="log-out" class="h-3.5 w-3.5 text-muted-foreground"></i>Remove from Horizon</button>
+                      <span class="text-2xs text-subtle">Keeps every file, including <span class="font-mono">.horizon/</span>. You can add it back later.</span>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div><p class="font-medium">Delete Horizon data</p><p class="text-2xs text-subtle">Can't be undone.</p></div>
+                    <div class="flex flex-wrap items-center gap-3">
+                      <button id="open-delete" class="inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm hover:bg-muted" style="border-color:rgba(161,32,50,.7);color:#E8828F"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i>Delete Horizon data</button>
+                      <span class="text-2xs text-subtle">Deletes <span class="font-mono">.horizon/</span>, the CLAUDE.md block and the hooks. Your own files stay.</span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- confirm dialog for Delete Horizon data -->
+      <div id="dlg" class="fixed inset-0 top-8 z-40 hidden place-items-center bg-black/60" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+        <div class="w-[440px] rounded-xl border border-border-strong bg-card p-5" style="box-shadow:0 12px 32px rgba(0,0,0,.5)">
+          <h2 id="dlg-title" class="text-sm font-semibold">Delete Horizon data for “Horizon”?</h2>
+          <p class="mt-2 text-sm text-muted-foreground">This deletes:</p>
+          <ul class="mt-1.5 space-y-1 font-mono text-xs text-muted-foreground">
+            <li>· .horizon/ (roadmap, project info, activity log)</li>
+            <li>· the Horizon block in CLAUDE.md</li>
+            <li>· Horizon's hooks in .claude/settings.local.json</li>
+          </ul>
+          <p class="mt-3 text-sm text-muted-foreground">Your code and other files are not touched. This can't be undone.</p>
+          <label class="mt-4 block text-2xs text-subtle">Type <span class="font-mono text-foreground">Horizon</span> to confirm</label>
+          <input id="dlg-input" class="field mt-1.5 max-w-none" placeholder="Horizon" autocomplete="off" />
+          <div class="mt-4 flex justify-end gap-2">
+            <button id="dlg-cancel" class="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm hover:bg-muted">Cancel</button>
+            <button id="dlg-ok" disabled class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40" style="background:#A12032"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i>Delete data</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
+
+    // "Saved" note after any change (auto-save)
+    const saved = document.getElementById('saved');
+    let t;
+    const flashSaved = () => { saved.classList.add('show'); clearTimeout(t); t = setTimeout(() => saved.classList.remove('show'), 1600); };
+    document.querySelectorAll('input.field').forEach(i => i.addEventListener('change', flashSaved));
+
+    // segmented radios + colour swatches
+    document.querySelectorAll('[role="radiogroup"]').forEach(g => g.addEventListener('click', e => {
+      const b = e.target.closest('[role="radio"]'); if (!b) return;
+      g.querySelectorAll('[role="radio"]').forEach(x => x.setAttribute('aria-checked', x === b));
+      if (g.id === 'swatches') {
+        const c = b.style.background, f = document.querySelector('#preview-folder');
+        f.style.color = c; f.style.fill = c; f.style.fillOpacity = .25;
+      }
+      flashSaved();
+    }));
+
+    // switches
+    document.querySelectorAll('.switch').forEach(s => s.addEventListener('click', () => {
+      const on = s.getAttribute('aria-checked') !== 'true';
+      s.setAttribute('aria-checked', on);
+      const label = s.parentElement.querySelector('[data-switch-label]');
+      label.dataset.on ??= label.innerHTML;
+      label.innerHTML = on ? label.dataset.on : 'Off · nothing written';
+      flashSaved();
+    }));
+
+    // left menu follows the scroll
+    const links = [...document.querySelectorAll('.menu a')];
+    const mainEl = document.querySelector('main');
+    const sections = [...document.querySelectorAll('section[id]')];
+    // highlight the last section whose top has passed the upper third of the view
+    let lockUntil = 0;
+    function markSection() {
+      if (Date.now() < lockUntil) return;
+      const line = mainEl.getBoundingClientRect().top + mainEl.clientHeight * 0.35;
+      let i = 0;
+      sections.forEach((sec, k) => { if (sec.getBoundingClientRect().top <= line) i = k; });
+      if (mainEl.scrollTop + mainEl.clientHeight >= mainEl.scrollHeight - 4) i = sections.length - 1;   // at the bottom: last one
+      links.forEach((l, k) => l.setAttribute('aria-current', k === i));
+    }
+    mainEl.addEventListener('scroll', markSection, { passive: true });
+    // a click on the menu wins over the scroll position while the page jumps
+    links.forEach((l, k) => l.addEventListener('click', () => {
+      links.forEach((x, j) => x.setAttribute('aria-current', j === k));
+      lockUntil = Date.now() + 600;
+    }));
+    markSection();
+
+    // delete dialog
+    const dlg = document.getElementById('dlg'), inp = document.getElementById('dlg-input'), ok = document.getElementById('dlg-ok');
+    const openDlg = () => { dlg.classList.remove('hidden'); dlg.classList.add('grid'); inp.value = ''; ok.disabled = true; inp.focus(); };
+    const closeDlg = () => { dlg.classList.add('hidden'); dlg.classList.remove('grid'); };
+    document.getElementById('open-delete').addEventListener('click', openDlg);
+    document.getElementById('dlg-cancel').addEventListener('click', closeDlg);
+    dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(); });
+    inp.addEventListener('input', () => ok.disabled = inp.value !== 'Horizon');
+    if (location.hash === '#confirm') openDlg();
+  </script>
+
+</body>
+</html>

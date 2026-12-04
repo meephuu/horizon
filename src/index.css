@@ -1,0 +1,199 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Fonts are bundled with the app (no network needed).
+   Prompt only loads its Thai subset: Geist has no Thai letters, so Prompt draws only those. */
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource/prompt/thai-400.css";
+@import "@fontsource/prompt/thai-500.css";
+@import "@fontsource/prompt/thai-600.css";
+
+/* Horizon is dark-only in v0.1. Token names follow shadcn/ui. Source of truth: DESIGN.md */
+:root {
+  color-scheme: dark;
+
+  /* Neutrals */
+  --background: #0a090b;
+  --card: #111013;
+  --muted: #19171b;
+  --border: #232025;
+  --border-strong: #322d34;
+  --foreground: #fff6ea;
+  --muted-foreground: #a0979a;
+  --subtle: #867d81;
+
+  /* True Eclipse palette */
+  --core: #fff6ea;
+  --gold: #ffc174;
+  --ember: #e16235;
+  --crimson: #a12032;
+  --wine: #7a1240;
+  --on-sunset: #ffffff;
+
+  /* shadcn/ui roles mapped onto Horizon */
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #c2511d;
+  --primary-foreground: var(--on-sunset);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--crimson);
+  --input: var(--border);
+  --ring: var(--ember);
+  --radius: 12px;
+
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--muted-foreground);
+  --sidebar-primary: var(--foreground);
+  --sidebar-primary-foreground: var(--background);
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  /* Gradients. Sunset: at most one card + one button per screen. Eclipse: horizon line and Claude's chart fill only. */
+  --sunset: linear-gradient(90deg, #c2511d 0%, #b8421f 45%, #9c2d1d 100%);
+  --sunset-card: linear-gradient(100deg, #b04819 0%, #a63b1c 40%, #922b1c 72%, #761f1a 100%);
+  --eclipse: linear-gradient(90deg, #7a1240 0%, #a12032 30%, #e16235 62%, #ffc174 88%, #fff6ea 100%);
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", "Prompt", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: "Geist Mono Variable", "Prompt", ui-monospace, monospace;
+
+  /* Type scale: 11 / 12 / 13 (body) / 22 (page title) / 26 (stat numbers) */
+  --text-2xs: 11px;
+  --text-2xs--line-height: 14px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 13px;
+  --text-base--line-height: 20px;
+  --text-title: 22px;
+  --text-title--line-height: 28px;
+  --text-stat: 26px;
+  --text-stat--line-height: 30px;
+
+  /* Radius: xs 4 · sm 6 (buttons, inputs, rows) · md 8 (icon tiles) · lg 12 (cards) · xl 14 (modals, drawer) */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-subtle: var(--subtle);
+  --color-core: var(--core);
+  --color-gold: var(--gold);
+  --color-ember: var(--ember);
+  --color-crimson: var(--crimson);
+  --color-wine: var(--wine);
+  --color-on-sunset: var(--on-sunset);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --animate-pulse-ring: pulse-ring 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background font-sans text-base text-foreground antialiased;
+    overflow: hidden;
+  }
+  h1 {
+    @apply text-title font-semibold tracking-[-0.02em];
+  }
+  ::selection {
+    background: rgb(225 98 53 / 0.35);
+    color: var(--core);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 10px;
+    border: 3px solid var(--background);
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-lg border border-border bg-card;
+  }
+  .sunset-card {
+    background: var(--sunset-card);
+    color: var(--on-sunset);
+    @apply rounded-lg;
+  }
+  .kbd {
+    @apply rounded-xs border border-border-strong px-[5px] font-mono text-2xs leading-4 text-subtle;
+  }
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility bg-sunset {
+  background-image: var(--sunset);
+}
+
+@utility bg-eclipse {
+  background-image: var(--eclipse);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

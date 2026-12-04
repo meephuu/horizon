@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Horizon — Project roadmap</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['var(--font-body)'],
+            mono: ['"Geist Mono"', 'Prompt', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            background: 'var(--background)',
+            foreground: 'var(--foreground)',
+            card: 'var(--card)',
+            muted: { DEFAULT: 'var(--muted)', foreground: 'var(--muted-foreground)' },
+            subtle: 'var(--subtle)',
+            border: 'var(--border)',
+            'border-strong': 'var(--border-strong)',
+            core: 'var(--core)',
+            gold: 'var(--gold)',
+            ember: 'var(--ember)',
+            crimson: 'var(--crimson)',
+            wine: 'var(--wine)',
+          },
+          fontSize: {
+            '2xs': ['11px', '14px'],
+            xs: ['12px', '16px'],
+            sm: ['13px', '18px'],
+            base: ['13px', '20px'],
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      --background: #0A090B;
+      --card: #111013;
+      --muted: #19171B;
+      --border: #232025;
+      --border-strong: #322D34;
+      --foreground: #FFF6EA;
+      --muted-foreground: #A0979A;
+      --subtle: #867D81;
+      --core: #FFF6EA;
+      --gold: #FFC174;
+      --ember: #E16235;
+      --crimson: #A12032;
+      --wine: #7A1240;
+      --ring: #E16235;
+      /* v2: orange → red for the highlight card and the primary button */
+      --sunset: linear-gradient(90deg, #C2511D 0%, #B8421F 45%, #9C2D1D 100%);
+      --sunset-card: linear-gradient(100deg, #B04819 0%, #A63B1C 40%, #922B1C 72%, #761F1A 100%);
+      /* v1 horizon line */
+      --eclipse: linear-gradient(90deg, #7A1240 0%, #A12032 30%, #E16235 62%, #FFC174 88%, #FFF6EA 100%);
+      --on-sunset: #FFFFFF;
+      color-scheme: dark;
+    }
+    html, body { background: var(--background); color: var(--foreground); }
+    body { font-size: 13px; line-height: 20px; -webkit-font-smoothing: antialiased; }
+    :root { --font-body: 'Geist', 'Prompt', ui-sans-serif, system-ui, sans-serif; /* Prompt only draws Thai: Geist has no Thai letters */ --font-title: var(--font-body); }
+    body { font-family: var(--font-body); }
+    h1, h2, h3, .num { font-family: var(--font-title); }
+    h1 { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .num { font-size: 26px; line-height: 30px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+    ::selection { background: rgba(225, 98, 53, .35); color: var(--core); }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; border: 3px solid var(--background); }
+    :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+    .sunset-card { background: var(--sunset-card); color: var(--on-sunset); border-radius: 12px; }
+    .btn-sunset { background: var(--sunset); color: var(--on-sunset); }
+    .btn-sunset:hover { filter: brightness(1.1); }
+    .btn-sunset:active { filter: brightness(.96); }
+
+    /* horizon line (from v1): thin track, eclipse fill, flared tip, pace notch, one tick per task */
+    /* v3: the sun sits on the today line; the fill shows time passed, the 43% above shows tasks done */
+    .horizon { position: relative; height: 40px; --pace: 46%; --p: var(--pace); }
+    .horizon .track { position: absolute; left: 0; right: 0; top: 18px; height: 1px; background: var(--border-strong); }
+    .horizon .fill { position: absolute; left: 0; top: 17px; height: 3px; width: var(--p); border-radius: 3px; background: var(--eclipse);
+      transform-origin: left; animation: rise 1100ms cubic-bezier(.16,1,.3,1) both; }
+    .horizon .tip { position: absolute; left: var(--p); top: 18px; width: 0; height: 0; animation: tip-in 1100ms cubic-bezier(.16,1,.3,1) both; }
+    .horizon .tip::before { content: ""; position: absolute; left: -80px; top: -9px; width: 160px; height: 18px;
+      background: radial-gradient(50% 50% at 50% 50%, rgba(255,246,234,.95) 0%, rgba(255,193,116,.55) 18%, rgba(225,98,53,.22) 45%, rgba(225,98,53,0) 72%); }
+    .horizon .tip::after { content: ""; position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--core); box-shadow: 0 0 10px 2px rgba(255,193,116,.65); }
+    .horizon .pace { position: absolute; left: var(--pace); top: 6px; height: 25px; border-left: 1px dashed var(--muted-foreground); }
+    /* one tick per week of the milestone, not per task */
+    .horizon .ticks { position: absolute; left: 0; right: 0; top: 24px; height: 6px; }
+    .horizon .ticks i { position: absolute; top: 0; width: 1px; height: 6px; background: var(--border-strong); }
+    .horizon .ticks i.past { background: rgba(255,246,234,.4); }
+    @keyframes rise { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes tip-in { from { left: 0; opacity: 0; } 30% { opacity: 1; } to { left: var(--p); } }
+
+    .meter { position: relative; height: 3px; background: var(--border-strong); border-radius: 3px; overflow: hidden; }
+    .meter > span { position: absolute; inset: 0 auto 0 0; background: rgba(255,246,234,.45); border-radius: 3px; }
+
+    .live { position: relative; width: 8px; height: 8px; flex: none; }
+    .live::before, .live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ember); }
+    .live::after { animation: pulse 2s cubic-bezier(.16,1,.3,1) infinite; }
+    @keyframes pulse { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(2.8); opacity: 0; } }
+
+    .st { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--subtle); flex: none; }
+    .st.prog { border-color: var(--gold); background: conic-gradient(var(--gold) 0 50%, transparent 50% 100%); background-clip: content-box; padding: 2px; }
+    .st.done { border-color: var(--muted-foreground); background: var(--muted-foreground); }
+
+    .kbd { font-family: "Geist Mono", monospace; font-size: 11px; line-height: 16px; padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 4px; color: var(--subtle); }
+
+    /* chart */
+    #chart svg { display: block; overflow: visible; }
+    .chart-tip { pointer-events: none; position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .horizon .fill, .horizon .tip, .live::after { animation: none; }
+    }
+  </style>
+</head>
+
+<body class="h-screen overflow-hidden font-sans">
+  <!-- inline SVG defs: folder illustration -->
+  <svg width="0" height="0" class="absolute">
+    <defs>
+      <symbol id="folder" viewBox="0 0 88 60">
+        <path d="M6 4.5h22.5c1.6 0 3 .8 3.9 2.1l3 4.4H82c1.9 0 3.5 1.6 3.5 3.5V54c0 1.9-1.6 3.5-3.5 3.5H6c-1.9 0-3.5-1.6-3.5-3.5V8c0-1.9 1.6-3.5 3.5-3.5Z" fill="#19171B" stroke="#322D34"/>
+        <path d="M2.5 18.5c0-1.9 1.6-3.5 3.5-3.5h76c1.9 0 3.5 1.6 3.5 3.5V54c0 1.9-1.6 3.5-3.5 3.5H6c-1.9 0-3.5-1.6-3.5-3.5Z" fill="#1E1B20" stroke="#3A343C"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="flex h-full flex-col">
+    <!-- Window title bar -->
+    <header class="flex h-8 flex-none items-center justify-between border-b border-border select-none" data-tauri-drag-region>
+      <div class="pl-4 text-2xs text-subtle">Horizon</div>
+      <div class="flex h-full">
+        <button class="grid h-full w-11 place-items-center text-muted-foreground hover:bg-muted" aria-label="Minimize"><i data-lucide="minus" class="h-3.5 w-3.5"></i></button>
+        <button class="grid h-full w-11 place-items-center text-muted-foreground hover:bg-muted" aria-label="Maximize"><i data-lucide="square" class="h-3 w-3"></i></button>
+        <button class="grid h-full w-11 place-items-center text-muted-foreground hover:bg-crimson hover:text-core" aria-label="Close"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
+      </div>
+    </header>
+
+    <div class="flex min-h-0 flex-1">
+      <!-- Sidebar -->
+      <aside class="flex w-[220px] flex-none flex-col gap-3 border-r border-border p-3">
+        <button class="flex items-center gap-2.5 rounded-lg border border-border bg-card px-2.5 py-2 text-left hover:bg-muted">
+          <img src="../idea/horizon-logo/horizon-logo-glow.svg" alt="" class="h-[22px] w-[40px] flex-none object-cover" />
+          <span class="flex-1 text-sm font-semibold">Horizon</span>
+          <span class="font-mono text-2xs text-subtle">v0.1</span>
+        </button>
+
+        <nav class="space-y-px">
+          <button class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="search" class="h-4 w-4"></i><span class="flex-1 text-left">Search</span><span class="kbd">Ctrl K</span>
+          </button>
+          <a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="layout-grid" class="h-4 w-4"></i>Dashboard
+          </a>
+          <a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="list-checks" class="h-4 w-4"></i><span class="flex-1">My tasks</span><span class="tnum text-2xs text-subtle">23</span>
+          </a>
+          <a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="activity" class="h-4 w-4"></i>Activity
+          </a>
+        </nav>
+
+        <div class="border-t border-border pt-3">
+          <div class="flex items-center justify-between px-2.5 pb-1">
+            <span class="text-2xs font-medium text-subtle">Projects</span>
+            <button class="grid h-5 w-5 place-items-center rounded text-subtle hover:bg-muted hover:text-foreground" aria-label="Add project"><i data-lucide="plus" class="h-3.5 w-3.5"></i></button>
+          </div>
+          <ul class="space-y-px">
+            <li><a href="#" aria-current="page" class="flex items-center gap-2.5 rounded-md border border-border bg-muted px-2.5 py-1.5 font-medium">
+              <i data-lucide="folder" class="h-4 w-4 flex-none fill-ember/30 text-ember" style="fill:rgba(225,98,53,.25)"></i><span class="flex-1 truncate">Horizon</span><span class="live" aria-label="Claude live"></span></a></li>
+            <li><a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <i data-lucide="folder" class="h-4 w-4 flex-none text-crimson" style="fill:rgba(161,32,50,.3)"></i><span class="flex-1 truncate">thesis-rag</span><span class="tnum text-2xs text-subtle">4</span></a></li>
+            <li><a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <i data-lucide="folder" class="h-4 w-4 flex-none text-gold" style="fill:rgba(255,193,116,.25)"></i><span class="flex-1 truncate">portfolio-v3</span><span class="tnum text-2xs text-subtle">7</span></a></li>
+            <li><a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <i data-lucide="folder" class="h-4 w-4 flex-none text-core" style="fill:rgba(255,246,234,.18)"></i><span class="flex-1 truncate">photo-zine</span><span class="tnum text-2xs text-subtle">5</span></a></li>
+            <li><a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-subtle hover:bg-muted hover:text-foreground">
+              <i data-lucide="folder" class="h-4 w-4 flex-none"></i><span class="flex-1 truncate">budget-cli</span><span class="text-2xs">Paused</span></a></li>
+          </ul>
+          <button class="mt-px flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-subtle hover:bg-muted hover:text-foreground">
+            <i data-lucide="folder-plus" class="h-4 w-4"></i>Add project
+          </button>
+        </div>
+
+        <div class="mt-auto space-y-2">
+          <div class="rounded-lg border border-border bg-card p-3">
+            <div class="flex items-center gap-2">
+              <span class="grid h-7 w-7 place-items-center rounded-md border border-border-strong bg-muted"><i data-lucide="terminal" class="h-3.5 w-3.5 text-foreground"></i></span>
+              <div class="min-w-0">
+                <p class="text-sm font-medium">Claude Code</p>
+                <p class="text-2xs text-subtle">Connected · hooks on in 3 projects</p>
+              </div>
+            </div>
+          </div>
+          <a href="#" class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <i data-lucide="settings" class="h-4 w-4"></i>Settings
+          </a>
+        </div>
+      </aside>
+
+      <!-- Main -->
+      <main class="min-w-0 flex-1 overflow-y-auto">
+        <!-- page bar -->
+        <div class="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-border px-6" style="background:rgba(10,9,11,.96)">
+          <div class="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <i data-lucide="folders" class="h-4 w-4"></i>Projects
+            <i data-lucide="chevron-right" class="h-3.5 w-3.5 text-subtle"></i>
+            <span>Horizon</span>
+            <i data-lucide="chevron-right" class="h-3.5 w-3.5 text-subtle"></i>
+            <span class="text-foreground">Roadmap</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted"><i data-lucide="plus" class="h-3.5 w-3.5 text-muted-foreground"></i>New task</button>
+            <button class="grid h-8 w-8 place-items-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="More actions"><i data-lucide="ellipsis" class="h-4 w-4"></i></button>
+          </div>
+        </div>
+
+        <!-- project header: the same on every tab -->
+        <header class="max-w-[1640px] px-6 pt-5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex min-w-0 items-center gap-4">
+              <svg class="h-[52px] w-[76px] flex-none" aria-hidden="true"><use href="#folder"/><rect x="54" y="46" width="14" height="2" rx="1" fill="#E16235"/></svg>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2.5">
+                  <h1 class="text-[22px] font-semibold leading-7 tracking-[-0.02em]">Horizon</h1>
+                  <span class="flex flex-none items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-2xs text-muted-foreground"><span class="live" aria-hidden="true"></span>Claude live</span>
+                </div>
+                <p class="mt-0.5 text-sm text-muted-foreground">Desktop project manager</p>
+                <div class="mt-2 flex flex-wrap items-center gap-1.5 text-2xs">
+                  <span class="rounded border border-border-strong bg-muted px-1.5 py-px text-muted-foreground">Code</span>
+                  <button class="inline-flex items-center gap-1 rounded px-1 py-px font-mono text-subtle hover:bg-muted hover:text-foreground" title="Open in Explorer"><i data-lucide="folder-open" class="h-3 w-3"></i>D:\Work-Uni\hobby\horizon</button>
+                  <span class="text-subtle">·</span>
+                  <span class="rounded border border-border px-1.5 py-px text-subtle">Tauri 2</span>
+                  <span class="rounded border border-border px-1.5 py-px text-subtle">React</span>
+                  <span class="rounded border border-border px-1.5 py-px text-subtle">TypeScript</span>
+                  <span class="rounded border border-border px-1.5 py-px text-subtle">Tailwind</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted"><i data-lucide="code-xml" class="h-3.5 w-3.5 text-muted-foreground"></i>Open in editor</button>
+              <button class="btn-sunset inline-flex h-8 items-center gap-2 rounded-md px-3.5 text-sm font-medium"><i data-lucide="terminal" class="h-4 w-4"></i>Start Claude</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- tabs -->
+        <nav class="sticky top-12 z-10 mt-4 border-b border-border px-6" style="background:rgba(10,9,11,.96)" aria-label="Project sections">
+          <div class="flex gap-6 text-sm" role="tablist">
+            <a href="project-overview.html" role="tab" aria-selected="false" class="py-2.5 text-muted-foreground hover:text-foreground">Overview</a>
+            <a href="project-roadmap.html" role="tab" aria-selected="true" class="relative py-2.5 font-medium text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-foreground">Roadmap <span class="tnum text-2xs font-normal text-subtle">21</span></a>
+            <a href="project-activity.html" role="tab" aria-selected="false" class="py-2.5 text-muted-foreground hover:text-foreground">Activity</a>
+            <a href="project-settings.html" role="tab" aria-selected="false" class="py-2.5 text-muted-foreground hover:text-foreground">Settings</a>
+          </div>
+        </nav>
+
+        <style>
+          .chip { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; line-height: 16px; color: var(--subtle); white-space: nowrap; }
+          .pri-high { color: var(--ember); } .pri-medium { color: var(--muted-foreground); } .pri-low { color: var(--subtle); }
+          .sub-box { width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid var(--subtle); flex: none; display: grid; place-items: center; }
+          .sub-box.on { background: var(--muted-foreground); border-color: var(--muted-foreground); }
+          .sub-box.on::after { content: ""; width: 6px; height: 3px; border: solid var(--background); border-width: 0 0 1.5px 1.5px; transform: translateY(-1px) rotate(-45deg); }
+          /* tasks Claude just changed: a short warm tint, no side stripe */
+          .flash { animation: flash 2.4s ease-out 0.4s both; }
+          @keyframes flash { 0%, 35% { background-color: rgba(225,98,53,.16); } 100% { background-color: var(--muted); } }
+          .ms-dot { width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(135deg, #FFC174, #E16235 55%, #A12032); flex: none; }
+          .drawer { transform: translateX(100%); transition: transform 150ms ease-out; }
+          .drawer.open { transform: none; }
+          .backdrop { opacity: 0; pointer-events: none; transition: opacity 150ms ease-out; }
+          .backdrop.open { opacity: 1; pointer-events: auto; }
+          @media (prefers-reduced-motion: reduce) { .flash { animation: none; } .drawer, .backdrop { transition: none; } }
+        </style>
+
+        <div class="max-w-[1640px] px-6 pb-10 pt-4">
+          <!-- toolbar -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex rounded-md border border-border p-0.5 text-xs" role="tablist" aria-label="View">
+              <button role="tab" data-view="list" class="view-btn inline-flex items-center gap-1.5 rounded px-2 py-1"><i data-lucide="list" class="h-3.5 w-3.5"></i>List</button>
+              <button role="tab" data-view="board" class="view-btn inline-flex items-center gap-1.5 rounded px-2 py-1"><i data-lucide="columns-3" class="h-3.5 w-3.5"></i>Board</button>
+            </div>
+            <label class="flex h-7 items-center gap-1.5 rounded-md border border-border px-2 text-xs text-subtle focus-within:border-border-strong">
+              <i data-lucide="search" class="h-3.5 w-3.5"></i><input class="w-40 bg-transparent text-foreground placeholder:text-subtle focus:outline-none" placeholder="Search tasks" />
+            </label>
+            <button class="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">Status<i data-lucide="chevron-down" class="h-3 w-3"></i></button>
+            <button class="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">Priority<i data-lucide="chevron-down" class="h-3 w-3"></i></button>
+            <button class="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">Tags<i data-lucide="chevron-down" class="h-3 w-3"></i></button>
+            <button id="ms-filter" class="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">Milestone: <span class="text-foreground" id="ms-filter-label">All</span><i data-lucide="chevron-down" class="h-3 w-3"></i></button>
+            <label id="cancel-toggle" class="hidden items-center gap-1.5 pl-1 text-xs text-muted-foreground"><input type="checkbox" id="show-cancelled" class="accent-[#E16235]" />Show cancelled</label>
+            <div class="ml-auto flex items-center gap-2">
+              <button class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted"><i data-lucide="flag" class="h-3.5 w-3.5 text-muted-foreground"></i>Milestone</button>
+              <button class="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted"><i data-lucide="plus" class="h-3.5 w-3.5 text-muted-foreground"></i>Task</button>
+            </div>
+          </div>
+
+          <div id="list" class="mt-3 space-y-3"></div>
+          <div id="board" class="mt-3 hidden grid-cols-3 gap-3"></div>
+        </div>
+      </main>
+
+      <!-- Task drawer -->
+      <div id="backdrop" class="backdrop fixed bottom-0 left-[220px] right-0 top-8 z-30 bg-black/50"></div>
+      <aside id="drawer" class="drawer fixed bottom-0 right-0 top-8 z-40 flex w-[460px] flex-col border-l border-border-strong bg-card" aria-label="Task details">
+        <div class="flex h-12 flex-none items-center justify-between border-b border-border px-4">
+          <span class="flex items-center gap-2 font-mono text-2xs text-subtle"><span id="d-ms">v0.1 — MVP</span><span>·</span><span id="d-id">#t7</span></span>
+          <div class="flex items-center gap-1">
+            <button class="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="More"><i data-lucide="ellipsis" class="h-4 w-4"></i></button>
+            <button id="d-close" class="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Close"><i data-lucide="x" class="h-4 w-4"></i></button>
+          </div>
+        </div>
+
+        <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4">
+          <h2 id="d-title" class="text-[18px] font-semibold leading-6 tracking-[-0.01em]">Roadmap file parser</h2>
+
+          <dl class="mt-4 grid grid-cols-[88px_minmax(0,1fr)] items-center gap-y-1.5 text-sm">
+            <dt class="text-2xs text-subtle">Status</dt>
+            <dd><button class="inline-flex h-7 items-center gap-2 rounded-md px-2 hover:bg-muted"><span id="d-st" class="st prog"></span><span id="d-st-label">In progress</span><i data-lucide="chevron-down" class="h-3 w-3 text-subtle"></i></button></dd>
+            <dt class="text-2xs text-subtle">Priority</dt>
+            <dd><button class="inline-flex h-7 items-center gap-2 rounded-md px-2 hover:bg-muted"><span id="d-pri" class="pri-high">High</span><i data-lucide="chevron-down" class="h-3 w-3 text-subtle"></i></button></dd>
+            <dt class="text-2xs text-subtle">Due</dt>
+            <dd><button class="inline-flex h-7 items-center gap-2 rounded-md px-2 font-mono text-xs hover:bg-muted"><i data-lucide="calendar" class="h-3.5 w-3.5 text-subtle"></i><span id="d-due">Dec 3</span></button></dd>
+            <dt class="text-2xs text-subtle">Milestone</dt>
+            <dd><button class="inline-flex h-7 items-center gap-2 rounded-md px-2 hover:bg-muted"><span class="ms-dot"></span><span id="d-ms2">v0.1 — MVP</span><i data-lucide="chevron-down" class="h-3 w-3 text-subtle"></i></button></dd>
+            <dt class="text-2xs text-subtle">Tags</dt>
+            <dd class="flex flex-wrap items-center gap-1 px-2"><span id="d-tags" class="flex gap-1"></span><button class="chip hover:text-foreground"><i data-lucide="plus" class="h-3 w-3"></i></button></dd>
+          </dl>
+
+          <div id="d-live" class="mt-4 flex items-center gap-2.5 rounded-md bg-muted px-2.5 py-2 text-xs">
+            <span class="live" aria-hidden="true"></span><span class="flex-1">Claude is working on this</span><span class="text-subtle">12 min</span>
+          </div>
+
+          <section class="mt-5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold">Subtasks <span class="tnum font-normal text-subtle" id="d-sub-count">2/5</span></h3>
+            </div>
+            <div class="meter mt-2"><span id="d-sub-meter" style="width:40%"></span></div>
+            <ul id="d-subs" class="mt-2 space-y-px"></ul>
+            <button class="mt-1 flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-xs text-subtle hover:bg-muted hover:text-foreground"><i data-lucide="plus" class="h-3.5 w-3.5"></i>Add subtask</button>
+          </section>
+
+          <section class="mt-5">
+            <h3 class="text-xs font-semibold">Description</h3>
+            <div class="mt-2 rounded-md border border-border px-3 py-2.5 text-sm leading-5 text-muted-foreground">
+              Read <span class="font-mono text-xs text-foreground">.horizon/roadmap.md</span> into milestones, tasks and subtasks.
+              Keep every line it doesn't understand exactly as written, and only rewrite the lines that change.
+            </div>
+          </section>
+
+          <section class="mt-5">
+            <h3 class="text-xs font-semibold">History</h3>
+            <ul class="mt-2 space-y-2.5 text-xs">
+              <li class="flex gap-2.5"><i data-lucide="terminal" class="mt-0.5 h-3.5 w-3.5 flex-none text-ember"></i><span class="flex-1"><span class="text-ember">Claude</span> ticked <span class="text-foreground">Parse task checkboxes and attributes</span></span><span class="text-subtle">3m</span></li>
+              <li class="flex gap-2.5"><i data-lucide="terminal" class="mt-0.5 h-3.5 w-3.5 flex-none text-ember"></i><span class="flex-1"><span class="text-ember">Claude</span> ticked <span class="text-foreground">Parse milestone headings</span></span><span class="text-subtle">8m</span></li>
+              <li class="flex gap-2.5"><i data-lucide="terminal" class="mt-0.5 h-3.5 w-3.5 flex-none text-ember"></i><span class="flex-1"><span class="text-ember">Claude</span> set status to <span class="text-foreground">In progress</span></span><span class="text-subtle">12m</span></li>
+              <li class="flex gap-2.5"><i data-lucide="user" class="mt-0.5 h-3.5 w-3.5 flex-none text-muted-foreground"></i><span class="flex-1">You added 2 subtasks</span><span class="text-subtle">1d</span></li>
+              <li class="flex gap-2.5"><i data-lucide="user" class="mt-0.5 h-3.5 w-3.5 flex-none text-muted-foreground"></i><span class="flex-1">You created this task</span><span class="text-subtle">3d</span></li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="flex flex-none gap-2 border-t border-border p-3">
+          <button class="inline-flex h-8 flex-none items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-muted"><i data-lucide="copy" class="h-3.5 w-3.5 text-muted-foreground"></i>Copy prompt</button>
+          <button class="btn-sunset inline-flex h-8 flex-1 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium"><i data-lucide="terminal" class="h-4 w-4"></i>Work on this with Claude</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // ── sample roadmap (mirrors .horizon/roadmap.md) ─────────────────────
+    const T = (id, title, st, pri, due, tags = [], extra = {}) => ({ id, title, st, pri, due, tags, ...extra });
+    const milestones = [
+      { id: 'm1', name: 'v0.1 — MVP', status: 'active', due: 'Dec 20', open: true, showDone: false, tasks: [
+        T('t7', 'Roadmap file parser', 'prog', 'high', 'Dec 3', ['parser'], { claude: true, expanded: true, subs: [
+          [1, 'Parse milestone headings'], [1, 'Parse task checkboxes and attributes', 'flash'],
+          [0, 'Keep unknown lines exactly as written'], [0, 'Assign missing IDs on save'], [0, 'Round-trip tests with fixture files']] }),
+        T('t8', 'Roadmap list view', 'todo', 'high', 'Dec 5', ['ui'], { subs: [[0, 'Milestone groups'], [0, 'Task rows'], [0, 'Inline add'], [0, 'Drag to reorder']] }),
+        T('t9', 'Task drawer', 'todo', 'medium', 'Dec 8', ['ui']),
+        T('t10', 'Watch roadmap.md for changes', 'todo', 'medium', 'Dec 12', ['backend'], { subs: [[0, 'File watcher'], [0, 'Debounce'], [0, 'Flash changed tasks']] }),
+        T('t11', 'CLAUDE.md rule block', 'todo', 'medium', 'Dec 14', ['claude']),
+        T('t12', 'Hooks write to log.jsonl', 'todo', 'medium', 'Dec 15', ['claude', 'backend']),
+        T('t13', '"Work on this with Claude" button', 'todo', 'medium', 'Dec 16', ['claude']),
+        T('t14', 'Board view', 'todo', 'medium', '', ['ui']),
+        T('t15', 'Add Project modal', 'todo', 'low', 'Dec 5', ['ui']),
+        T('t16', 'Activity timeline', 'todo', 'low', '', ['ui']),
+        T('t17', 'Bundle Geist and Prompt fonts', 'todo', 'low', ''),
+        T('t18', 'Empty states', 'todo', 'low', '', ['ui', 'design']),
+        T('t19', 'Glass card style', 'cancel', 'low', '', ['design']),
+        T('t1', 'Set up Tauri 2 + Vite', 'done', 'high', '', [], { by: 'claude' }),
+        T('t2', 'Design tokens in globals.css', 'done', 'medium', '', ['design'], { by: 'claude' }),
+        T('t3', 'Pick palette', 'done', 'medium', '', ['design'], { by: 'you' }),
+        T('t4', 'Dashboard design', 'done', 'high', '', ['design'], { by: 'you' }),
+        T('t5', 'App shell: title bar and sidebar', 'done', 'high', '', ['ui'], { by: 'claude' }),
+        T('t6', 'Parse task attributes', 'done', 'high', '', ['parser'], { by: 'claude', flash: true }),
+        T('t20', 'Add project folder flow', 'done', 'medium', '', ['backend'], { by: 'claude' }),
+        T('t21', 'Write SPEC section 5', 'done', 'medium', '', [], { by: 'you' }),
+        T('t22', 'Project colour picker', 'done', 'low', '', ['ui'], { by: 'claude' }),
+      ]},
+      { id: 'm2', name: 'v0.2 — Chat panel', status: 'planned', due: 'Jan 31', open: false, showDone: false,
+        tasks: ['Chat panel layout', 'API key setup', 'Stream replies', 'Attach task context', 'Chat history per project', 'Slash commands', 'Model picker', 'Token usage meter', 'Copy code blocks', 'Error states', 'Keyboard shortcuts', 'Settings page for chat']
+          .map((t, i) => T('t' + (30 + i), t, 'todo', i < 3 ? 'high' : 'medium', '')) },
+      { id: 'm3', name: 'v1.0 — Release', status: 'planned', due: '', open: false, showDone: false,
+        tasks: ['Installer and auto-update', 'Code signing', 'Onboarding flow', 'Crash reporting', 'Docs site', 'Release notes', 'Performance pass', 'Accessibility pass']
+          .map((t, i) => T('t' + (50 + i), t, 'todo', 'medium', '')) },
+    ];
+
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const stClass = { todo: 'st', prog: 'st prog', done: 'st done', cancel: 'st' };
+    const stLabel = { todo: 'Todo', prog: 'In progress', done: 'Done', cancel: 'Cancelled' };
+    const priLabel = { high: 'High', medium: 'Medium', low: 'Low' };
+    const chips = tags => tags.map(t => `<span class="chip">${t}</span>`).join('');
+    const subCount = t => t.subs ? `${t.subs.filter(s => s[0]).length}/${t.subs.length}` : '';
+    const COLS = 'grid-cols-[16px_minmax(0,1fr)_56px_64px_64px_112px]';
+
+    function taskRow(t, m) {
+      const done = t.st === 'done', hasSubs = !!t.subs;
+      const right = t.claude
+        ? `<span class="flex items-center justify-end gap-1.5 text-2xs text-ember"><span class="live" aria-hidden="true"></span>Claude on it</span>`
+        : done ? `<span class="text-right text-2xs text-subtle">by ${t.by === 'claude' ? '<span class="text-ember">Claude</span>' : 'you'}</span>`
+        : `<span class="flex justify-end opacity-0 transition-opacity group-hover:opacity-100"><button class="inline-flex h-6 items-center gap-1 rounded border border-border-strong px-2 text-2xs text-muted-foreground hover:bg-card hover:text-foreground" onclick="event.stopPropagation()"><i data-lucide="terminal" class="h-3 w-3"></i>Work on it</button></span>`;
+      let html = `<li class="group ${t.flash ? 'flash ' : ''}grid ${COLS} min-h-[40px] cursor-pointer items-center gap-2 rounded-md bg-muted px-2.5 py-2 hover:bg-[#1F1C21]" data-task="${t.id}">
+        <button class="grid h-4 w-4 place-items-center rounded text-subtle hover:text-foreground ${hasSubs ? '' : 'invisible'}" data-expand="${t.id}" aria-label="Show subtasks"><i data-lucide="chevron-right" class="h-3.5 w-3.5 transition-transform ${t.expanded ? 'rotate-90' : ''}"></i></button>
+        <span class="flex min-w-0 items-center gap-2.5"><span class="${stClass[t.st]}" title="Click: done · Shift+click: in progress"></span><span class="truncate ${done ? 'text-muted-foreground line-through decoration-[#867D81]' : ''}">${esc(t.title)}</span><span class="flex flex-none gap-1">${chips(t.tags)}</span></span>
+        <span class="tnum text-2xs text-muted-foreground">${subCount(t)}</span>
+        <span class="text-2xs pri-${t.pri}">${done ? '' : priLabel[t.pri]}</span>
+        <span class="font-mono text-2xs text-muted-foreground">${done ? '' : t.due}</span>
+        ${right}
+      </li>`;
+      if (hasSubs && t.expanded) {
+        html += `<li class="-mt-1 rounded-b-md pb-1 pl-[50px] pr-2.5"><ul class="space-y-px">` + t.subs.map(([d, s, f]) =>
+          `<li class="${f ? 'flash ' : ''}flex items-center gap-2.5 rounded px-2 py-1 text-xs ${d ? 'text-muted-foreground' : ''}" style="${f ? '' : 'background:transparent'}"><span class="sub-box ${d ? 'on' : ''}"></span><span class="flex-1 truncate">${esc(s)}</span>${f ? '<span class="text-2xs text-ember">Claude · just now</span>' : ''}</li>`).join('') +
+          `<li><button class="flex items-center gap-2.5 px-2 py-1 text-xs text-subtle hover:text-foreground"><i data-lucide="plus" class="h-3 w-3"></i>Add subtask</button></li></ul></li>`;
+      }
+      return html;
+    }
+
+    function renderList() {
+      document.getElementById('list').innerHTML = milestones.map(m => {
+        const real = m.tasks.filter(t => t.st !== 'cancel');
+        const doneN = real.filter(t => t.st === 'done').length, pct = Math.round(doneN / real.length * 100);
+        const openTasks = m.tasks.filter(t => t.st === 'todo' || t.st === 'prog');
+        const doneTasks = m.tasks.filter(t => t.st === 'done');
+        return `<section class="card p-4" data-ms="${m.id}">
+          <div class="flex items-center gap-3">
+            <button class="grid h-5 w-5 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground" data-toggle="${m.id}" aria-label="Collapse milestone"><i data-lucide="chevron-right" class="h-4 w-4 transition-transform ${m.open ? 'rotate-90' : ''}"></i></button>
+            ${m.status === 'active' ? '<span class="ms-dot" title="Active milestone"></span>' : ''}
+            <h2 class="text-sm font-semibold">${m.name}${m.status === 'active' ? ' <span class="font-normal text-subtle">· Active</span>' : ' <span class="font-normal text-subtle">· Planned</span>'}</h2>
+            <div class="ml-auto flex items-center gap-4 text-2xs text-muted-foreground">
+              <span class="flex items-center gap-2"><span class="meter w-24"><span style="width:${pct}%"></span></span><span class="tnum">${doneN}/${real.length}</span></span>
+              <span class="w-20 text-right font-mono">${m.due ? 'Due ' + m.due : 'No due date'}</span>
+              <button class="grid h-6 w-6 place-items-center rounded text-subtle hover:bg-muted hover:text-foreground" aria-label="Milestone menu"><i data-lucide="ellipsis" class="h-3.5 w-3.5"></i></button>
+            </div>
+          </div>
+          ${m.open ? `
+          <div class="mt-3 grid ${COLS} gap-2 px-2.5 pb-1.5 text-2xs text-subtle"><span></span><span>Task</span><span>Subtasks</span><span>Priority</span><span>Due</span><span></span></div>
+          <ul class="space-y-1.5">${openTasks.map(t => taskRow(t, m)).join('')}</ul>
+          <button class="mt-1.5 flex w-full items-center gap-2.5 rounded-md border border-dashed border-border px-2.5 py-2 text-left text-sm text-subtle hover:border-border-strong hover:text-foreground"><i data-lucide="plus" class="h-4 w-4"></i>Add task to ${m.name}…</button>
+          ${doneTasks.length ? `
+          <button class="mt-3 flex items-center gap-2 text-2xs text-muted-foreground hover:text-foreground" data-done="${m.id}"><i data-lucide="chevron-right" class="h-3.5 w-3.5 transition-transform ${m.showDone ? 'rotate-90' : ''}"></i>${doneTasks.length} done</button>
+          ${m.showDone ? `<ul class="mt-1.5 space-y-1.5">${doneTasks.map(t => taskRow(t, m)).join('')}</ul>` : ''}` : ''}` : ''}
+        </section>`;
+      }).join('');
+      lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
+    }
+
+    function renderBoard() {
+      const m = milestones[0], showC = document.getElementById('show-cancelled').checked;
+      const cols = [['todo', 'Todo'], ['prog', 'In progress'], ['done', 'Done']];
+      const card = t => `<article class="${t.flash ? 'flash ' : ''}cursor-pointer rounded-md border border-border bg-muted p-2.5 hover:border-border-strong" data-task="${t.id}">
+          <div class="flex items-start gap-2"><span class="${stClass[t.st]} mt-0.5"></span><p class="flex-1 ${t.st === 'done' || t.st === 'cancel' ? 'text-muted-foreground line-through decoration-[#867D81]' : ''}">${esc(t.title)}</p></div>
+          ${t.tags.length ? `<div class="mt-2 flex flex-wrap gap-1 pl-[22px]">${chips(t.tags)}</div>` : ''}
+          <div class="mt-2 flex items-center gap-3 pl-[22px] text-2xs">
+            ${t.st === 'done' ? `<span class="text-subtle">by ${t.by === 'claude' ? '<span class="text-ember">Claude</span>' : 'you'}</span>` : t.st === 'cancel' ? '<span class="text-subtle">Cancelled</span>' : `<span class="pri-${t.pri}">${priLabel[t.pri]}</span>${t.due ? `<span class="font-mono text-muted-foreground">${t.due}</span>` : ''}`}
+            ${t.subs ? `<span class="flex items-center gap-1 text-muted-foreground"><i data-lucide="list-checks" class="h-3 w-3"></i>${subCount(t)}</span>` : ''}
+            ${t.claude ? '<span class="ml-auto flex items-center gap-1.5 text-ember"><span class="live" aria-hidden="true"></span>Claude</span>' : ''}
+          </div>
+        </article>`;
+      document.getElementById('board').innerHTML = cols.map(([st, label]) => {
+        const items = m.tasks.filter(t => t.st === st || (st === 'done' && showC && t.st === 'cancel'));
+        return `<section class="card flex min-h-[420px] flex-col p-3">
+          <div class="mb-2.5 flex h-6 items-center justify-between px-1">
+            <h2 class="flex items-center gap-2 text-sm font-semibold"><span class="${stClass[st]}"></span>${label} <span class="tnum font-normal text-subtle">${items.length}</span></h2>
+            ${st !== 'done' ? '<button class="grid h-6 w-6 place-items-center rounded text-subtle hover:bg-muted hover:text-foreground" aria-label="Add task"><i data-lucide="plus" class="h-3.5 w-3.5"></i></button>' : ''}
+          </div>
+          <div class="space-y-1.5">${items.map(card).join('')}</div>
+        </section>`;
+      }).join('');
+      lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
+    }
+
+    // ── view switch ───────────────────────────────────────────────────
+    function setView(v) {
+      document.querySelectorAll('.view-btn').forEach(b => {
+        const on = b.dataset.view === v;
+        b.setAttribute('aria-selected', on);
+        b.className = 'view-btn inline-flex items-center gap-1.5 rounded px-2 py-1 ' + (on ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground');
+      });
+      document.getElementById('list').classList.toggle('hidden', v !== 'list');
+      document.getElementById('board').classList.toggle('hidden', v !== 'board');
+      document.getElementById('board').classList.toggle('grid', v === 'board');
+      document.getElementById('cancel-toggle').classList.toggle('hidden', v !== 'board');
+      document.getElementById('cancel-toggle').classList.toggle('flex', v === 'board');
+      document.getElementById('ms-filter-label').textContent = v === 'board' ? 'v0.1 — MVP' : 'All';
+      v === 'board' ? renderBoard() : renderList();
+    }
+    document.querySelectorAll('.view-btn').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+    document.getElementById('show-cancelled').addEventListener('change', renderBoard);
+
+    // ── drawer ────────────────────────────────────────────────────────
+    const findTask = id => { for (const m of milestones) for (const t of m.tasks) if (t.id === id) return [t, m]; };
+    function openDrawer(id) {
+      const [t, m] = findTask(id);
+      document.getElementById('d-title').textContent = t.title;
+      document.getElementById('d-id').textContent = '#' + t.id;
+      document.getElementById('d-ms').textContent = document.getElementById('d-ms2').textContent = m.name;
+      document.getElementById('d-st').className = stClass[t.st];
+      document.getElementById('d-st-label').textContent = stLabel[t.st];
+      const pri = document.getElementById('d-pri'); pri.className = 'pri-' + t.pri; pri.textContent = priLabel[t.pri];
+      document.getElementById('d-due').textContent = t.due || 'No due date';
+      document.getElementById('d-tags').innerHTML = chips(t.tags);
+      document.getElementById('d-live').style.display = t.claude ? '' : 'none';
+      const subs = t.subs || [];
+      document.getElementById('d-sub-count').textContent = subs.length ? subCount(t) : '0';
+      document.getElementById('d-sub-meter').style.width = subs.length ? (subs.filter(s => s[0]).length / subs.length * 100) + '%' : '0';
+      document.getElementById('d-subs').innerHTML = subs.map(([d, s]) =>
+        `<li class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${d ? 'text-muted-foreground' : ''}"><span class="sub-box ${d ? 'on' : ''}"></span><span class="flex-1">${esc(s)}</span></li>`).join('');
+      document.getElementById('drawer').classList.add('open');
+      document.getElementById('backdrop').classList.add('open');
+    }
+    const closeDrawer = () => { document.getElementById('drawer').classList.remove('open'); document.getElementById('backdrop').classList.remove('open'); };
+    document.getElementById('d-close').addEventListener('click', closeDrawer);
+    document.getElementById('backdrop').addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+    document.addEventListener('click', e => {
+      const tg = e.target.closest('[data-toggle]'), ex = e.target.closest('[data-expand]'), dn = e.target.closest('[data-done]');
+      if (tg) { const m = milestones.find(m => m.id === tg.dataset.toggle); m.open = !m.open; return renderList(); }
+      if (dn) { const m = milestones.find(m => m.id === dn.dataset.done); m.showDone = !m.showDone; return renderList(); }
+      if (ex) { e.stopPropagation(); const [t] = findTask(ex.dataset.expand); t.expanded = !t.expanded; return renderList(); }
+      const row = e.target.closest('[data-task]');
+      if (row) openDrawer(row.dataset.task);
+    });
+
+    lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
+    // #board or #drawer in the URL opens that state (handy for review screenshots)
+    setView(location.hash === '#board' ? 'board' : 'list');
+    if (location.hash === '#drawer') openDrawer('t7');
+    // the change-flash plays once on load, not again on every re-render
+    setTimeout(() => milestones.forEach(m => m.tasks.forEach(t => { delete t.flash; (t.subs || []).forEach(s => s.length = 2); })), 3000);
+  </script>
+
+</body>
+</html>

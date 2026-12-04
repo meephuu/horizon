@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T15:40:00Z",
+  "title": "Design System: Horizon",
+  "extensions": {
+    "colorMeta": {
+      "background": { "role": "neutral", "displayName": "Near Black", "tonalRamp": ["#050406", "#0A090B", "#111013", "#19171B", "#232025", "#322D34", "#4A444D", "#6A636C"] },
+      "foreground": { "role": "neutral", "displayName": "Core Text", "tonalRamp": ["#6E665F", "#8E857C", "#ADA398", "#C9BFB3", "#E0D6CA", "#F2E9DD", "#FFF6EA", "#FFFBF5"] },
+      "sunset-start": { "role": "primary", "displayName": "Sunset (orange → red)", "tonalRamp": ["#3A1708", "#5C240D", "#7E3112", "#9C2D1D", "#B8421F", "#C2511D", "#D9764A", "#ECA47F"] },
+      "ember": { "role": "primary", "displayName": "Ember", "tonalRamp": ["#3B1609", "#5E2410", "#843418", "#AC4522", "#E16235", "#EA845F", "#F2A98D", "#F9D2C3"] },
+      "gold": { "role": "primary", "displayName": "Gold", "tonalRamp": ["#3F2A0E", "#634419", "#8A6126", "#B48034", "#FFC174", "#FFD196", "#FFE0B8", "#FFF0DB"] },
+      "crimson": { "role": "secondary", "displayName": "Crimson", "tonalRamp": ["#2A080D", "#470D16", "#6A1421", "#A12032", "#BE4555", "#D2707D", "#E39DA6", "#F3CDD2"] },
+      "wine": { "role": "secondary", "displayName": "Wine", "tonalRamp": ["#22050F", "#3B0920", "#5A0E30", "#7A1240", "#9A3863", "#B76488", "#D395AF", "#EBC8D7"] }
+    },
+    "typographyMeta": {
+      "page-title": { "displayName": "Page title", "purpose": "One per page: greeting or page header." },
+      "stat-number": { "displayName": "Stat number", "purpose": "Big numbers in stat cards and the focus card %." },
+      "data": { "displayName": "Data mono", "purpose": "Paths, dates, task IDs, commit messages, keyboard hints only." }
+    },
+    "gradients": [
+      { "name": "sunset-button", "value": "linear-gradient(90deg, #C2511D 0%, #B8421F 45%, #9C2D1D 100%)", "purpose": "The one primary button per screen. White text." },
+      { "name": "sunset-card", "value": "linear-gradient(100deg, #B04819 0%, #A63B1C 40%, #922B1C 72%, #761F1A 100%)", "purpose": "The one highlight stat card per screen. White text." },
+      { "name": "eclipse", "value": "linear-gradient(90deg, #7A1240 0%, #A12032 30%, #E16235 62%, #FFC174 88%, #FFF6EA 100%)", "purpose": "Horizon progress line fill only." },
+      { "name": "eclipse-fill", "value": "vertical: #FFC174 .30 → #E16235 .38 @15% → #A12032 .32 @45% → #7A1240 .18 @75% → transparent", "purpose": "Area under Claude's chart line only." }
+    ],
+    "shadows": [
+      { "name": "horizon-tip", "value": "0 0 10px 2px rgba(255,193,116,.65)", "purpose": "Only on the horizon line's tip dot." },
+      { "name": "popover", "value": "0 12px 32px rgba(0,0,0,.5)", "purpose": "Floating menus and popovers only." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(.16, 1, .3, 1)", "purpose": "Horizon fill on load, drawer slide-in." },
+      { "name": "duration-ui", "value": "150ms", "purpose": "Hover and press transitions." },
+      { "name": "horizon-rise", "value": "1100ms", "purpose": "One-time horizon fill on load." },
+      { "name": "live-pulse", "value": "2000ms infinite", "purpose": "Live Claude session dot." }
+    ],
+    "breakpoints": [
+      { "name": "stack-two-col-rows", "value": "1180px" },
+      { "name": "four-across", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action per screen, e.g. Work on this with Claude.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"4 17 10 11 4 5\"/><line x1=\"12\" x2=\"20\" y1=\"19\" y2=\"19\"/></svg>Work on this with Claude</button>",
+      "css": ".ds-btn-primary { display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 12px; border:0; border-radius:6px; background:linear-gradient(90deg,#C2511D 0%,#B8421F 45%,#9C2D1D 100%); color:#FFFFFF; font:500 13px/20px Geist, Prompt, system-ui, sans-serif; cursor:pointer; transition:filter .15s; } .ds-btn-primary:hover { filter:brightness(1.1); } .ds-btn-primary:active { filter:brightness(.96); } .ds-btn-primary:focus-visible { outline:2px solid #E16235; outline-offset:2px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary actions: Open, New task, Add project.",
+      "html": "<button class=\"ds-btn-outline\">Open</button>",
+      "css": ".ds-btn-outline { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border:1px solid #232025; border-radius:6px; background:transparent; color:#FFF6EA; font:400 13px/20px Geist, Prompt, system-ui, sans-serif; cursor:pointer; transition:background .15s; } .ds-btn-outline:hover { background:#19171B; } .ds-btn-outline:focus-visible { outline:2px solid #E16235; outline-offset:2px; }"
+    },
+    {
+      "name": "Highlight Stat Card",
+      "kind": "card",
+      "refersTo": "card-highlight",
+      "description": "The single most important number on the screen.",
+      "html": "<div class=\"ds-stat ds-stat--hi\"><div class=\"ds-stat-body\"><p class=\"ds-stat-label\">Tasks done this week</p><p class=\"ds-stat-num\">11 <span class=\"ds-badge\">+38%</span></p><p class=\"ds-stat-cap\">7 by Claude · 4 by you</p></div><div class=\"ds-stat-icon\"><span>✓</span></div></div>",
+      "css": ".ds-stat { display:flex; width:280px; border-radius:12px; overflow:hidden; font-family:Geist, Prompt, system-ui, sans-serif; } .ds-stat--hi { background:linear-gradient(100deg,#B04819 0%,#A63B1C 40%,#922B1C 72%,#761F1A 100%); color:#fff; } .ds-stat-body { flex:1; padding:16px; } .ds-stat-label { margin:0; font:500 13px/18px Geist, sans-serif; opacity:.9; } .ds-stat-num { margin:8px 0 0; font:500 26px/30px Geist, sans-serif; letter-spacing:-.02em; } .ds-badge { font-size:11px; padding:0 6px; border-radius:999px; background:rgba(255,255,255,.15); vertical-align:middle; } .ds-stat-cap { margin:4px 0 0; font-size:11px; opacity:.9; } .ds-stat-icon { width:76px; display:grid; place-items:center; border-left:1px solid rgba(255,255,255,.15); } .ds-stat-icon span { width:40px; height:40px; display:grid; place-items:center; border-radius:8px; background:rgba(255,255,255,.15); }"
+    },
+    {
+      "name": "Horizon Line",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Milestone progress: eclipse fill, flared tip, today notch, one tick per week.",
+      "html": "<div class=\"ds-horizon\" style=\"--p:43%;--pace:46%\"><div class=\"ds-h-track\"></div><div class=\"ds-h-pace\"></div><div class=\"ds-h-fill\"></div><div class=\"ds-h-tip\"></div><i style=\"left:19%\" class=\"past\"></i><i style=\"left:39%\" class=\"past\"></i><i style=\"left:58%\"></i><i style=\"left:78%\"></i><i style=\"left:97%\"></i></div>",
+      "css": ".ds-horizon { position:relative; height:40px; width:320px; } .ds-h-track { position:absolute; left:0; right:0; top:18px; height:1px; background:#322D34; } .ds-h-fill { position:absolute; left:0; top:17px; height:3px; width:var(--p); border-radius:3px; background:linear-gradient(90deg,#7A1240 0%,#A12032 30%,#E16235 62%,#FFC174 88%,#FFF6EA 100%); } .ds-h-pace { position:absolute; left:var(--pace); top:6px; height:25px; border-left:1px dashed #A0979A; } .ds-h-tip { position:absolute; left:var(--p); top:18px; } .ds-h-tip::before { content:''; position:absolute; left:-80px; top:-9px; width:160px; height:18px; background:radial-gradient(50% 50% at 50% 50%, rgba(255,246,234,.95) 0%, rgba(255,193,116,.55) 18%, rgba(225,98,53,.22) 45%, rgba(225,98,53,0) 72%); } .ds-h-tip::after { content:''; position:absolute; left:-3.5px; top:-3.5px; width:7px; height:7px; border-radius:50%; background:#FFF6EA; box-shadow:0 0 10px 2px rgba(255,193,116,.65); } .ds-horizon i { position:absolute; top:24px; width:1px; height:6px; background:#322D34; } .ds-horizon i.past { background:rgba(255,246,234,.4); }"
+    },
+    {
+      "name": "Sidebar Nav",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Sidebar items and project rows with coloured folder icons.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item is-active\" href=\"#\">Dashboard</a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-folder\" style=\"color:#A12032\"></span>thesis-rag<span class=\"ds-nav-count\">4</span></a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-folder\" style=\"color:#FFC174\"></span>portfolio-v3<span class=\"ds-nav-count\">7</span></a></nav>",
+      "css": ".ds-nav { display:flex; flex-direction:column; gap:1px; width:196px; } .ds-nav-item { display:flex; align-items:center; gap:10px; padding:6px 10px; border:1px solid transparent; border-radius:6px; color:#A0979A; font:400 13px/20px Geist, Prompt, system-ui, sans-serif; text-decoration:none; } .ds-nav-item:hover { background:#19171B; color:#FFF6EA; } .ds-nav-item.is-active { background:#19171B; border-color:#232025; color:#FFF6EA; font-weight:500; } .ds-folder { width:14px; height:11px; border:1.5px solid currentColor; border-radius:2px; flex:none; } .ds-nav-count { margin-left:auto; font-size:11px; color:#867D81; font-variant-numeric:tabular-nums; }"
+    },
+    {
+      "name": "List Row Pill",
+      "kind": "custom",
+      "refersTo": "list-row",
+      "description": "Rows in activity, due soon and the focus card.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-row-main\">Ticked <b>Parse task attributes</b></span><span class=\"ds-row-by\">Claude</span><span class=\"ds-row-when\">2 min</span></div>",
+      "css": ".ds-row { display:flex; align-items:center; gap:12px; width:420px; padding:8px 10px; border-radius:6px; background:#19171B; font:400 13px/20px Geist, Prompt, system-ui, sans-serif; color:#A0979A; } .ds-row b { color:#FFF6EA; font-weight:400; } .ds-row-main { flex:1; } .ds-row-by { color:#E16235; } .ds-row-when { font-size:11px; color:#867D81; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "One horizon of light",
+    "overview": "Horizon is a working tool that one person opens many times a day, next to a terminal. It's compact and card-based: a near-black ground, flat cards one step lighter, 1px borders, warm off-white text, and a lot of information on one screen. Colour is rare and always means something. One orange-to-red highlight marks the most important number and the main action. The horizon line, the milestone progress bar, carries the logo's True Eclipse light.\n\nThe shell is a standard desktop layout: a custom title bar, a sidebar, a sticky page bar, and a scrolling 12-column grid of cards. The brand shows up in type, palette, the highlight and the horizon line. It never takes over the layout or the controls.",
+    "keyCharacteristics": [
+      "Near-black warm ground (#0A090B); flat cards (#111013) with 1px borders and 12px corners. No glass, no blur.",
+      "Compact density: 13px body, 12px gaps between cards, 16px card padding.",
+      "Exactly one orange-to-red highlight card and one orange-to-red primary button per screen, with white text.",
+      "The True Eclipse gradient (wine → crimson → ember → gold → core) appears only on the horizon progress line and as the fill under Claude's chart line.",
+      "Ember means \"Claude / live / urgent\"; gold means \"in progress\"; each project has a palette colour for its folder icon.",
+      "Geist for all UI text (user's choice after comparing options), with Prompt as the Thai fallback; Geist Mono only for data."
+    ],
+    "rules": [
+      { "name": "The One Highlight Rule", "body": "Each screen has at most one sunset card and one sunset button. Everything else stays neutral, so the highlight always marks the single most important thing.", "section": "colors" },
+      { "name": "The Horizon Light Rule", "body": "The eclipse gradient is for the horizon progress line and the fill under Claude's chart line only. It never goes on text, card backgrounds or borders.", "section": "colors" },
+      { "name": "The Meaning-Only Color Rule", "body": "Ember and gold always carry state. A project's colour appears only on its folder icon, dot or stripe.", "section": "colors" },
+      { "name": "The No-Eyebrow Rule", "body": "Headings stand alone. Never put a small label above a heading; context goes inline after it (\"Next up · Roadmap list view\").", "section": "typography" }
+    ],
+    "dos": [
+      "Do keep the ground near-black and the cards flat, with 1px borders and 12px corners.",
+      "Do keep the screen compact: 13px body, 12px gaps, 16px card padding.",
+      "Do use exactly one sunset highlight card and one sunset button per screen, with white text.",
+      "Do keep the eclipse gradient for the horizon line and the chart fill under Claude's line.",
+      "Do give every colour a job: ember = Claude/live/urgent, gold = in progress, palette colours = project identity.",
+      "Do use Geist for everything and Geist Mono only for data, with Prompt as the Thai fallback in every font stack.",
+      "Do theme browser defaults: selection, scrollbars, focus rings."
+    ],
+    "donts": [
+      "Don't use glass, blur, backdrop-filter or glowing shadows (the horizon tip flare is the one exception).",
+      "Don't put gradients on text, and don't use coloured side stripes on cards or rows.",
+      "Don't add a second highlight card or primary button to a screen.",
+      "Don't draw a tick per task on the horizon line. Weekly ticks only.",
+      "Don't nest cards more than two levels deep.",
+      "Don't put eyebrow labels above headings."
+    ]
+  }
+}
