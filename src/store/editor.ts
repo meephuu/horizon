@@ -25,6 +25,7 @@ type EditorState = {
   undo: (path: string) => Promise<void>;
   redo: (path: string) => Promise<void>;
   dismissNotice: (path: string) => void;
+  showNotice: (path: string, notice: Notice) => void;
 };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -94,6 +95,7 @@ export const useEditor = create<EditorState>((set, get) => {
       await run(path, (h) => redo(current(path), h, api.writeRoadmap), { done: "Redone", empty: "Nothing to redo" });
     },
     dismissNotice: (path) => set({ notices: { ...get().notices, [path]: undefined } }),
+    showNotice: (path, notice) => set({ notices: { ...get().notices, [path]: notice } }),
   };
 });
 

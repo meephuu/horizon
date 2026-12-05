@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { CalendarDays, Check, ChevronDown, Copy, Plus, Terminal, Trash2, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, ChevronDown, Copy, Plus, Terminal, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { claudePrompt } from "@/lib/projects/prompt";
+import { CLAUDE_APP_LABEL } from "@/lib/projects/model";
+import { openClaude, useClaudeApp } from "@/store/claude";
 import {
   cleanTag,
   cleanTitle,
@@ -124,6 +126,9 @@ function DrawerBody({
   const key = refKey(ref);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState(false);
+  /** After "Work on this in …": a short note that the prompt is on the clipboard, or why it didn't open. */
+  const [opened, setOpened] = useState<{ error: string | null } | null>(null);
+  const app = useClaudeApp();
   const [tagDraft, setTagDraft] = useState<string | null>(null);
 
   useEffect(() => {
@@ -131,6 +136,12 @@ function DrawerBody({
     const t = window.setTimeout(() => setCopied(false), 1600);
     return () => window.clearTimeout(t);
   }, [copied]);
+
+  useEffect(() => {
+    if (!opened) return;
+    const t = window.setTimeout(() => setOpened(null), opened.error ? 10000 : 6000);
+    return () => window.clearTimeout(t);
+  }, [opened]);
 
   const addTag = (raw: string) => {
     const tag = cleanTag(raw);
@@ -379,7 +390,22 @@ function DrawerBody({
         )}
       </div>
 
-      <div className="flex flex-none gap-2 border-t border-border p-3">
+      {opened && (
+        <p role="status" className="flex flex-none items-start gap-1.5 border-t border-border px-3 pt-2 text-2xs leading-4 text-muted-foreground">
+          {opened.error ? (
+            <>
+              <AlertTriangle className="mt-px size-3 flex-none text-ember" strokeWidth={2} />
+              {opened.error}
+            </>
+          ) : (
+            <>
+              <Check className="mt-px size-3 flex-none text-gold" strokeWidth={2} />
+              Prompt copied. Paste it into Claude with Ctrl+V when you're ready.
+            </>
+          )}
+        </p>
+      )}
+      <div className={cn("flex flex-none gap-2 p-3", !opened && "border-t border-border")}>
         <Button
           disabled={!task.id}
           onClick={async () => {
@@ -390,9 +416,17 @@ function DrawerBody({
           {copied ? <Check strokeWidth={1.75} /> : <Copy strokeWidth={1.75} />}
           {copied ? "Copied" : "Copy prompt"}
         </Button>
-        <Button variant="sunset" className="flex-1" disabled title="Comes in Step 3: opens Claude Code in a terminal on this task">
+        <Button
+          variant="sunset"
+          className="flex-1"
+          disabled={!task.id}
+          title={`Open this project in ${CLAUDE_APP_LABEL[app]} with Claude, and copy this task's prompt`}
+          onClick={async () => {
+            setOpened({ error: await openClaude(path, claudePrompt({ id: task.id!, title: task.title })) });
+          }}
+        >
           <Terminal className="size-4" strokeWidth={1.75} />
-          Work on this with Claude
+          Work on this in {CLAUDE_APP_LABEL[app]}
         </Button>
       </div>
 

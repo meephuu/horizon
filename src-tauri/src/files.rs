@@ -44,7 +44,7 @@ fn read_optional(path: &Path) -> Result<Option<String>, String> {
 
 /// Writes the whole file to a temp file next to it, then renames it over the old one, so a crash
 /// or a full disk never leaves a half-written file behind.
-fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
+pub(crate) fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
     let tmp = path.with_file_name(format!(".{name}.horizon-tmp"));
     let result = (|| {
@@ -127,6 +127,16 @@ pub fn write_roadmap(path: String, text: String, expected: String) -> Result<Wri
     }
     write_atomic(&file, &text)?;
     Ok(WriteOutcome::Saved { modified: modified_ms(&file) })
+}
+
+/// Saves project.json, but only if it still has the text Horizon just read (`expected`).
+#[tauri::command]
+pub fn write_project_json(path: String, text: String, expected: String) -> Result<(), String> {
+    let file = PathBuf::from(&path).join(HORIZON_DIR).join(PROJECT_FILE);
+    if read_optional(&file)?.as_deref() != Some(expected.as_str()) {
+        return Err("project.json changed while Horizon was updating it. Try again.".into());
+    }
+    write_atomic(&file, &text)
 }
 
 /// Creates `.horizon/` with project.json and roadmap.md. A file that already exists is left as it is.

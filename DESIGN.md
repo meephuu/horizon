@@ -117,7 +117,7 @@ components:
 
 **Creative North Star: "One horizon of light"**
 
-Horizon is a working tool that one person opens many times a day, next to a terminal. It's **compact and card-based**: a near-black ground, flat cards one step lighter, 1px borders, warm off-white text, and a lot of information on one screen. Colour is rare and always means something. An **orange-to-red highlight** is used sparingly, for the main action on a screen. The **horizon line**, the milestone progress bar, carries the logo's True Eclipse light.
+Horizon is a working tool that one person opens many times a day, next to VS Code and Claude. It's **compact and card-based**: a near-black ground, flat cards one step lighter, 1px borders, warm off-white text, and a lot of information on one screen. Colour is rare and always means something. An **orange-to-red highlight** is used sparingly, for the main action on a screen. The **horizon line**, the milestone progress bar, carries the logo's True Eclipse light.
 
 The shell is a standard desktop layout: a custom title bar, a sidebar, a sticky page bar, and a scrolling 12-column grid of cards. The brand shows up in type, palette, the highlight and the horizon line. It never takes over the layout or the controls.
 
@@ -197,7 +197,7 @@ Flat. Depth comes from surface steps (`background` → `card` → `muted`) and 1
 ## Components
 
 ### Buttons
-- **Primary (sunset):** 32px high, horizontal orange → red gradient, white 13px/500 text, optional leading 16px icon. Hover is slightly brighter. Use it once per screen, e.g. "Work on this with Claude".
+- **Primary (sunset):** 32px high, horizontal orange → red gradient, white 13px/500 text, optional leading 16px icon. Hover is slightly brighter. Use it once per screen, e.g. "Work on this in VS Code".
 - **Outline:** 1px `border`, transparent fill, `muted` on hover. Secondary actions (Open, New task, Add project).
 - **Ghost:** no border, `muted-foreground` text that turns `foreground` on a `muted` hover. Tertiary actions (the "Claude" button on folder cards).
 
@@ -205,7 +205,7 @@ Flat. Depth comes from surface steps (`background` → `card` → `muted`) and 1
 Not on the Dashboard since v4; kept here in case another page needs one. A `card` split in two: on the left a label (13px muted), a `stat-number`, and an optional small badge or coloured note, with a caption underneath. On the right, a 76px column behind a 1px divider holding a 40px icon tile (`muted` fill, `border-strong` outline, 20px icon). The **highlight** variant uses the sunset-card gradient, white text, and white/15% for the badge, divider and icon tile.
 
 ### Focus project card
-Folder icon tile, project name, milestone · due · days left, and a "Live" pill when Claude is working. Then the `stat-number` %, "9 of 21 tasks", the **horizon line**, date labels, and "About N tasks behind/ahead of pace". Then two list-row pills (the task Claude is on, the next task), then Open (outline) + Work on this with Claude (outline too, since v3).
+Folder icon tile, project name, milestone · due · days left, and a "Live" pill when Claude is working. Then the `stat-number` %, "9 of 21 tasks", the **horizon line**, date labels, and "About N tasks behind/ahead of pace". Then two list-row pills (the task Claude is on, the next task), then Open (outline) + Work on this in VS Code (outline too, since v3).
 
 ### Horizon line (signature)
 - 1px `border-strong` track; 3px fill in the eclipse gradient up to % done.

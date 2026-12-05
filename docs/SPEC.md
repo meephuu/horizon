@@ -137,7 +137,7 @@ Stored in `%APPDATA%/Horizon/config.json`:
     { "path": "D:/Work-Uni/hobby/horizon", "pinned": true, "order": 0 }
   ],
   "settings": {
-    "terminal": "wt",
+    "claudeApp": "vscode",
     "editorCommand": "code",
     "claudePath": "claude",
     "promptTemplate": "…"
@@ -168,15 +168,27 @@ This project's roadmap lives in `.horizon/roadmap.md`. While you work:
 <!-- horizon:end -->
 ```
 
-### 4.2 "Work on this with Claude"
-The button in the Task drawer opens a new terminal in the project folder and runs Claude Code with a
-one-line prompt (one line avoids quoting problems on Windows):
+- Turning it off removes the block (and the blank line Horizon put before it). If that leaves `CLAUDE.md` empty,
+  the file is deleted, since Horizon made it.
+- If the markers are broken (a start without an end, or two blocks), Horizon doesn't touch the file and says why.
+- While it's on, Horizon puts the block back (or updates its text) each time it opens Claude for the project.
+- The on/off switch lives in the **Start Claude** menu until project Settings exists.
 
-```
-wt -d "<project path>" claude "Work on task #t1 'Set up Tauri project' from .horizon/roadmap.md. Read the task and its subtasks first, mark it in progress, and update subtasks as you finish them."
-```
-- The terminal (`wt` / PowerShell) and the prompt template can be changed in Settings.
-- **Copy prompt** puts the same prompt on the clipboard, for when you already have a session open.
+### 4.2 "Work on this in VS Code"
+Claude Code is used in **VS Code** (the extension) or the **Claude desktop app**, not a terminal (decided 2026-12-05).
+- **Start Claude** (project header) opens the project folder in VS Code (`Code.exe "<project path>"`), then opens a new
+  Claude tab in that window with the link `vscode://anthropic.claude-code/open`. **No prompt is typed into the box.**
+- **Work on this in VS Code** (Task drawer) does the same, and also copies the task's one-line prompt to the clipboard
+  and says so, so you can paste it with Ctrl+V when you're ready:
+
+  ```
+  Work on task #t1 'Set up Tauri project' from .horizon/roadmap.md. Read the task and its subtasks first, mark it in progress, and update subtasks as you finish them.
+  ```
+- **Copy prompt** puts the same prompt on the clipboard without opening anything.
+- **Where Claude opens** is an app-wide choice in the Start Claude menu (later in Settings): **VS Code** (default),
+  **Claude desktop** (`claude://code/new`; it can't choose a local folder, so you pick it there) or **Terminal**
+  (Windows Terminal running `claude` in the folder). Button labels follow it ("Work on this in Claude", "… in Terminal").
+- VS Code asks once whether the Claude extension may open the link; tick "Do not ask me again" to skip it after that.
 
 ### 4.3 Hooks → Activity
 If it's enabled, Horizon writes Claude Code hooks into the project's `.claude/settings.local.json`
@@ -236,7 +248,7 @@ The overview across all projects. **Chosen design: [design/dashboard-v4.html](..
 - **Header**: greeting, a "You left off in *project* N min ago" line, and the date.
 - **Focus project card** (4 cols, first): the most recent project, with milestone, due date, days left, a Live pill, % done, and the **horizon line**
   (weekly ticks, today notch with the sun on it, "about N tasks behind/ahead of pace"). Then the task Claude is on and the next task,
-  then **Open** and **Work on this with Claude** (both outline buttons).
+  then **Open** and **Work on this in VS Code** (both outline buttons).
 - **Tasks completed chart** (8 cols): weekly tasks done over the last 13 weeks, with Claude as a solid ember line with the
   horizon-colour fill and You as a dashed line. Hovering shows that week's numbers. It has a range selector.
 - **Your projects**: folder cards (folder drawing in the project colour with the name, description, type and status beside it, milestone meter and %,
@@ -247,7 +259,7 @@ The overview across all projects. **Chosen design: [design/dashboard-v4.html](..
 
 ### 5.3 Project → Overview
 - **Header**: project name, folder path (click to open in Explorer), detected stack tags, status pill.
-  Actions: **Start Claude** (opens the terminal with no task prompt), **Open in editor**.
+  Actions: **Start Claude** (opens Claude in VS Code with no prompt; see 4.2), **Open in editor**.
 - **Milestone card**: active milestone name, due date, days left, and the **horizon progress line** (gradient).
 - **Next up**: up to 3 tasks. In-progress tasks come first, then by priority, then by due date. Clicking one opens the Task drawer.
 - **Last Claude session**: when it happened, how long it lasted, tasks completed, number of files changed.
@@ -293,14 +305,14 @@ Danger zone) follows the scroll; sections sit in cards on the right. **Every cha
 - **Folder**: current path. If the folder was moved, **Relink** to point to the new location.
 - **Claude integration**: toggles for *CLAUDE.md rule* and *Activity hooks*. Each has a **"Show what it writes"** link that
   unfolds the exact text and the file it goes in. Turning one off removes Horizon's block or entries cleanly.
-  The "Work on this with Claude" prompt and terminal are app-wide (link to app Settings).
+  The task prompt and where Claude opens (VS Code / Claude desktop / Terminal) are app-wide (link to app Settings).
 - **Git**: "Add `.horizon/log.jsonl` to .gitignore" button.
 - **Danger zone**:
   - *Remove from Horizon* (keeps all files).
   - *Delete Horizon data* (deletes `.horizon/` and removes the CLAUDE.md block and hooks). Requires typing the project name to confirm.
 
 ### 5.7 Settings (global)
-- **Claude Code**: detected path and version, custom path override, terminal choice (Windows Terminal / PowerShell),
+- **Claude Code**: where Claude opens (VS Code / Claude desktop / Terminal), detected path and version, custom path override,
   and the prompt template editor with `{id}`, `{title}`, `{milestone}` placeholders and a preview.
 - **Editor**: command used to open projects (default `code`).
 - **Shortcuts**: a read-only list for now.
@@ -314,7 +326,7 @@ Danger zone) follows the scroll; sections sit in cards on the right. **Every cha
 - Subtask checklist: tick, add, reorder, delete.
 - Description (plain text, saved to the indented lines in `roadmap.md`).
 - History: this task's events from `log.jsonl`.
-- **Work on this with Claude** (gradient button), with **Copy prompt** next to it.
+- **Work on this in VS Code** (gradient button; also copies the prompt), with **Copy prompt** next to it.
 - Delete task (with confirmation).
 - `Esc` closes the drawer. Changes save automatically.
 
@@ -395,7 +407,7 @@ and `horizon-logo-glow.svg` on the Welcome page. The logo's horizontal line insp
 - Read/write `project.json`, `roadmap.md` and `log.jsonl`, and the global config.
 - File watcher on each project's `.horizon/` folder (`notify` crate) → emits events to the UI.
 - Git info via the `git` CLI (branch, status count, recent commits).
-- Launch the terminal and the editor.
+- Open VS Code (and its Claude tab), the Claude desktop app or a terminal; open the editor.
 - `horizon.exe hook`: CLI mode for Claude Code hooks (no window).
 - Detect the Claude Code path and version.
 - Read and merge `CLAUDE.md` and `.claude/settings.local.json`.
@@ -422,7 +434,7 @@ and `horizon-logo-glow.svg` on the Welcome page. The logo's horizontal line insp
 
 ### v0.1 — MVP
 Welcome, Dashboard, Project Overview, Roadmap (List + Board), Activity, Project Settings, Settings,
-Task drawer, Add Project modal, CLAUDE.md rule, "Work on this with Claude", hooks → activity.
+Task drawer, Add Project modal, CLAUDE.md rule, "Work on this in VS Code", hooks → activity.
 
 ### v0.2
 - **Timeline view** in the Roadmap (milestones on a time axis, a "today" line).
@@ -455,6 +467,9 @@ Task drawer, Add Project modal, CLAUDE.md rule, "Work on this with Claude", hook
   Start Claude is the one orange button there; the Task drawer covers it when open. Overview shows milestone, Claude session, Next up and Git.
 - **2026-12-03 · Project type** (code / uni / creative) is stored in `project.json` and set in project Settings.
 - **2026-12-04 · Milestones:** a project can have **more than one active milestone**.
+- **2026-12-05 · Claude opens in VS Code, not a terminal.** Start Claude and "Work on this in VS Code" open the project in
+  VS Code with a new Claude tab and never type a prompt into it; the drawer button copies the task prompt instead.
+  Claude desktop and Terminal are other choices.
 - **2026-12-03 · Roadmap:** Board keeps 3 columns (no Blocked). List view unfolds subtasks inline. Tasks get **tags** (`tags:` attribute).
 
 ## 11. Open questions

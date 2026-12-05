@@ -1,6 +1,25 @@
 # Horizon — Next steps
 
-> Last session: 2026-12-05. Step 2 is done (B2b: Board + drag and drop). Pick up from **Step 3** (connect Claude Code) next time.
+> Last session: 2026-12-05. Step 2 is done (B2b: Board + drag and drop). Step 3a is done (CLAUDE.md rule + "Work on this in VS Code"). Pick up from **Step 3b** (hooks, log.jsonl, live updates) next time.
+
+## Start here next time (Step 3b)
+3b is too big for one session, so it's split in two:
+
+**3b-1: hooks write `log.jsonl`**
+1. Decide first: is `.horizon/log.jsonl` **committed to git or ignored**? (see "Still open")
+2. Check first that Claude Code hooks in a project's `.claude/settings.local.json` run in the **VS Code extension**
+   (the docs only say it clearly for `~/.claude/settings.json`). Try one tiny hook on a throwaway folder before building.
+3. `horizon.exe hook`: a no-window CLI mode that reads the hook's JSON from stdin and appends one line to
+   `.horizon/log.jsonl`. Fast (< 100 ms), always exit 0, never prints to stdout.
+4. Horizon writes the hooks (SessionStart, PostToolUse on Edit|Write|MultiEdit, SessionEnd) into
+   `.claude/settings.local.json`, keeping the user's own hooks. On/off in the Start Claude menu, next to the CLAUDE.md
+   rule ("Log Claude's sessions"). Fix the `horizon.exe` path on start if it moved (in dev it's `src-tauri/target/debug`).
+
+**3b-2: live updates and "who changed it"**
+5. Watch `.horizon/` (`notify` crate) so the List / Board update while Claude edits `roadmap.md`; tasks Claude just
+   changed briefly stand out.
+6. `source: user` / `source: claude` (SPEC 4.4), then feed the Dashboard's "Recent activity" and "Tasks completed" and
+   the drawer's History from `log.jsonl`. (The Activity tab itself is Step 4.)
 
 ## Where we are
 
@@ -146,11 +165,52 @@ Notes from B2b
   to the top of the page, since the drawer has no Dialog.Trigger for Radix to return to).
 - Holding a dragged task over a folded milestone for ~0.6 s unfolds it, so you can drop between its tasks.
 
-### Step 3: Connect Claude Code
-- [ ] The CLAUDE.md rule block (toggle per project).
-- [ ] The **Work on this with Claude** button opens Windows Terminal with `claude "<task prompt>"`.
-- [ ] Claude Code hooks → `horizon.exe hook` → `.horizon/log.jsonl` → Activity.
-- [ ] Watch `roadmap.md` and update the UI live when Claude edits it.
+### Step 3: Connect Claude Code (not started; split in two sessions)
+Goal: Claude's work shows up in Horizon on its own. Details: [SPEC.md → 4. Claude integration](SPEC.md).
+Each part can be turned on or off per project.
+
+**Part 3a: CLAUDE.md rule + "Work on this in VS Code"** (done 2026-12-05)
+Decided 2026-12-05: the user works in VS Code or the Claude desktop app, not a terminal, so Claude opens in **VS Code**
+and Horizon **never types a prompt in**. SPEC 4.1 / 4.2, PRODUCT.md and DESIGN.md are updated to match.
+- [x] **CLAUDE.md rule block**: `withRules()` in `src/lib/projects/claudeRules.ts` (11 tests) puts in, updates or takes
+      out only the lines between `<!-- horizon:start -->` and `<!-- horizon:end -->` (plus the blank line before them),
+      keeps CRLF files CRLF, creates `CLAUDE.md` if missing and deletes it again if only the block was in it. Broken
+      markers (no end, two blocks) → nothing is written and a banner says why. While on, the block is brought up to date
+      each time Claude is opened.
+- [x] **On/off per project**: the chevron next to **Start Claude** opens a menu: "Open Claude in (all projects)"
+      VS Code / Claude desktop app / Terminal (`settings.claudeApp` in config.json), and "Keep Claude rules in CLAUDE.md"
+      (`claude.rule` in project.json; only that key changes, other fields are kept).
+- [x] **Start Claude** opens the folder in VS Code (`Code.exe <folder>`, found next to `code.cmd` on PATH or in the usual
+      install folders), then ~0.6 s later `vscode://anthropic.claude-code/open` (a new Claude tab). Tested by hand before
+      building: cold start and with VS Code already open, the tab lands in the project's window. VS Code asks once
+      whether the extension may open the link ("Do not ask me again" skips it after that).
+      Claude desktop: `claude://code/new` (you pick the folder there). Terminal: Windows Terminal → PowerShell → `claude`.
+- [x] **Work on this in VS Code** (drawer; label follows the chosen app) does the same and copies the task prompt,
+      with a note "Prompt copied. Paste it into Claude with Ctrl+V". Errors show in the drawer and as the page banner.
+- [x] **Open in editor** now opens the folder in VS Code (without Claude).
+- [x] Rust: `src-tauri/src/claude.rs` (`read_claude_md`, `write_claude_md` with a changed-on-disk check,
+      `open_in_vscode`, `open_claude`) and `write_project_json` in files.rs. `cargo test`: 7. Vitest: 104.
+- [x] **Checked in the real app** (throwaway project, `HORIZON_CONFIG_DIR`): menu; rules on → block added to a CRLF
+      CLAUDE.md with CRLF kept, `"custom"` field in project.json kept; rules off → CLAUDE.md byte for byte as before;
+      CLAUDE.md deleted while on → Start Claude put it back and opened the folder in VS Code with a Claude tab; drawer
+      button → prompt on the clipboard, the note shows, VS Code opens a new Claude tab in the project's window.
+      Not tried: the Claude desktop and Terminal choices (opening `claude://code/new` would take over the Claude app
+      the session ran in), and the "VS Code not found" message.
+- Notes: Claude Code asks "Trust this folder?" the first time it opens a folder; clicking the button again on an
+  open project adds another Claude tab in that window.
+
+**Part 3b: hooks, log.jsonl and live updates** (the harder part)
+- [ ] **Claude Code hooks** (SPEC 4.3) in the project's `.claude/settings.local.json` (keep the user's own hooks):
+      SessionStart, PostToolUse (Edit|Write|MultiEdit) and SessionEnd run `horizon.exe hook`, which appends one line to
+      `.horizon/log.jsonl`. Must be fast (< 100 ms), always exit 0, never print to stdout: a broken Horizon must never
+      break Claude. On start, Horizon fixes the `horizon.exe` path in each project's hooks if it moved.
+- [ ] `log.jsonl` feeds the Activity tab, the Dashboard's "Recent activity" and "Tasks completed", and the drawer's History.
+- [ ] **Watch `roadmap.md`** and update the List / Board live when Claude edits it (today it only reloads when the
+      window gets focus). Tasks Claude just changed briefly stand out.
+- [ ] **Who changed it?** (SPEC 4.4): changes from Horizon's UI are `source: user`; file changes while a Claude session
+      is live in that project are `source: claude`; anything else is an edit by hand (`source: user`).
+
+Decide before 3b: should `.horizon/log.jsonl` be **committed to git or ignored**? (also under "Still open")
 
 ### Step 4: Design and build the remaining MVP pages
 - [ ] Project Overview

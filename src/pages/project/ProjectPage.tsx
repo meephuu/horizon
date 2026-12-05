@@ -1,9 +1,21 @@
-import { AlertTriangle, CodeXml, RefreshCw, Terminal, X } from "lucide-react";
+import { useState } from "react";
+import { AlertTriangle, ChevronDown, CodeXml, RefreshCw, Terminal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProjectFolderArt } from "@/components/project-icons";
 import { Button } from "@/components/ui/button";
-import { TYPE_LABEL, problemText, type Project } from "@/lib/projects/model";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/menu";
+import { CLAUDE_APPS, CLAUDE_APP_MENU_LABEL, TYPE_LABEL, problemText, type ClaudeApp, type Project } from "@/lib/projects/model";
 import { openTaskCount } from "@/lib/projects/summary";
+import { openClaude, openInEditor, setClaudeApp, setClaudeRules, useClaudeApp } from "@/store/claude";
 import { useEditor } from "@/store/editor";
 import { useProjectView, useRoadmapView, type ProjectTab } from "@/store/roadmapView";
 import { RoadmapTab } from "./RoadmapTab";
@@ -18,9 +30,66 @@ export const TAB_LABEL: Record<ProjectTab, string> = {
 
 const STATUS_PILL: Record<Project["meta"]["status"], string | null> = { active: null, paused: "Paused", done: "Done", archived: "Archived" };
 
+/** "Start Claude" with a menu: where Claude opens (app-wide) and the CLAUDE.md rule switch (this project). */
+function StartClaude({ project, canOpen }: { project: Project; canOpen: boolean }) {
+  const app = useClaudeApp();
+  const [busy, setBusy] = useState(false);
+  // The rule switch writes project.json, so it needs a readable one.
+  const canSetRules = project.problem === null || project.problem.kind === "missing-roadmap" || project.problem.kind === "roadmap-error";
+  const opensIn = CLAUDE_APP_MENU_LABEL[app];
+  return (
+    <div className="flex">
+      <Button
+        variant="sunset"
+        className="rounded-r-none"
+        disabled={!canOpen}
+        title={`Open Claude Code for this project in ${opensIn}`}
+        onClick={() => openClaude(project.path)}
+      >
+        <Terminal className="size-4" strokeWidth={1.75} />
+        Start Claude
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="sunset" size="icon" className="w-7 rounded-l-none border-l border-white/25" aria-label="Claude options">
+            <ChevronDown strokeWidth={2} />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuLabel>Open Claude in (all projects)</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={app} onValueChange={(v) => setClaudeApp(v as ClaudeApp).catch(() => {})}>
+            {CLAUDE_APPS.map((a) => (
+              <DropdownMenuRadioItem key={a} value={a}>
+                {CLAUDE_APP_MENU_LABEL[a]}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>This project</DropdownMenuLabel>
+          <DropdownMenuCheckboxItem
+            checked={project.meta.claude.rule}
+            disabled={busy || !canOpen || !canSetRules}
+            onCheckedChange={async (on) => {
+              setBusy(true);
+              await setClaudeRules(project.path, on === true);
+              setBusy(false);
+            }}
+          >
+            Keep Claude rules in CLAUDE.md
+          </DropdownMenuCheckboxItem>
+          <p className="px-2 pt-0.5 pb-1.5 text-2xs leading-4 text-subtle">
+            Tells Claude to tick off tasks in .horizon/roadmap.md as it works. Only Horizon's marked block is changed.
+          </p>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
 function Header({ project }: { project: Project }) {
   const { meta } = project;
   const pill = STATUS_PILL[meta.status];
+  const canOpen = project.problem?.kind !== "missing-folder";
   return (
     <header className="max-w-[1640px] px-6 pt-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -39,14 +108,11 @@ function Header({ project }: { project: Project }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button disabled title="Comes in a later step">
+          <Button disabled={!canOpen} title="Open this folder in VS Code" onClick={() => openInEditor(project.path)}>
             <CodeXml strokeWidth={1.75} />
             Open in editor
           </Button>
-          <Button variant="sunset" disabled title="Comes in Step 3: starts Claude Code in this folder">
-            <Terminal className="size-4" strokeWidth={1.75} />
-            Start Claude
-          </Button>
+          <StartClaude project={project} canOpen={canOpen} />
         </div>
       </div>
     </header>

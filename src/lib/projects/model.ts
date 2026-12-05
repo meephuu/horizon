@@ -46,6 +46,14 @@ export interface ConfigProject {
   order: number;
 }
 
+/** Where Start Claude opens Claude Code (docs/SPEC.md → 4.2). App-wide, in `config.settings.claudeApp`. */
+export const CLAUDE_APPS = ["vscode", "desktop", "terminal"] as const;
+export type ClaudeApp = (typeof CLAUDE_APPS)[number];
+export const CLAUDE_APP_LABEL: Record<ClaudeApp, string> = { vscode: "VS Code", desktop: "Claude", terminal: "Terminal" };
+export const CLAUDE_APP_MENU_LABEL: Record<ClaudeApp, string> = { vscode: "VS Code", desktop: "Claude desktop app", terminal: "Terminal" };
+
+export const claudeAppOf = (config: Config): ClaudeApp => pick(CLAUDE_APPS, config.settings?.claudeApp, "vscode");
+
 /** `%APPDATA%/Horizon/config.json`. Fields Horizon doesn't know yet are kept when it's written back. */
 export interface Config {
   projects: ConfigProject[];

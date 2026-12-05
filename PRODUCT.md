@@ -37,9 +37,9 @@ The roadmap lives as plain Markdown inside each project folder (`.horizon/roadma
 
 ## Operating Context
 
-- Used day-to-day next to a terminal running Claude Code and an editor (VS Code).
+- Used day-to-day next to Claude Code, which runs in VS Code (the extension) or the Claude desktop app.
 - Data lives in `.horizon/` per project (`project.json`, `roadmap.md`, `log.jsonl`); the global project list is in `%APPDATA%/Horizon/config.json`.
-- "Work on this with Claude" launches Windows Terminal running `claude` with a task prompt.
+- "Work on this in VS Code" opens the project in VS Code with a new Claude tab and copies the task prompt to the clipboard (it never types the prompt in for you).
 - Full feature spec: `docs/SPEC.md`.
 
 ## Capabilities and Constraints
