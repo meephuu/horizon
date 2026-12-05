@@ -11,8 +11,10 @@ import {
   assignIds,
   findTask,
   isReadOnly,
+  moveSubtask,
   moveTask,
   parseRoadmap,
+  placeTask,
   removeSubtask,
   removeTask,
   serializeRoadmap,
@@ -272,6 +274,95 @@ describe("adding, moving and removing", () => {
     expect(after).toContain(
       "## v0.2 — Polish {#m2 due:2027-01-15}\n\n- [/] Set up Tauri project {#t1 priority:high due:2026-12-05}\n  Scaffold the app",
     );
+  });
+
+  describe("placeTask (drag and drop)", () => {
+    const TEXT = `## A {#m1}
+
+- [ ] a {#t1}
+- [ ] b {#t2}
+  - [ ] b1
+- [ ] c {#t3}
+
+## B {#m2}
+
+- [ ] d {#t4}
+`;
+    const order = (r: Roadmap, m: number) => r.milestones[m].items.flatMap((i) => (i.kind === "task" ? [i.id] : []));
+
+    it("moves a task before or after another one, keeping its subtasks", () => {
+      const r = parseRoadmap(TEXT);
+      expect(order(placeTask(r, "t1", { milestoneId: "m1", after: "t3" }), 0)).toEqual(["t2", "t3", "t1"]);
+      expect(order(placeTask(r, "t3", { milestoneId: "m1", before: "t1" }), 0)).toEqual(["t3", "t1", "t2"]);
+      const down = serializeRoadmap(placeTask(r, "t2", { milestoneId: "m1", after: "t3" }));
+      expect(down).toBe(`## A {#m1}
+
+- [ ] a {#t1}
+- [ ] c {#t3}
+- [ ] b {#t2}
+  - [ ] b1
+
+## B {#m2}
+
+- [ ] d {#t4}
+`);
+    });
+
+    it("moves a task into another milestone, before a task or at the end", () => {
+      const r = parseRoadmap(TEXT);
+      const before = placeTask(r, "t2", { milestoneId: "m2", before: "t4" });
+      expect([order(before, 0), order(before, 1)]).toEqual([["t1", "t3"], ["t2", "t4"]]);
+      const end = placeTask(r, "t1", { milestoneId: "m2" });
+      expect(order(end, 1)).toEqual(["t4", "t1"]);
+      expect(serializeRoadmap(end)).toBe(`## A {#m1}
+
+- [ ] b {#t2}
+  - [ ] b1
+- [ ] c {#t3}
+
+## B {#m2}
+
+- [ ] d {#t4}
+- [ ] a {#t1}
+`);
+    });
+
+    it("changes nothing when the task lands where it is", () => {
+      const r = parseRoadmap(TEXT);
+      expect(placeTask(r, "t2", { milestoneId: "m1", after: "t1" })).toBe(r);
+      expect(placeTask(r, "t2", { milestoneId: "m1", before: "t3" })).toBe(r);
+      expect(placeTask(r, "t3", { milestoneId: "m1" })).toBe(r);
+      expect(placeTask(r, "t2", { milestoneId: "m1", before: "t2" })).toBe(r);
+    });
+
+    it("refuses an anchor from another milestone", () => {
+      expect(() => placeTask(parseRoadmap(TEXT), "t1", { milestoneId: "m2", before: "t3" })).toThrow();
+    });
+  });
+
+  it("reorders subtasks and leaves description lines alone", () => {
+    const text = `- [ ] t {#t1}
+  Note
+  - [ ] one
+  - [ ] two
+  - [x] three
+`;
+    const wrap = `## A {#m1}
+
+${text}`;
+    const r = parseRoadmap(wrap);
+    const titles = (x: Roadmap) => subtasks(findTask(x, "t1")!.task).map((s) => s.title);
+    expect(titles(moveSubtask(r, "t1", 0, 2))).toEqual(["two", "three", "one"]);
+    expect(titles(moveSubtask(r, "t1", 2, 0))).toEqual(["three", "one", "two"]);
+    expect(serializeRoadmap(moveSubtask(r, "t1", 2, 1))).toBe(`## A {#m1}
+
+- [ ] t {#t1}
+  Note
+  - [ ] one
+  - [x] three
+  - [ ] two
+`);
+    expect(moveSubtask(r, "t1", 1, 1)).toBe(r);
   });
 
   it("adds, then removes, subtasks", () => {

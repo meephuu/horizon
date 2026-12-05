@@ -1,6 +1,6 @@
 # Horizon — Next steps
 
-> Last session: 2026-12-04. Step 2 Part B2a is done. Pick up from **Step 2 Part B2b** (Board + drag and drop) next time.
+> Last session: 2026-12-05. Step 2 is done (B2b: Board + drag and drop). Pick up from **Step 3** (connect Claude Code) next time.
 
 ## Where we are
 
@@ -105,7 +105,7 @@ Goal: open a project and manage its tasks with clicks and the keyboard; every ch
 - [x] **+ Milestone** dialog (Active gets `start:` today). The milestone "…" menu has Rename, Status, Due date and
       Delete (only when empty).
 - [x] Parse-error banner with every error line and a read-only view (drawer says "Read-only", nothing can change).
-- [x] List / Board switch is shown; Board says "coming next" until B2b.
+- [x] List / Board switch.
 
 Notes from B2a
 - Tests: 84 (`save.test.ts` covers save / conflict / read-only / undo / redo; `view.test.ts` covers filters,
@@ -113,15 +113,38 @@ Notes from B2a
 - Checked in the real app on throwaway projects (a normal one and a broken one), using `HORIZON_CONFIG_DIR` so the
   real `config.json` wasn't touched. Fixed during the check: text typed right after adding a tag (or subtask) was
   lost because the drawer's focus trap stole focus; Rename from the milestone menu lost focus.
-- Not decided yet / left out: subtask reorder (B2b drag), drawer History (needs `log.jsonl`, Step 3),
+- Not decided yet / left out: drawer History (needs `log.jsonl`, Step 3),
   stack tags in the header, clicking the path to open Explorer (wired together with Open in editor later).
 - Mouse-only quirk seen with automation: the Status submenu in the milestone menu closed when the pointer jumped
   onto it; keyboard and normal mouse movement work. Worth a quick check by hand.
 
-**Part B2b: Board + drag and drop** (session after)
-- [ ] Roadmap **Board** view: Todo / In progress / Done, drag cards between columns (dnd-kit), cancelled behind a toggle.
-- [ ] Drag to reorder tasks in the List, and between milestones.
-- [ ] Drag changes go through the same save + undo path as B2a.
+**Decisions for B2b** (2026-12-05)
+- The Board shows **one milestone** at a time (Milestone picker in the toolbar; starts on the active one due soonest).
+- **One order everywhere:** Board columns and the List both show tasks in `roadmap.md` order, and dragging up/down on
+  either one reorders the file.
+- The **Done** column follows **Hide done**: folded under "N done" when it's on (you can still drop on it), all cards when off.
+- **Subtasks** can be reordered by drag too (List inline subtasks and the Task drawer).
+
+**Part B2b: Board + drag and drop** (done 2026-12-05)
+- [x] Edit helpers: `placeTask` (before / after a task, or end of a milestone; same spot = no change) and `moveSubtask`
+      (description lines stay put), `boardView` + `withTaskIds` in `view.ts`. Tests: 93.
+- [x] Roadmap **Board** view (`BoardView.tsx`): Todo / In progress / Done, cards with status dot, tags, priority, due
+      (overdue in ember), subtask count. Cancelled sit in Done with Show cancelled. "Add task…" at the bottom of Todo and
+      In progress (adds with that status); the toolbar's "+ Task" opens the Todo one. Same filters as the List.
+- [x] Drag and drop with dnd-kit (`dnd.tsx`): an ember line shows where the task lands; dropping on a column gives the
+      card that status; a folded / collapsed / empty place lands at its end. **List:** reorder within a milestone or
+      drop into another one (also a folded one).
+- [x] Keyboard: **Alt+↑ / Alt+↓** move a row or card past its neighbour; on the Board **Alt+← / Alt+→** move a card
+      to the next column. Subtasks: grip handle (Space to pick up, arrows, Space to drop).
+- [x] Every drop is one save and one undo step (same path as B2a).
+
+Notes from B2b
+- Checked in the real app on a throwaway project (`HORIZON_CONFIG_DIR`): List reorder, drop into a folded milestone,
+  Board drop on another column and on the folded Done column, Ctrl+Z, drawer subtask drag, Alt+→ / Alt+↑ (focus
+  follows the card), Milestone picker, "+ Task" on the Board. `roadmap.md` changed only the moved lines each time.
+- Fixed after the check: closing the Task drawer now gives focus back to the row or card it was opened from (it went
+  to the top of the page, since the drawer has no Dialog.Trigger for Radix to return to).
+- Holding a dragged task over a folded milestone for ~0.6 s unfolds it, so you can drop between its tasks.
 
 ### Step 3: Connect Claude Code
 - [ ] The CLAUDE.md rule block (toggle per project).

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { CalendarDays, Check, ChevronDown, Copy, Plus, Terminal, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/menu";
 import { roadmapActions } from "./actions";
+import { SortableSubtasks, SubtaskGrip } from "./dnd";
 import { ConfirmDialog, EditableText, InlineAdd, PRIORITY_CLASS, PRIORITY_LABEL, STATUS_LABEL, StatusDot } from "./parts";
 
 const field = "inline-flex h-7 items-center gap-2 rounded-sm px-2 hover:bg-muted data-[state=open]:bg-muted disabled:pointer-events-none";
@@ -42,6 +43,9 @@ export function TaskDrawer() {
   const roadmap = project?.roadmap ?? null;
   const found = drawer && roadmap ? resolveTask(roadmap, drawer.ref) : undefined;
   const readOnly = !roadmap || isReadOnly(roadmap);
+  /** The row or card the drawer belongs to, to give focus back to when it closes. */
+  const lastKey = useRef<string | null>(null);
+  if (drawer) lastKey.current = refKey(drawer.ref);
 
   // The task is gone (deleted, or the file changed): close.
   useEffect(() => {
@@ -80,6 +84,14 @@ export function TaskDrawer() {
           className="fixed top-8 right-0 bottom-0 z-40 flex w-[460px] max-w-full flex-col rounded-l-xl border-l border-border-strong bg-card outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=open]:duration-150"
           onEscapeKeyDown={() => blurActive()}
           onInteractOutside={() => blurActive()}
+          onCloseAutoFocus={(e) => {
+            // The drawer has no Dialog.Trigger, so Radix wouldn't know where focus came from.
+            // Back to the task's row or card (if it's still shown), so the keyboard keeps its place.
+            e.preventDefault();
+            const key = lastKey.current;
+            const row = key ? document.querySelector<HTMLElement>(`[data-drag-key="${window.CSS.escape(key)}"]`) : null;
+            row?.focus({ preventScroll: true });
+          }}
         >
           {drawer && found && project && (
             <DrawerBody key={refKey(drawer.ref)} path={drawer.path} found={found} readOnly={readOnly} milestones={roadmap!.milestones.map((m) => m.title)} drawerRef={drawer.ref} />
@@ -288,39 +300,53 @@ function DrawerBody({
             </div>
           )}
           <ul className="mt-2 space-y-px">
-            {subs.map((s, i) => (
-              <li key={i} className={cn("group flex items-center gap-2.5 rounded-sm px-2 py-1 text-sm hover:bg-muted", s.done && "text-muted-foreground")}>
-                <button
-                  type="button"
-                  disabled={readOnly}
-                  className="grid size-4 flex-none place-items-center disabled:cursor-default"
-                  aria-label={`${s.done ? "Untick" : "Tick"} ${s.title}`}
-                  onClick={() => actions.updateSubtask(ref, i, { done: !s.done })}
+            <SortableSubtasks
+              items={subs}
+              disabled={readOnly}
+              onMove={(from, to) => actions.moveSubtask(ref, from, to)}
+              render={(s, i, sortable) => (
+                <li
+                  ref={sortable.ref}
+                  style={sortable.style}
+                  className={cn(
+                    "group -ml-4 flex items-center gap-2 rounded-sm py-1 pr-2 text-sm hover:bg-muted",
+                    s.done && "text-muted-foreground",
+                    sortable.isDragging && "bg-muted",
+                  )}
                 >
-                  <span className={cn("sub-box", s.done && "on")} />
-                </button>
-                <EditableText
-                  label={`Subtask ${i + 1}`}
-                  value={s.title}
-                  disabled={readOnly}
-                  className={cn("flex-1 py-0.5", s.done && "line-through decoration-subtle")}
-                  onCommit={(title) => {
-                    const clean = cleanTitle(title);
-                    if (clean) actions.updateSubtask(ref, i, { title: clean });
-                  }}
-                />
-                {!readOnly && (
+                  {readOnly ? <span className="size-4 flex-none" /> : <SubtaskGrip handle={sortable.handle} title={s.title} />}
                   <button
                     type="button"
-                    className="grid size-5 flex-none place-items-center rounded-xs text-subtle opacity-0 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
-                    aria-label={`Delete subtask ${s.title}`}
-                    onClick={() => actions.removeSubtask(ref, i)}
+                    disabled={readOnly}
+                    className="grid size-4 flex-none place-items-center disabled:cursor-default"
+                    aria-label={`${s.done ? "Untick" : "Tick"} ${s.title}`}
+                    onClick={() => actions.updateSubtask(ref, i, { done: !s.done })}
                   >
-                    <X className="size-3.5" strokeWidth={1.75} />
+                    <span className={cn("sub-box", s.done && "on")} />
                   </button>
-                )}
-              </li>
-            ))}
+                  <EditableText
+                    label={`Subtask ${i + 1}`}
+                    value={s.title}
+                    disabled={readOnly}
+                    className={cn("flex-1 py-0.5", s.done && "line-through decoration-subtle")}
+                    onCommit={(title) => {
+                      const clean = cleanTitle(title);
+                      if (clean) actions.updateSubtask(ref, i, { title: clean });
+                    }}
+                  />
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      className="grid size-5 flex-none place-items-center rounded-xs text-subtle opacity-0 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
+                      aria-label={`Delete subtask ${s.title}`}
+                      onClick={() => actions.removeSubtask(ref, i)}
+                    >
+                      <X className="size-3.5" strokeWidth={1.75} />
+                    </button>
+                  )}
+                </li>
+              )}
+            />
           </ul>
           {!readOnly && (
             <InlineAdd

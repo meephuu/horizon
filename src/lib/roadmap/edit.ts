@@ -143,6 +143,44 @@ export function moveTask(r: Roadmap, id: string, milestoneId: string, index: num
   return mapMilestone(without, milestoneId, (m) => insertTask(m, found.task, index, last));
 }
 
+/** Where a dragged task lands: right before or after another task, or (neither) at the end of the milestone. */
+export interface TaskPlace {
+  milestoneId: string;
+  before?: string;
+  after?: string;
+}
+
+/**
+ * Moves a task next to another one, for drag and drop. Placing it where it already is changes
+ * nothing (not even the blank or unknown lines around it).
+ */
+export function placeTask(r: Roadmap, id: string, place: TaskPlace): Roadmap {
+  const found = findTask(r, id);
+  if (!found) throw new Error(`No task #${id}`);
+  if (place.before === id || place.after === id) return r;
+  const target = r.milestones.find((m) => m.id === place.milestoneId);
+  if (!target) throw new Error(`No milestone #${place.milestoneId}`);
+
+  const without = removeTask(r, id);
+  const ids = without.milestones
+    .find((m) => m.id === place.milestoneId)!
+    .items.flatMap((i) => (i.kind === "task" ? [i.id] : []));
+  const anchor = place.before ?? place.after;
+  let index = ids.length;
+  if (anchor !== undefined) {
+    const at = ids.indexOf(anchor);
+    if (at === -1) throw new Error(`No task #${anchor} in that milestone`);
+    index = place.before !== undefined ? at : at + 1;
+  }
+
+  // Same milestone, same spot: leave the file alone.
+  if (found.milestone.id === place.milestoneId) {
+    const current = found.milestone.items.filter((i) => i.kind === "task").indexOf(found.task);
+    if (current === index) return r;
+  }
+  return moveTask(r, id, place.milestoneId, index);
+}
+
 export function setTaskDescription(r: Roadmap, id: string, text: string): Roadmap {
   return mapTask(r, id, (t) => {
     const firstDesc = t.body.findIndex((b) => b.kind === "desc");
@@ -186,6 +224,20 @@ export function removeSubtask(r: Roadmap, taskId: string, index: number): Roadma
     const target = subtasks(t)[index];
     if (!target) throw new Error(`Task #${taskId} has no subtask ${index}`);
     return { ...t, body: t.body.filter((b) => b !== target) };
+  });
+}
+
+/** Moves subtask `from` to position `to` among the task's subtasks. Description lines stay put. */
+export function moveSubtask(r: Roadmap, taskId: string, from: number, to: number): Roadmap {
+  if (from === to) return r;
+  return mapTask(r, taskId, (t) => {
+    const subs = subtasks(t);
+    const moving = subs[from];
+    const anchor = subs[to];
+    if (!moving || !anchor) throw new Error(`Task #${taskId} has no subtask ${moving ? to : from}`);
+    const body = t.body.filter((b) => b !== moving);
+    const at = body.indexOf(anchor) + (from < to ? 1 : 0);
+    return { ...t, body: [...body.slice(0, at), moving, ...body.slice(at)] };
   });
 }
 

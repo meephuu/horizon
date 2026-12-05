@@ -16,6 +16,8 @@ export interface ProjectView {
   showDone: Record<number, boolean>;
   /** Tasks whose subtasks are unfolded in the list, by ID or position key. */
   expanded: Record<string, boolean>;
+  /** The milestone the Board shows, by index. Missing means the focus milestone (active, due soonest). */
+  boardMilestone?: number;
   /** The toolbar's "+ Task" bumps `n` to open the add field at the bottom of `milestone`. */
   addTask: { milestone: number; n: number } | null;
 }

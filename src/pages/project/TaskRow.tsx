@@ -4,6 +4,7 @@ import { shortDate } from "@/lib/dates";
 import { subtasks, taskPriority, type TaskEntry } from "@/lib/roadmap";
 import { refKey, useProjectView, useRoadmapView } from "@/store/roadmapView";
 import type { RoadmapActions } from "./actions";
+import { DropLine, SortableSubtasks, SubtaskGrip, handleMoveKeys, useTaskDrag, type Zone } from "./dnd";
 import { Chip, InlineAdd, PRIORITY_CLASS, PRIORITY_LABEL, StatusDot, nextStatus } from "./parts";
 
 /** Grid shared by the column header and every row: expand · task · subtasks · priority · due. */
@@ -12,12 +13,17 @@ export const ROW_COLS = "grid-cols-[16px_minmax(0,1fr)_56px_64px_64px]";
 export function TaskRow({
   path,
   entry,
+  siblings,
+  zone,
   actions,
   readOnly,
   today,
 }: {
   path: string;
   entry: TaskEntry;
+  /** The rows around this one (for Alt+↑ / Alt+↓). */
+  siblings: TaskEntry[];
+  zone: Zone;
   actions: RoadmapActions;
   readOnly: boolean;
   today: string;
@@ -33,13 +39,18 @@ export function TaskRow({
   const closed = task.status === "done" || task.status === "cancelled";
   const overdue = !closed && task.due !== undefined && task.due < today;
   const priority = taskPriority(task);
+  const drag = useTaskDrag(entry, zone, readOnly);
 
   return (
-    <li>
+    <li ref={drag.ref} className={cn("relative", drag.isDragging && "opacity-40")}>
+      <DropLine side={drag.side} />
       <div
+        {...drag.handle}
         role="button"
         tabIndex={0}
+        data-drag-key={drag.dragKey}
         aria-label={`Open ${task.title}`}
+        aria-keyshortcuts={readOnly ? undefined : "Alt+ArrowUp Alt+ArrowDown"}
         className={cn(
           "group grid min-h-10 cursor-pointer items-center gap-2 rounded-sm bg-muted px-2.5 py-2 transition-colors duration-150 hover:bg-[#1f1c21]",
           ROW_COLS,
@@ -47,6 +58,7 @@ export function TaskRow({
         )}
         onClick={() => openDrawer(path, ref)}
         onKeyDown={(e) => {
+          if (!readOnly && handleMoveKeys(e, actions, entry, siblings, zone)) return;
           if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
             e.preventDefault();
             openDrawer(path, ref);
@@ -98,23 +110,37 @@ export function TaskRow({
       </div>
 
       {expanded && subs.length > 0 && (
-        <ul className="space-y-px rounded-b-sm bg-muted pr-2.5 pb-1.5 pl-[50px]">
-          {subs.map((s, i) => (
-            <li key={i} className={cn("flex items-center gap-2.5 rounded-xs px-2 py-1 text-xs", s.done && "text-muted-foreground")}>
-              <button
-                type="button"
-                disabled={readOnly}
-                className="grid size-4 place-items-center disabled:cursor-default"
-                aria-label={`${s.done ? "Untick" : "Tick"} ${s.title}`}
-                onClick={() => actions.updateSubtask(ref, i, { done: !s.done })}
+        <ul className="space-y-px rounded-b-sm bg-muted pr-2.5 pb-1.5 pl-6">
+          <SortableSubtasks
+            items={subs}
+            disabled={readOnly}
+            onMove={(from, to) => actions.moveSubtask(ref, from, to)}
+            render={(s, i, sortable) => (
+              <li
+                ref={sortable.ref}
+                style={sortable.style}
+                className={cn(
+                  "group flex items-center gap-2.5 rounded-xs px-2 py-1 text-xs",
+                  s.done && "text-muted-foreground",
+                  sortable.isDragging && "bg-[#1f1c21]",
+                )}
               >
-                <span className={cn("sub-box", s.done && "on")} />
-              </button>
-              <span className={cn("flex-1 truncate", s.done && "line-through decoration-subtle")}>{s.title}</span>
-            </li>
-          ))}
+                {readOnly ? <span className="size-4 flex-none" /> : <SubtaskGrip handle={sortable.handle} title={s.title} />}
+                <button
+                  type="button"
+                  disabled={readOnly}
+                  className="grid size-4 place-items-center disabled:cursor-default"
+                  aria-label={`${s.done ? "Untick" : "Tick"} ${s.title}`}
+                  onClick={() => actions.updateSubtask(ref, i, { done: !s.done })}
+                >
+                  <span className={cn("sub-box", s.done && "on")} />
+                </button>
+                <span className={cn("flex-1 truncate", s.done && "line-through decoration-subtle")}>{s.title}</span>
+              </li>
+            )}
+          />
           {!readOnly && (
-            <li>
+            <li className="pl-[26px]">
               <InlineAdd
                 label="Add subtask"
                 className="flex w-full items-center gap-2.5 rounded-xs px-2 py-1 text-xs text-subtle hover:text-foreground"

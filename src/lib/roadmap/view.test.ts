@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_FILTERS,
   allTags,
+  boardView,
   cleanTag,
   cleanTitle,
   defaultOpenMilestones,
@@ -15,6 +16,7 @@ import {
   updateTask,
   withMilestoneId,
   withTaskId,
+  withTaskIds,
   type TaskFilters,
 } from "./index";
 
@@ -86,6 +88,26 @@ describe("milestoneView", () => {
   });
 });
 
+describe("boardView", () => {
+  const board = (f: Partial<TaskFilters>, index = 0) => {
+    const v = boardView(r, index, { ...DEFAULT_FILTERS, ...f }, TODAY);
+    return { todo: ids(v.todo), in_progress: ids(v.in_progress), done: ids(v.done) };
+  };
+
+  it("puts tasks in their status column, in file order", () => {
+    expect(board({})).toEqual({ todo: ["t2", "Added by hand"], in_progress: ["t1"], done: ["t3"] });
+  });
+
+  it("shows cancelled tasks in Done only when asked", () => {
+    expect(board({ showCancelled: true }).done).toEqual(["t3", "t4"]);
+  });
+
+  it("uses the same filters as the List", () => {
+    expect(board({ tags: ["ui"] })).toEqual({ todo: ["t2"], in_progress: [], done: ["t3"] });
+    expect(board({}, 1)).toEqual({ todo: ["t5"], in_progress: [], done: [] });
+  });
+});
+
 describe("references to tasks", () => {
   const handRef = view({}).shown[2].ref;
 
@@ -101,6 +123,16 @@ describe("references to tasks", () => {
     const out = serializeRoadmap(edited);
     expect(out).toContain("- [x] Added by hand {#t6}");
     expect(out).toContain("## Later {#m2}");
+  });
+
+  it("assigns IDs for several references at once", () => {
+    const t1 = view({}).shown[0].ref;
+    const edited = withTaskIds(r, [handRef, t1, undefined], (x, got) => {
+      expect(got).toEqual(["t6", "t1", undefined]);
+      return x;
+    });
+    expect(serializeRoadmap(edited)).toContain("- [ ] Added by hand {#t6}");
+    expect(withTaskIds(r, [t1], (x) => x)).toBe(r);
   });
 
   it("does the same for milestones", () => {

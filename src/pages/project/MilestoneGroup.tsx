@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronRight, Ellipsis, Flag, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@/lib/dates";
@@ -30,6 +30,7 @@ import {
   PopoverContent,
 } from "@/components/ui/menu";
 import type { RoadmapActions } from "./actions";
+import { useDropZone, type Zone } from "./dnd";
 import { EditableText, InlineAdd } from "./parts";
 import { ROW_COLS, TaskRow } from "./TaskRow";
 
@@ -68,9 +69,22 @@ export function MilestoneGroup({
   const progress = milestoneProgress(m);
   const hasTasks = m.items.some((i) => i.kind === "task");
   const filtered = shown.length === 0 && folded.length === 0 && total > 0;
+  const zone: Zone = { key: `ms:${index}`, milestone: index };
+  const drop = useDropZone(zone, readOnly);
+
+  // Holding a dragged task over a folded milestone unfolds it, so you can drop between its tasks.
+  useEffect(() => {
+    if (!drop.active || open) return;
+    const t = window.setTimeout(() => update(path, (v) => ({ open: { ...v.open, [index]: true } })), 600);
+    return () => window.clearTimeout(t);
+  }, [drop.active, open, path, index, update]);
 
   return (
-    <section className="card p-4" aria-label={m.title}>
+    <section
+      ref={drop.ref}
+      className={cn("card p-4 transition-colors duration-150", drop.active && "border-ember/60 bg-[#1a1719]")}
+      aria-label={m.title}
+    >
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -204,7 +218,16 @@ export function MilestoneGroup({
               </div>
               <ul className="space-y-1.5">
                 {shown.map((e) => (
-                  <TaskRow key={e.ref.id ?? `@${e.ref.item}`} path={path} entry={e} actions={actions} readOnly={readOnly} today={today} />
+                  <TaskRow
+                    key={e.ref.id ?? `@${e.ref.item}`}
+                    path={path}
+                    entry={e}
+                    siblings={shown}
+                    zone={zone}
+                    actions={actions}
+                    readOnly={readOnly}
+                    today={today}
+                  />
                 ))}
               </ul>
             </>
@@ -239,7 +262,16 @@ export function MilestoneGroup({
               {showDone && (
                 <ul className="mt-1.5 space-y-1.5">
                   {folded.map((e) => (
-                    <TaskRow key={e.ref.id ?? `@${e.ref.item}`} path={path} entry={e} actions={actions} readOnly={readOnly} today={today} />
+                    <TaskRow
+                      key={e.ref.id ?? `@${e.ref.item}`}
+                      path={path}
+                      entry={e}
+                      siblings={folded}
+                      zone={zone}
+                      actions={actions}
+                      readOnly={readOnly}
+                      today={today}
+                    />
                   ))}
                 </ul>
               )}

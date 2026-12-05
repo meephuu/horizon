@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/menu";
 import { roadmapActions } from "./actions";
 import { AddMilestoneDialog } from "./AddMilestoneDialog";
+import { BoardView } from "./BoardView";
+import { TaskDnd } from "./dnd";
 import { MilestoneGroup } from "./MilestoneGroup";
 import { PRIORITY_LABEL } from "./parts";
 
@@ -82,10 +84,15 @@ export function RoadmapTab({ project }: { project: Project }) {
 
   useUndoKeys(path, !readOnly);
 
-  /** "+ Task": the add field of the focus milestone (or the first), unfolded and focused. */
+  const focus = focusMilestone(roadmap);
+  const focusIndex = focus ? roadmap.milestones.indexOf(focus) : 0;
+  const boardIndex =
+    view.boardMilestone !== undefined && view.boardMilestone < roadmap.milestones.length ? view.boardMilestone : focusIndex;
+  const boardMilestone = roadmap.milestones[boardIndex];
+
+  /** "+ Task": the add field of the focus milestone (List) or of the Board's Todo column, opened and focused. */
   const newTask = () => {
-    const target = focusMilestone(roadmap);
-    const index = target ? roadmap.milestones.indexOf(target) : 0;
+    const index = view.mode === "board" ? boardIndex : focusIndex;
     update(path, (v) => ({ open: { ...v.open, [index]: true }, addTask: { milestone: index, n: (v.addTask?.n ?? 0) + 1 } }));
   };
 
@@ -136,6 +143,27 @@ export function RoadmapTab({ project }: { project: Project }) {
             </button>
           ))}
         </div>
+
+        {view.mode === "board" && boardMilestone && (
+          <DropdownMenu>
+            <DropdownMenuTrigger className={filterButton}>
+              <span className="max-w-56 truncate">
+                Milestone: <span className="text-foreground">{boardMilestone.title}</span>
+              </span>
+              <ChevronDown className="size-3" strokeWidth={1.75} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="max-h-72 overflow-y-auto">
+              <DropdownMenuRadioGroup value={String(boardIndex)} onValueChange={(v) => update(path, () => ({ boardMilestone: Number(v) }))}>
+                {roadmap.milestones.map((m, i) => (
+                  <DropdownMenuRadioItem key={m.id ?? `@${i}`} value={String(i)}>
+                    <span className="truncate">{m.title}</span>
+                    {m.status === "active" && <span className="ms-dot ml-auto" title="Active milestone" />}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
 
         <label className="flex h-7 items-center gap-1.5 rounded-sm border border-border px-2 text-xs text-subtle focus-within:border-border-strong">
           <Search className="size-3.5" strokeWidth={1.75} />
@@ -264,7 +292,7 @@ export function RoadmapTab({ project }: { project: Project }) {
               <Flag strokeWidth={1.75} />
               Milestone
             </Button>
-            <Button onClick={newTask} disabled={roadmap.milestones.length === 0 || view.mode !== "list"}>
+            <Button onClick={newTask} disabled={roadmap.milestones.length === 0}>
               <Plus strokeWidth={1.75} />
               Task
             </Button>
@@ -272,12 +300,7 @@ export function RoadmapTab({ project }: { project: Project }) {
         )}
       </div>
 
-      {view.mode === "board" ? (
-        <section className="card mt-3 p-4">
-          <p className="text-sm font-semibold">Board view is coming next</p>
-          <p className="mt-1 text-xs text-muted-foreground">Todo / In progress / Done columns with drag and drop. Use the List view for now.</p>
-        </section>
-      ) : roadmap.milestones.length === 0 ? (
+      {roadmap.milestones.length === 0 ? (
         <section className="card mt-3 p-4">
           <p className="text-sm font-semibold">No milestones yet</p>
           <p className="mt-1 text-xs text-muted-foreground">Tasks live inside milestones (for example "v0.1"). Add one to start.</p>
@@ -289,20 +312,26 @@ export function RoadmapTab({ project }: { project: Project }) {
           )}
         </section>
       ) : (
-        <div className="mt-3 space-y-3">
-          {roadmap.milestones.map((m, i) => (
-            <MilestoneGroup
-              key={m.id ?? `@${i}`}
-              path={path}
-              roadmap={roadmap}
-              index={i}
-              filters={f}
-              actions={actions}
-              readOnly={readOnly}
-              today={today}
-            />
-          ))}
-        </div>
+        <TaskDnd actions={actions}>
+          {view.mode === "board" ? (
+            <BoardView path={path} roadmap={roadmap} index={boardIndex} filters={f} actions={actions} readOnly={readOnly} today={today} />
+          ) : (
+            <div className="mt-3 space-y-3">
+              {roadmap.milestones.map((m, i) => (
+                <MilestoneGroup
+                  key={m.id ?? `@${i}`}
+                  path={path}
+                  roadmap={roadmap}
+                  index={i}
+                  filters={f}
+                  actions={actions}
+                  readOnly={readOnly}
+                  today={today}
+                />
+              ))}
+            </div>
+          )}
+        </TaskDnd>
       )}
 
       <AddMilestoneDialog

@@ -4,7 +4,10 @@ import {
   addMilestone,
   addSubtask,
   addTask,
+  findTask,
+  moveSubtask,
   moveTask,
+  placeTask,
   removeMilestone,
   removeSubtask,
   removeTask,
@@ -14,6 +17,7 @@ import {
   updateTask,
   withMilestoneId,
   withTaskId,
+  withTaskIds,
   type MilestoneStatus,
   type Priority,
   type Roadmap,
@@ -37,12 +41,26 @@ export function roadmapActions(path: string) {
     assignIds: () => edit((r) => r, { record: false }),
 
     updateTask: (ref: TaskRef, patch: TaskPatch, options?: SaveOptions) => onTask(ref, (r, id) => updateTask(r, id, patch), options),
-    addTask: (milestoneIndex: number, title: string) =>
-      onMilestone(milestoneIndex, (r, id) => addTask(r, id, { title }).roadmap),
+    addTask: (milestoneIndex: number, title: string, status?: TaskStatus) =>
+      onMilestone(milestoneIndex, (r, id) => addTask(r, id, status ? { title, status } : { title }).roadmap),
     removeTask: (ref: TaskRef) => onTask(ref, (r, id) => removeTask(r, id)),
     /** Moves the task to the end of another milestone. */
     moveToMilestone: (ref: TaskRef, milestoneIndex: number) =>
       onTask(ref, (r, id) => withMilestoneId(r, milestoneIndex, (r2, mid) => moveTask(r2, id, mid, Number.MAX_SAFE_INTEGER))),
+    /**
+     * Drag and drop: puts the task before or after another one (or at the end of the milestone)
+     * and, on the Board, gives it the column's status. One save, so one undo step.
+     */
+    placeTask: (ref: TaskRef, target: { milestone: number; before?: TaskRef; after?: TaskRef; status?: TaskStatus }) =>
+      edit((r) =>
+        withTaskIds(r, [ref, target.before, target.after], (r2, [id, before, after]) =>
+          withMilestoneId(r2, target.milestone, (r3, milestoneId) => {
+            const status = target.status;
+            const moved = status && findTask(r3, id!)?.task.status !== status ? updateTask(r3, id!, { status }) : r3;
+            return placeTask(moved, id!, { milestoneId, before, after });
+          }),
+        ),
+      ),
     setDescription: (ref: TaskRef, text: string, key?: string) =>
       onTask(ref, (r, id) => setTaskDescription(r, id, text), { key }),
 
@@ -50,6 +68,7 @@ export function roadmapActions(path: string) {
     updateSubtask: (ref: TaskRef, index: number, patch: Partial<{ title: string; done: boolean }>) =>
       onTask(ref, (r, id) => updateSubtask(r, id, index, patch)),
     removeSubtask: (ref: TaskRef, index: number) => onTask(ref, (r, id) => removeSubtask(r, id, index)),
+    moveSubtask: (ref: TaskRef, from: number, to: number) => onTask(ref, (r, id) => moveSubtask(r, id, from, to)),
 
     updateMilestone: (index: number, patch: Partial<{ title: string; due: string | undefined }>) =>
       onMilestone(index, (r, id) => updateMilestone(r, id, patch)),

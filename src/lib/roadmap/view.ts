@@ -2,7 +2,7 @@
 // not have an {#id} yet. Pure functions: `today` is passed in.
 import { addDays } from "@/lib/dates";
 import { assignIds, findTask, subtasks, taskDescription } from "./edit";
-import { taskPriority, type Milestone, type Priority, type Roadmap, type Task } from "./types";
+import { taskPriority, type Milestone, type Priority, type Roadmap, type Task, type TaskStatus } from "./types";
 
 // ── Filters ────────────────────────────────────────────────────────────────
 
@@ -115,6 +115,26 @@ export function withTaskId(r: Roadmap, ref: TaskRef, op: (r: Roadmap, id: string
   return op(withIds, item.id);
 }
 
+/**
+ * The same for several references at once (for drag and drop: the dragged task and the one it
+ * lands next to). Missing references stay undefined.
+ */
+export function withTaskIds(
+  r: Roadmap,
+  refs: (TaskRef | undefined)[],
+  op: (r: Roadmap, ids: (string | undefined)[]) => Roadmap,
+): Roadmap {
+  const withIds = refs.some((ref) => ref && !ref.id) ? assignIds(r) : r;
+  const ids = refs.map((ref) => {
+    if (!ref) return undefined;
+    if (ref.id) return ref.id;
+    const item = withIds.milestones[ref.milestone]?.items[ref.item];
+    if (item?.kind !== "task" || !item.id) throw new Error("That task isn't in the roadmap any more.");
+    return item.id;
+  });
+  return op(withIds, ids);
+}
+
 /** The same for a milestone, by its index. */
 export function withMilestoneId(r: Roadmap, index: number, op: (r: Roadmap, id: string) => Roadmap): Roadmap {
   const withIds = r.milestones[index]?.id ? r : assignIds(r);
@@ -134,14 +154,20 @@ export interface MilestoneView {
   total: number;
 }
 
-export function milestoneView(r: Roadmap, index: number, f: TaskFilters, today: string): MilestoneView {
-  const m = r.milestones[index];
-  const entries: TaskEntry[] = m.items.flatMap((item, i) =>
+/** The milestone's tasks in file order, each with its reference. */
+export function taskEntries(r: Roadmap, index: number): TaskEntry[] {
+  return r.milestones[index].items.flatMap((item, i) =>
     item.kind === "task" ? [{ task: item, ref: { id: item.id, milestone: index, item: i } }] : [],
   );
-  const visible = entries.filter(
-    ({ task }) => (f.showCancelled || task.status !== "cancelled") && matchesFilters(task, f, today),
-  );
+}
+
+/** Tasks that pass the filters (Hide done is left to the caller). */
+const visibleEntries = (entries: TaskEntry[], f: TaskFilters, today: string) =>
+  entries.filter(({ task }) => (f.showCancelled || task.status !== "cancelled") && matchesFilters(task, f, today));
+
+export function milestoneView(r: Roadmap, index: number, f: TaskFilters, today: string): MilestoneView {
+  const entries = taskEntries(r, index);
+  const visible = visibleEntries(entries, f, today);
   const total = entries.filter((e) => e.task.status !== "cancelled").length;
   if (!f.hideDone) return { shown: visible, folded: [], total };
   return {
@@ -149,6 +175,21 @@ export function milestoneView(r: Roadmap, index: number, f: TaskFilters, today: 
     folded: visible.filter((e) => e.task.status === "done"),
     total,
   };
+}
+
+// ── Board ──────────────────────────────────────────────────────────────────
+
+export type BoardColumn = "todo" | "in_progress" | "done";
+export const BOARD_COLUMNS: BoardColumn[] = ["todo", "in_progress", "done"];
+
+/** Cancelled tasks sit in the Done column (and only show with Show cancelled). */
+export const columnOf = (s: TaskStatus): BoardColumn => (s === "cancelled" ? "done" : s);
+
+/** One milestone's tasks per Board column, in file order, filtered like the List. */
+export function boardView(r: Roadmap, index: number, f: TaskFilters, today: string): Record<BoardColumn, TaskEntry[]> {
+  const columns: Record<BoardColumn, TaskEntry[]> = { todo: [], in_progress: [], done: [] };
+  for (const e of visibleEntries(taskEntries(r, index), f, today)) columns[columnOf(e.task.status)].push(e);
+  return columns;
 }
 
 /** Which milestones start unfolded: the active ones, or the first if none is active. */
