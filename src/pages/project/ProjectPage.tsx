@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/menu";
 import { CLAUDE_APPS, CLAUDE_APP_MENU_LABEL, TYPE_LABEL, problemText, type ClaudeApp, type Project } from "@/lib/projects/model";
 import { openTaskCount } from "@/lib/projects/summary";
-import { openClaude, openInEditor, setClaudeApp, setClaudeRules, useClaudeApp } from "@/store/claude";
+import { openClaude, openInEditor, setClaudeApp, setClaudeHooks, setClaudeRules, useClaudeApp } from "@/store/claude";
 import { useEditor } from "@/store/editor";
 import { useProjectView, useRoadmapView, type ProjectTab } from "@/store/roadmapView";
 import { RoadmapTab } from "./RoadmapTab";
@@ -30,7 +30,7 @@ export const TAB_LABEL: Record<ProjectTab, string> = {
 
 const STATUS_PILL: Record<Project["meta"]["status"], string | null> = { active: null, paused: "Paused", done: "Done", archived: "Archived" };
 
-/** "Start Claude" with a menu: where Claude opens (app-wide) and the CLAUDE.md rule switch (this project). */
+/** "Start Claude" with a menu: where Claude opens (app-wide), and the CLAUDE.md rule and session log switches (this project). */
 function StartClaude({ project, canOpen }: { project: Project; canOpen: boolean }) {
   const app = useClaudeApp();
   const [busy, setBusy] = useState(false);
@@ -79,6 +79,21 @@ function StartClaude({ project, canOpen }: { project: Project; canOpen: boolean 
           </DropdownMenuCheckboxItem>
           <p className="px-2 pt-0.5 pb-1.5 text-2xs leading-4 text-subtle">
             Tells Claude to tick off tasks in .horizon/roadmap.md as it works. Only Horizon's marked block is changed.
+          </p>
+          <DropdownMenuCheckboxItem
+            checked={project.meta.claude.hooks}
+            disabled={busy || !canOpen || !canSetRules}
+            onCheckedChange={async (on) => {
+              setBusy(true);
+              await setClaudeHooks(project.path, on === true);
+              setBusy(false);
+            }}
+          >
+            Log Claude's sessions
+          </DropdownMenuCheckboxItem>
+          <p className="px-2 pt-0.5 pb-1.5 text-2xs leading-4 text-subtle">
+            Adds hooks to .claude/settings.local.json that note when Claude starts, edits a file and stops, in
+            .horizon/log.jsonl (kept out of git).
           </p>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -1,5 +1,6 @@
 mod claude;
 mod files;
+pub mod hook;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -17,6 +18,10 @@ pub fn run() {
             claude::write_claude_md,
             claude::open_in_vscode,
             claude::open_claude,
+            claude::read_claude_settings,
+            claude::write_claude_settings,
+            claude::horizon_exe,
+            hook::ignore_claude_log,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Horizon");

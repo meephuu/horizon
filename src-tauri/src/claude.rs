@@ -53,6 +53,52 @@ pub fn write_claude_md(path: String, text: Option<String>, expected: Option<Stri
     }
 }
 
+// ── Hooks: .claude/settings.local.json (SPEC 4.3) ──────────────────────────
+// The UI merges Horizon's hooks into the JSON (src/lib/projects/claudeHooks.ts); Rust only reads
+// and writes the text, with the same changed-in-between check as CLAUDE.md.
+
+fn settings_file(path: &str) -> Result<PathBuf, String> {
+    Ok(project_folder(path)?.join(".claude").join("settings.local.json"))
+}
+
+/// The project's `.claude/settings.local.json`, or `None` when there isn't one.
+#[tauri::command]
+pub fn read_claude_settings(path: String) -> Result<Option<String>, String> {
+    read_optional(&settings_file(&path)?)
+}
+
+/// Writes `.claude/settings.local.json` (`text: None` deletes it), only if it still has `expected`.
+#[tauri::command]
+pub fn write_claude_settings(path: String, text: Option<String>, expected: Option<String>) -> Result<(), String> {
+    let file = settings_file(&path)?;
+    if read_optional(&file)? != expected {
+        return Err(".claude/settings.local.json changed while Horizon was updating it. Try again.".into());
+    }
+    match text {
+        Some(text) => {
+            if let Some(dir) = file.parent() {
+                fs::create_dir_all(dir).map_err(|e| format!("Can't create the .claude folder: {e}"))?;
+            }
+            crate::files::write_atomic(&file, &text)
+        }
+        None => match fs::remove_file(&file) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(format!("Can't delete {}: {e}", file.display())),
+        },
+    }
+}
+
+/// This running `horizon.exe`, with forward slashes (hooks run through Git Bash on Windows).
+#[tauri::command]
+pub fn horizon_exe() -> Result<String, String> {
+    let exe = std::env::current_exe().map_err(|e| format!("Can't find horizon.exe: {e}"))?;
+    let exe = exe.canonicalize().unwrap_or(exe);
+    let text = exe.to_string_lossy().replace('\\', "/");
+    // canonicalize() gives `//?/C:/…`, which Git Bash can't run.
+    Ok(text.strip_prefix("//?/").map(str::to_string).unwrap_or(text))
+}
+
 // ── Opening Claude ─────────────────────────────────────────────────────────
 
 /// VS Code's `Code.exe`: next to the `code` command on PATH, or in its usual install folders.
@@ -158,6 +204,25 @@ mod tests {
         assert!(write_claude_md(path.clone(), Some("mine".into()), None).is_err());
         assert_eq!(read_claude_md(path).unwrap().as_deref(), Some("edited by hand"));
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn writes_settings_local_json_and_its_folder() {
+        let dir = temp_dir("settings");
+        let path = dir.to_string_lossy().to_string();
+        assert_eq!(read_claude_settings(path.clone()).unwrap(), None);
+        write_claude_settings(path.clone(), Some("{}\n".into()), None).unwrap();
+        assert_eq!(read_claude_settings(path.clone()).unwrap().as_deref(), Some("{}\n"));
+        assert!(write_claude_settings(path.clone(), None, Some("other".into())).is_err());
+        write_claude_settings(path.clone(), None, Some("{}\n".into())).unwrap();
+        assert_eq!(read_claude_settings(path).unwrap(), None);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn horizon_exe_is_a_plain_forward_slash_path() {
+        let exe = horizon_exe().unwrap();
+        assert!(!exe.contains('\\') && !exe.starts_with("//?/"), "{exe}");
     }
 
     #[test]

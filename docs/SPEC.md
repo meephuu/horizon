@@ -53,8 +53,9 @@ Horizon creates this folder inside every project:
     log.jsonl      ← activity events, one JSON object per line
 ```
 
-These files are meant to be committed to git, except `log.jsonl`, which you can choose to ignore.
-Horizon doesn't add anything to `.gitignore` automatically; it offers to.
+These files are meant to be committed to git, except `log.jsonl`, which stays on this computer (decided 2026-12-06):
+when the hooks are turned on (or the first event is logged), Horizon writes `.horizon/.gitignore` containing
+`log.jsonl`. An existing `.horizon/.gitignore` is left alone, and the project's own `.gitignore` is never touched.
 
 #### `project.json`
 ```json
@@ -118,14 +119,18 @@ Rules:
 
 #### `log.jsonl` format
 ```json
-{"ts":"2026-12-01T10:02:11Z","source":"claude","type":"session_start","sessionId":"abc"}
+{"ts":"2026-12-01T10:02:11.000Z","source":"claude","type":"session_start","sessionId":"abc","how":"startup"}
 {"ts":"2026-12-01T10:05:40Z","source":"claude","type":"file_changed","sessionId":"abc","path":"src/App.tsx"}
 {"ts":"2026-12-01T10:06:02Z","source":"claude","type":"task_status","taskId":"t1","from":"todo","to":"in_progress"}
-{"ts":"2026-12-01T10:30:00Z","source":"claude","type":"session_end","sessionId":"abc"}
+{"ts":"2026-12-01T10:30:00Z","source":"claude","type":"session_end","sessionId":"abc","how":"other"}
 {"ts":"2026-12-01T11:00:00Z","source":"user","type":"task_added","taskId":"t5","title":"Write spec"}
 ```
 - `source`: `claude | user | horizon`.
 - `type`: `session_start | session_end | file_changed | task_added | task_status | task_edited | task_deleted | subtask_done | milestone_changed`.
+- `how` (from the hook): on `session_start` it's `startup | resume | clear | compact`; on `session_end` it's the
+  reason Claude Code gives (`clear | logout | prompt_input_exit | other` …).
+- `file_changed.path` is relative to the project with forward slashes, or the whole path if the file is outside it.
+  Only the path is logged, never the file's contents (Claude Code passes the whole old file to the hook).
 - Git commits are **not** stored here. They're read from `git log` when needed.
 
 ### 3.2 Global app data
@@ -205,12 +210,22 @@ If it's enabled, Horizon writes Claude Code hooks into the project's `.claude/se
 }
 ```
 - `horizon.exe hook` reads the hook JSON from stdin (`hook_event_name`, `session_id`, `cwd`,
-  `tool_input.file_path`), appends an event to `<cwd>/.horizon/log.jsonl`, and exits.
+  `tool_input.file_path`), appends an event to `.horizon/log.jsonl` of the nearest folder (starting at
+  `$CLAUDE_PROJECT_DIR`, else `cwd`, and going up) that has `.horizon/project.json`, and exits. It never creates
+  `.horizon/`, so a stray hook in another folder does nothing.
+- On Windows, Claude Code runs hook commands through **Git Bash**, so the path is written with forward slashes and
+  quoted: `"C:/…/horizon.exe" hook`. Paths in the hook JSON start with a lower-case drive (`c:\…`).
 - It must be fast (< 100 ms), must **always exit 0**, and must never print to stdout. A broken Horizon
   must never break Claude.
 - When Horizon starts, it checks that the `<horizon.exe>` path in each project's hooks is still
   correct (it can change after an app update) and fixes it.
-- Merge carefully: keep any existing hooks the user already has, and only add or remove Horizon's entries.
+- Merge carefully: keep any existing hooks the user already has, and only add or remove Horizon's entries
+  (any command ending in `horizon.exe" hook`, whatever its folder). If only Horizon's hooks were in the file,
+  turning them off deletes it. A file that isn't valid JSON is never overwritten.
+- The on/off switch ("Log Claude's sessions") lives in the **Start Claude** menu until project Settings exists.
+  Horizon also brings the hooks up to date each time it opens Claude for the project.
+- Hooks don't see every change: Claude sometimes edits files with Bash (`echo >> file`), which no Edit|Write
+  matcher catches. Changes to `roadmap.md` are covered by watching the file (4.4).
 
 ### 4.4 Who changed the roadmap?
 Horizon watches `roadmap.md`. When it changes:

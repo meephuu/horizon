@@ -9,6 +9,7 @@ import { ProjectFolderIcon } from "@/components/project-icons";
 import { Dashboard } from "@/pages/dashboard/Dashboard";
 import { ProjectPage, TAB_LABEL } from "@/pages/project/ProjectPage";
 import { pageTitles, useNav, type Page } from "@/store/nav";
+import { fixHookPaths } from "@/store/claude";
 import { useProjects } from "@/store/projects";
 import { useRoadmapView } from "@/store/roadmapView";
 
@@ -55,7 +56,8 @@ export default function App() {
   const projectTab = useRoadmapView((s) => (projectPath ? (s.views[projectPath]?.tab ?? "roadmap") : null));
 
   useEffect(() => {
-    load();
+    // Once loaded, make sure every project's Claude hooks point at this horizon.exe (it can move).
+    load().then(fixHookPaths);
     // Pick up edits made outside Horizon (your editor, Claude) when you come back to the window.
     // Live file watching comes in Step 3.
     const onFocus = () => useProjects.getState().load();

@@ -1,17 +1,35 @@
 # Horizon — Next steps
 
-> Last session: 2026-12-05. Step 2 is done (B2b: Board + drag and drop). Step 3a is done (CLAUDE.md rule + "Work on this in VS Code"). Pick up from **Step 3b** (hooks, log.jsonl, live updates) next time.
+> Last session: 2026-12-06. Step 3a and **3b-1** are done (`horizon.exe hook` + "Log Claude's sessions"). Pick up at **3b-2** (live updates and "who changed it") next time.
 
-## Start here next time (Step 3b)
-3b is too big for one session, so it's split in two:
+## Start here next time (Step 3b-2)
+3b is too big for one session, so it's split in two. 3b-1 is done (details under Step 3 below); 3b-2 is next.
 
-**3b-1: hooks write `log.jsonl`**
-1. Decide first: is `.horizon/log.jsonl` **committed to git or ignored**? (see "Still open")
+**3b-1: hooks write `log.jsonl`** (done 2026-12-06)
+1. ~~Decide first: committed or ignored?~~ **Decided 2026-12-06: ignored.** Horizon writes `.horizon/.gitignore`
+   containing `log.jsonl` (never touches the project's own `.gitignore`). History stays on this PC, like
+   `.claude/settings.local.json`.
 2. Check first that Claude Code hooks in a project's `.claude/settings.local.json` run in the **VS Code extension**
    (the docs only say it clearly for `~/.claude/settings.json`). Try one tiny hook on a throwaway folder before building.
-3. `horizon.exe hook`: a no-window CLI mode that reads the hook's JSON from stdin and appends one line to
+   **Checked 2026-12-06: all three hooks run** from a project's `.claude/settings.local.json` in the VS Code extension
+   (SessionStart on opening a Claude tab, PostToolUse after an Edit, SessionEnd on closing the tab or VS Code).
+   What we learned:
+   - Hook commands run through **Git Bash** (`MSYSTEM=MINGW64`, parent `bash.exe`), so write the `horizon.exe` path with
+     forward slashes and quote it.
+   - `CLAUDE_PROJECT_DIR` is set, e.g. `c:/Users/...` (lower-case drive letter); `cwd` and `file_path` in stdin also start
+     with `c:\`. Compare project paths case-insensitively.
+   - stdin always has `session_id`, `transcript_path`, `cwd`, `hook_event_name` (SessionStart adds `source: "startup"`).
+     PostToolUse adds `tool_name`, `tool_input.file_path` and `tool_response`, which holds the **whole original file**
+     (`originalFile`) and a `structuredPatch`: log only the file path (and maybe line counts), never the contents.
+   - Claude sometimes edits files with **Bash** (`echo >> file`), which the Edit|Write|MultiEdit matcher never sees. So
+     hooks can't be the only way to know Claude changed `roadmap.md`: 3b-2's file watching + "Claude session is live"
+     (SPEC 4.4) must cover it.
+   - Reopening VS Code restored an old tab: two SessionStarts and one SessionEnd within 3 s. Pair start/end by
+     `session_id`, don't count them.
+   - Not tried: the Claude desktop app.
+3. [x] `horizon.exe hook`: a no-window CLI mode that reads the hook's JSON from stdin and appends one line to
    `.horizon/log.jsonl`. Fast (< 100 ms), always exit 0, never prints to stdout.
-4. Horizon writes the hooks (SessionStart, PostToolUse on Edit|Write|MultiEdit, SessionEnd) into
+4. [x] Horizon writes the hooks (SessionStart, PostToolUse on Edit|Write|MultiEdit, SessionEnd) into
    `.claude/settings.local.json`, keeping the user's own hooks. On/off in the Start Claude menu, next to the CLAUDE.md
    rule ("Log Claude's sessions"). Fix the `horizon.exe` path on start if it moved (in dev it's `src-tauri/target/debug`).
 
@@ -200,17 +218,43 @@ and Horizon **never types a prompt in**. SPEC 4.1 / 4.2, PRODUCT.md and DESIGN.m
   open project adds another Claude tab in that window.
 
 **Part 3b: hooks, log.jsonl and live updates** (the harder part)
-- [ ] **Claude Code hooks** (SPEC 4.3) in the project's `.claude/settings.local.json` (keep the user's own hooks):
+- [x] **Claude Code hooks** (SPEC 4.3) in the project's `.claude/settings.local.json` (keep the user's own hooks):
       SessionStart, PostToolUse (Edit|Write|MultiEdit) and SessionEnd run `horizon.exe hook`, which appends one line to
       `.horizon/log.jsonl`. Must be fast (< 100 ms), always exit 0, never print to stdout: a broken Horizon must never
-      break Claude. On start, Horizon fixes the `horizon.exe` path in each project's hooks if it moved.
+      break Claude. On start, Horizon fixes the `horizon.exe` path in each project's hooks if it moved. (3b-1, below)
 - [ ] `log.jsonl` feeds the Activity tab, the Dashboard's "Recent activity" and "Tasks completed", and the drawer's History.
 - [ ] **Watch `roadmap.md`** and update the List / Board live when Claude edits it (today it only reloads when the
       window gets focus). Tasks Claude just changed briefly stand out.
 - [ ] **Who changed it?** (SPEC 4.4): changes from Horizon's UI are `source: user`; file changes while a Claude session
       is live in that project are `source: claude`; anything else is an edit by hand (`source: user`).
 
-Decide before 3b: should `.horizon/log.jsonl` be **committed to git or ignored**? (also under "Still open")
+Decided 2026-12-06: `.horizon/log.jsonl` is **ignored** by git (via `.horizon/.gitignore`).
+
+**Part 3b-1: hooks write `log.jsonl`** (done 2026-12-06)
+- [x] `src-tauri/src/hook.rs`: `horizon.exe hook` (checked first thing in `main.rs`, before Tauri starts). Finds the
+      project by going up from `$CLAUDE_PROJECT_DIR` (else `cwd`) to a folder with `.horizon/project.json`; never creates
+      `.horizon/`. Writes `session_start` / `file_changed` / `session_end` with `sessionId`, `how` and a relative `path`;
+      never the file contents. UTC time without a date crate. Creates `.horizon/.gitignore` (`log.jsonl`) with the first
+      line if missing. Bad input, unknown events and other folders → nothing, exit 0. ~60 ms per call (debug build).
+- [x] `src/lib/projects/claudeHooks.ts` (`withHooks`, 12 tests): adds Horizon's three hooks or takes them out; keeps the
+      user's hooks and settings; replaces hooks that point at an old horizon.exe or appear twice; leaves the file byte for
+      byte when already current; deletes it when only Horizon's hooks were in it; keeps CRLF; refuses broken JSON.
+- [x] Rust commands: `read_claude_settings`, `write_claude_settings` (changed-in-between check, creates `.claude/`),
+      `horizon_exe`, `ignore_claude_log`. `cargo test`: 15. Vitest: 116.
+- [x] **Log Claude's sessions** switch in the Start Claude menu (`claude.hooks` in project.json). Start Claude also brings
+      the hooks up to date; once per app start, `fixHookPaths()` points every project's hooks at this horizon.exe.
+- [x] **Checked in the real app** (throwaway project with a user `Stop` hook, `HORIZON_CONFIG_DIR`): switch on → hooks
+      added, user hook and permissions kept, `.horizon/.gitignore` made; Start Claude → VS Code → Claude edited notes.md →
+      log.jsonl got session_start, `file_changed` `notes.md`, session_end; switch off → only Horizon's hooks removed, log kept.
+- Notes / quirks seen:
+  - VS Code starts **two Claude sessions at once** when it opens the Claude tab (two `session_start`s with different
+    IDs; only one does the work, both end). 3b-2 should treat a session with no activity as noise.
+  - The **"new Claude tab" link goes to the VS Code window in front**. With another VS Code window open, the tab can
+    land in the wrong project (seen during the check). Worth fixing later (e.g. wait for the project's window, or tell
+    the user).
+  - Writing settings.local.json re-lays it out as 2-space JSON (one item per line); contents are unchanged.
+  - Two Horizon copies (dev + a test copy with its own build folder) will keep pointing the hooks at themselves on start.
+  - Not tried: the Claude desktop app, and the path fix after horizon.exe really moved (covered by tests only).
 
 ### Step 4: Design and build the remaining MVP pages
 - [ ] Project Overview
@@ -232,4 +276,3 @@ Decide before 3b: should `.horizon/log.jsonl` be **committed to git or ignored**
 
 ## Still open
 - Which MVP features matter most (no preference yet; currently all of v0.1 in the spec).
-- Should `log.jsonl` be committed to git or ignored?

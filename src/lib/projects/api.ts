@@ -26,6 +26,14 @@ export const writeClaudeMd = (path: string, text: string | null, expected: strin
   invoke<void>("write_claude_md", { path, text, expected });
 export const openInVscode = (path: string) => invoke<void>("open_in_vscode", { path });
 export const openClaude = (path: string, app: ClaudeApp) => invoke<void>("open_claude", { path, app });
+export const readClaudeSettings = (path: string) => invoke<string | null>("read_claude_settings", { path });
+/** `text: null` deletes `.claude/settings.local.json`. Fails if the file no longer has the text `expected`. */
+export const writeClaudeSettings = (path: string, text: string | null, expected: string | null) =>
+  invoke<void>("write_claude_settings", { path, text, expected });
+/** This running horizon.exe, with forward slashes. */
+export const horizonExe = () => invoke<string>("horizon_exe");
+/** Creates `.horizon/.gitignore` listing log.jsonl, unless there already is one (src-tauri/src/hook.rs). */
+export const ignoreClaudeLog = (path: string) => invoke<void>("ignore_claude_log", { path });
 
 /** Native folder picker. `null` when cancelled. */
 export async function pickFolder(): Promise<string | null> {
