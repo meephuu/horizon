@@ -1,5 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { taskKey } from "@/lib/projects/changes";
+import { useFlashing } from "@/store/live";
 import { shortDate } from "@/lib/dates";
 import { subtasks, taskPriority, type TaskEntry } from "@/lib/roadmap";
 import { refKey, useProjectView, useRoadmapView } from "@/store/roadmapView";
@@ -40,6 +42,8 @@ export function TaskRow({
   const overdue = !closed && task.due !== undefined && task.due < today;
   const priority = taskPriority(task);
   const drag = useTaskDrag(entry, zone, readOnly);
+  // Claude just changed this task (live update): it briefly stands out.
+  const flashing = useFlashing(path, taskKey(task));
 
   return (
     <li ref={drag.ref} className={cn("relative", drag.isDragging && "opacity-40")}>
@@ -55,6 +59,7 @@ export function TaskRow({
           "group grid min-h-10 cursor-pointer items-center gap-2 rounded-sm bg-muted px-2.5 py-2 transition-colors duration-150 hover:bg-[#1f1c21]",
           ROW_COLS,
           expanded && subs.length > 0 && "rounded-b-none",
+          flashing && "claude-flash",
         )}
         onClick={() => openDrawer(path, ref)}
         onKeyDown={(e) => {

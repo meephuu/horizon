@@ -3,6 +3,8 @@
 // and roadmap.md). Cancelled tasks sit in Done when Show cancelled is on.
 import { ChevronRight, ListChecks } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { taskKey } from "@/lib/projects/changes";
+import { useFlashing } from "@/store/live";
 import { shortDate } from "@/lib/dates";
 import { BOARD_COLUMNS, boardView, subtasks, taskPriority, type BoardColumn, type Roadmap, type TaskEntry, type TaskFilters } from "@/lib/roadmap";
 import { useProjectView, useRoadmapView } from "@/store/roadmapView";
@@ -181,6 +183,8 @@ function BoardCard({
   const { task, ref } = entry;
   const openDrawer = useRoadmapView((s) => s.openDrawer);
   const drag = useTaskDrag(entry, zone, readOnly);
+  // Claude just changed this task (live update): it briefly stands out.
+  const flashing = useFlashing(path, taskKey(task));
   const subs = subtasks(task);
   const closed = task.status === "done" || task.status === "cancelled";
   const overdue = !closed && task.due !== undefined && task.due < today;
@@ -200,6 +204,7 @@ function BoardCard({
         className={cn(
           "cursor-pointer rounded-sm border border-border bg-muted p-2.5 transition-colors duration-150 hover:border-border-strong",
           drag.isDragging && "opacity-40",
+          flashing && "claude-flash",
         )}
         onClick={() => openDrawer(path, ref)}
         onKeyDown={(e) => {

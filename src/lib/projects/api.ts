@@ -1,5 +1,6 @@
 // Calls into the Rust side (src-tauri/src/files.rs).
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { ClaudeApp, Config, ProjectFiles } from "./model";
 import type { WriteOutcome } from "./save";
@@ -34,6 +35,15 @@ export const writeClaudeSettings = (path: string, text: string | null, expected:
 export const horizonExe = () => invoke<string>("horizon_exe");
 /** Creates `.horizon/.gitignore` listing log.jsonl, unless there already is one (src-tauri/src/hook.rs). */
 export const ignoreClaudeLog = (path: string) => invoke<void>("ignore_claude_log", { path });
+
+// Live updates and the activity log (src-tauri/src/watch.rs)
+/** Watches these projects' `.horizon/` folders (replaces the previous list). */
+export const watchProjects = (paths: string[]) => invoke<void>("watch_projects", { paths });
+/** Called with a project's path when its roadmap.md or project.json changed on disk. Resolves to a stop function. */
+export const onProjectFilesChanged = (fn: (path: string) => void) => listen<string>("project-files-changed", (e) => fn(e.payload));
+export const appendLog = (path: string, lines: string[]) => invoke<void>("append_log", { path, lines });
+/** The last `maxBytes` of `.horizon/log.jsonl` (whole lines), or "" when there's no log. */
+export const readLog = (path: string, maxBytes: number) => invoke<string>("read_log", { path, maxBytes });
 
 /** Native folder picker. `null` when cancelled. */
 export async function pickFolder(): Promise<string | null> {

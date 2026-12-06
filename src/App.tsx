@@ -10,6 +10,7 @@ import { Dashboard } from "@/pages/dashboard/Dashboard";
 import { ProjectPage, TAB_LABEL } from "@/pages/project/ProjectPage";
 import { pageTitles, useNav, type Page } from "@/store/nav";
 import { fixHookPaths } from "@/store/claude";
+import { startLiveUpdates } from "@/store/live";
 import { useProjects } from "@/store/projects";
 import { useRoadmapView } from "@/store/roadmapView";
 
@@ -58,11 +59,15 @@ export default function App() {
   useEffect(() => {
     // Once loaded, make sure every project's Claude hooks point at this horizon.exe (it can move).
     load().then(fixHookPaths);
-    // Pick up edits made outside Horizon (your editor, Claude) when you come back to the window.
-    // Live file watching comes in Step 3.
+    // roadmap.md and project.json are watched, so changes from Claude or your editor show up at once.
+    const stopLive = startLiveUpdates();
+    // A fallback for anything the watcher missed (e.g. a project added by hand to config.json).
     const onFocus = () => useProjects.getState().load();
     window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    return () => {
+      stopLive();
+      window.removeEventListener("focus", onFocus);
+    };
   }, [load]);
 
   let crumbs;

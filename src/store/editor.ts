@@ -5,6 +5,7 @@ import { create } from "zustand";
 import * as api from "@/lib/projects/api";
 import { historyFor, redo, saveEdit, undo, type History, type SaveOptions, type SaveResult } from "@/lib/projects/save";
 import type { Roadmap } from "@/lib/roadmap";
+import { logChanges, setSaveQueue } from "./live";
 import { useProjects } from "./projects";
 
 export interface Notice {
@@ -30,6 +31,8 @@ type EditorState = {
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const queues = new Map<string, Promise<unknown>>();
+// Live updates wait for these, so Horizon's own saves aren't mistaken for changes made outside it.
+setSaveQueue((path) => queues.get(path) ?? Promise.resolve());
 let flashId = 0;
 
 export const useEditor = create<EditorState>((set, get) => {
@@ -50,6 +53,7 @@ export const useEditor = create<EditorState>((set, get) => {
       switch (result.kind) {
         case "saved":
           useProjects.getState().replaceProject(result.project);
+          logChanges(path, project.roadmap, result.project.roadmap, "user");
           set({ histories: { ...get().histories, [path]: result.history }, notices: { ...get().notices, [path]: undefined } });
           if (label) flash(label.done);
           return true;

@@ -1,9 +1,16 @@
 # Horizon — Next steps
 
-> Last session: 2026-12-06. Step 3a and **3b-1** are done (`horizon.exe hook` + "Log Claude's sessions"). Pick up at **3b-2** (live updates and "who changed it") next time.
+> Last session: 2026-12-06. Step 3a, **3b-1** (hooks → log.jsonl) and **3b-2a** (live updates, flash, who changed it) are done. Pick up at **3b-2b** (Dashboard activity, Tasks completed, drawer History) next time.
 
-## Start here next time (Step 3b-2)
-3b is too big for one session, so it's split in two. 3b-1 is done (details under Step 3 below); 3b-2 is next.
+## Start here next time (Step 3b-2b)
+Everything Horizon needs is now in `.horizon/log.jsonl` (format: SPEC 3.1). 3b-2b only **reads** it:
+1. Dashboard **Recent activity**: the latest events across projects (Claude sessions, task done / added / status…),
+   with "You" / "Claude" and the project. Group a Claude session's events? Decide with the mockup (design/dashboard-v4.html).
+2. Dashboard **Tasks completed**: done per week, You vs Claude (`task_status` → `done`), from the logs.
+3. Task drawer **History**: that task's events (by `taskId`, or by title for tasks without an ID yet).
+4. Reading: `read_log` returns the end of the file (64 KB today); the chart needs weeks, so read more or keep a
+   small per-project summary. Ignore Claude sessions with no activity (VS Code opens two at once).
+Ask first (memory: ask before building): how far back the chart goes, what counts as one activity row.
 
 **3b-1: hooks write `log.jsonl`** (done 2026-12-06)
 1. ~~Decide first: committed or ignored?~~ **Decided 2026-12-06: ignored.** Horizon writes `.horizon/.gitignore`
@@ -33,11 +40,10 @@
    `.claude/settings.local.json`, keeping the user's own hooks. On/off in the Start Claude menu, next to the CLAUDE.md
    rule ("Log Claude's sessions"). Fix the `horizon.exe` path on start if it moved (in dev it's `src-tauri/target/debug`).
 
-**3b-2: live updates and "who changed it"**
-5. Watch `.horizon/` (`notify` crate) so the List / Board update while Claude edits `roadmap.md`; tasks Claude just
+**3b-2a: live updates and "who changed it"** (done 2026-12-06; details under Step 3 below)
+5. [x] Watch `.horizon/` (`notify` crate) so the List / Board update while Claude edits `roadmap.md`; tasks Claude just
    changed briefly stand out.
-6. `source: user` / `source: claude` (SPEC 4.4), then feed the Dashboard's "Recent activity" and "Tasks completed" and
-   the drawer's History from `log.jsonl`. (The Activity tab itself is Step 4.)
+6. [x] `source: user` / `source: claude` (SPEC 4.4) written to `log.jsonl`. (Reading it is 3b-2b; the Activity tab is Step 4.)
 
 ## Where we are
 
@@ -222,11 +228,10 @@ and Horizon **never types a prompt in**. SPEC 4.1 / 4.2, PRODUCT.md and DESIGN.m
       SessionStart, PostToolUse (Edit|Write|MultiEdit) and SessionEnd run `horizon.exe hook`, which appends one line to
       `.horizon/log.jsonl`. Must be fast (< 100 ms), always exit 0, never print to stdout: a broken Horizon must never
       break Claude. On start, Horizon fixes the `horizon.exe` path in each project's hooks if it moved. (3b-1, below)
-- [ ] `log.jsonl` feeds the Activity tab, the Dashboard's "Recent activity" and "Tasks completed", and the drawer's History.
-- [ ] **Watch `roadmap.md`** and update the List / Board live when Claude edits it (today it only reloads when the
-      window gets focus). Tasks Claude just changed briefly stand out.
-- [ ] **Who changed it?** (SPEC 4.4): changes from Horizon's UI are `source: user`; file changes while a Claude session
-      is live in that project are `source: claude`; anything else is an edit by hand (`source: user`).
+- [ ] `log.jsonl` feeds the Activity tab, the Dashboard's "Recent activity" and "Tasks completed", and the drawer's History. (3b-2b)
+- [x] **Watch `roadmap.md`** and update the List / Board live when Claude edits it. Tasks Claude just changed briefly stand out. (3b-2a)
+- [x] **Who changed it?** (SPEC 4.4): changes from Horizon's UI are `source: user`; file changes while a Claude session
+      is live in that project are `source: claude`; anything else is an edit by hand (`source: user`). (3b-2a)
 
 Decided 2026-12-06: `.horizon/log.jsonl` is **ignored** by git (via `.horizon/.gitignore`).
 
@@ -255,6 +260,35 @@ Decided 2026-12-06: `.horizon/log.jsonl` is **ignored** by git (via `.horizon/.g
   - Writing settings.local.json re-lays it out as 2-space JSON (one item per line); contents are unchanged.
   - Two Horizon copies (dev + a test copy with its own build folder) will keep pointing the hooks at themselves on start.
   - Not tried: the Claude desktop app, and the path fix after horizon.exe really moved (covered by tests only).
+
+**Decisions for 3b-2** (2026-12-06)
+- Split: **3b-2a** live updates + logging (this session), **3b-2b** Dashboard cards + drawer History (next).
+- **Your changes are logged in every project** (from Horizon or by hand), not only when the Claude hooks are on.
+
+**Part 3b-2a: live updates and who changed it** (done 2026-12-06)
+- [x] `src-tauri/src/watch.rs`: `watch_projects` watches each project's `.horizon/` (`notify` 8, not recursive) and
+      sends `project-files-changed` with the project path once a burst of events has been quiet for 120 ms; only
+      roadmap.md and project.json count. `append_log` / `read_log` (the last N bytes, whole lines). `cargo test`: 17.
+- [x] `src/lib/projects/changes.ts` (11 tests): `roadmapChanges(before, after)` → task_added / task_deleted /
+      task_status / task_edited (fields) / subtask_done / milestone_changed. Tasks pair by `{#id}`, then by title for
+      tasks without one, so Horizon assigning an ID isn't a delete + add. Order-only changes log nothing; nothing is logged
+      while either version has parse errors. `liveSession(log)`: the most recently active Claude session that started and
+      hasn't ended (ignored after 12 h without an end).
+- [x] `src/store/live.ts`: on a disk change (after waiting for Horizon's own queued saves), reload the project, log the
+      changes as `claude` (with `sessionId`) if a session is live, else `user`; Claude's changes flash for 3 s
+      (`.claude-flash` in index.css, from the roadmap mockup) on List rows and Board cards. The watch list follows the
+      project list. The window-focus reload stays as a fallback.
+- [x] Horizon's own saves (edits, undo, redo, drag) are logged as `source: user` from `useEditor`. Vitest: 127.
+- [x] **Checked in the real app** (throwaway project, `HORIZON_CONFIG_DIR`): an edit by hand showed up without a click
+      and was logged `user`, no flash; with a (faked) live session, a done task, a ticked subtask and a new task without
+      an ID showed up at once, flashed, and were logged `claude` with the session ID; a click in Horizon while that
+      session was live logged one `user` line, and giving the new task its ID logged nothing extra.
+- Known gaps:
+  - Changes made while Horizon isn't running aren't logged (no diff to make). Neither are changes picked up by the
+    save-conflict reload, or by the focus reload if it wins the race with the watcher (rare).
+  - A change across a broken file (errors → fixed) isn't logged: the diff skips versions with errors.
+  - With reduced motion turned on in Windows, there's no flash.
+  - Not tried with a real Claude session yet (the hooks part was checked in 3b-1; the session was faked here).
 
 ### Step 4: Design and build the remaining MVP pages
 - [ ] Project Overview

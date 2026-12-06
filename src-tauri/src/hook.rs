@@ -89,15 +89,21 @@ fn relative_path(root: &Path, file: &Path) -> String {
     }
 }
 
-/// Appends one line to `.horizon/log.jsonl` in a single write. The first time, it also makes sure
-/// git ignores the log (`.horizon/.gitignore`, decided 2026-12-06).
+/// Appends one line to `.horizon/log.jsonl`.
 fn append(horizon: &Path, line: &str) -> std::io::Result<()> {
+    append_lines(horizon, &[line.to_string()])
+}
+
+/// Appends lines to `.horizon/log.jsonl` in a single write. The first time, it also makes sure
+/// git ignores the log (`.horizon/.gitignore`, decided 2026-12-06).
+pub(crate) fn append_lines(horizon: &Path, lines: &[String]) -> std::io::Result<()> {
     let log = horizon.join(LOG_FILE);
     if !log.exists() {
         ensure_gitignore(horizon)?;
     }
+    let text: String = lines.iter().map(|l| format!("{l}\n")).collect();
     let mut file = OpenOptions::new().create(true).append(true).open(log)?;
-    file.write_all(format!("{line}\n").as_bytes())
+    file.write_all(text.as_bytes())
 }
 
 /// Creates `.horizon/.gitignore` listing `log.jsonl` if there isn't one. An existing file is left

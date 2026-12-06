@@ -127,6 +127,10 @@ Rules:
 ```
 - `source`: `claude | user | horizon`.
 - `type`: `session_start | session_end | file_changed | task_added | task_status | task_edited | task_deleted | subtask_done | milestone_changed`.
+- Task events carry `taskId` (when the task has one) and `title`; `task_status` adds `from` / `to`, `task_edited` adds
+  `fields` (`title | priority | due | tags | milestone | description | subtasks`), `subtask_done` adds `subtask`,
+  `task_added` adds `milestone`, `milestone_changed` adds `change` (`added | removed | renamed | status | due`) and
+  `from` / `to`. Events made while a Claude session is live carry its `sessionId`.
 - `how` (from the hook): on `session_start` it's `startup | resume | clear | compact`; on `session_end` it's the
   reason Claude Code gives (`clear | logout | prompt_input_exit | other` …).
 - `file_changed.path` is relative to the project with forward slashes, or the whole path if the file is outside it.
@@ -232,6 +236,13 @@ Horizon watches `roadmap.md`. When it changes:
 - If the change came from Horizon's own UI, it was already logged as `source: user`.
 - If a Claude session is live in that project, Horizon diffs the old and new task states and logs them as `source: claude`.
 - Otherwise it logs them as `source: user` (an edit by hand).
+- "Live" means: the log has a `session_start` for that session and no `session_end` after it, and the session's last
+  event is less than 12 hours old (a crash or a sleeping PC never sends the end). The most recently active such
+  session's ID goes on the events.
+- Tasks are matched between the old and new file by `{#id}`, then by title for tasks with no ID yet. Moving tasks
+  around logs nothing. Versions with parse errors are skipped.
+- Every project logs task changes this way, whether or not its Claude hooks are on (decided 2026-12-06).
+- Tasks Claude just changed get a short warm tint (about 3 s) in the List and Board.
 
 ---
 

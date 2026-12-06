@@ -1,10 +1,12 @@
 mod claude;
 mod files;
 pub mod hook;
+mod watch;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(watch::ProjectWatcher::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
@@ -22,6 +24,9 @@ pub fn run() {
             claude::write_claude_settings,
             claude::horizon_exe,
             hook::ignore_claude_log,
+            watch::watch_projects,
+            watch::append_log,
+            watch::read_log,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Horizon");
