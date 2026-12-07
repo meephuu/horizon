@@ -5,9 +5,6 @@
 
 ## Start here next time (Step 4: the next page)
 1. The next Step 4 page (Add Project modal, Welcome, global Settings, empty states). Ask before building.
-2. Found while checking Settings: **Windows won't let you rename or move a project folder while Horizon is running**
-   (the live watcher holds `.horizon/` open). Close Horizon first, then Relink. Worth fixing (e.g. stop watching a
-   project while its folder is being moved, or watch the parent), or at least saying so next to Relink.
 Small leftovers: "You left off in…" and the project cards' "8 min ago" still use roadmap.md's save time, not the log;
 git commits aren't in the Dashboard's Recent activity; a **planned** milestone picked on the Overview shows a bare 0%
 line with the sun at the start and an empty space under it (maybe say "Not started yet").
@@ -267,7 +264,8 @@ Decided 2026-12-06: `.horizon/log.jsonl` is **ignored** by git (via `.horizon/.g
 - **Your changes are logged in every project** (from Horizon or by hand), not only when the Claude hooks are on.
 
 **Part 3b-2a: live updates and who changed it** (done 2026-12-06)
-- [x] `src-tauri/src/watch.rs`: `watch_projects` watches each project's `.horizon/` (`notify` 8, not recursive) and
+- [x] `src-tauri/src/watch.rs`: `watch_projects` watches each project's `.horizon/` (`notify` 8, not recursive; since
+      2026-12-07 a 500 ms poll instead, see "Moving a project folder" under Step 4) and
       sends `project-files-changed` with the project path once a burst of events has been quiet for 120 ms; only
       roadmap.md and project.json count. `append_log` / `read_log` (the last N bytes, whole lines). `cargo test`: 17.
 - [x] `src/lib/projects/changes.ts` (11 tests): `roadmapChanges(before, after)` → task_added / task_deleted /
@@ -420,6 +418,19 @@ Overview comes next.
     integration on a short page.
   - **Not checked:** picking a folder in Relink (automation can't type in the Windows picker); Open folder / Open file
     (would open Explorer / VS Code). Turning hooks off leaves an empty `.claude/` folder if Horizon made it.
+- [x] **Moving a project folder while Horizon runs** (fixed 2026-12-07). Found while checking Settings: Windows refused
+  to rename a listed project's folder ("Permission denied" / "in use"), because the `notify` watcher
+  (ReadDirectoryChangesW) held `.horizon/` open, and Windows won't rename a folder while anything inside it is open.
+  Share flags can't help with that, and notify's own poll watcher compares change times to the whole second (misses a
+  second save within the same second). So `watch.rs` now **polls** instead: every 500 ms it checks the size and change
+  time of `roadmap.md`, `project.json` and `log.jsonl` in each project's `.horizon/` (3 stats per project, nothing held
+  open) and sends the same events after the same 120 ms quiet burst. `notify` is gone from Cargo.toml. Bonus: a
+  `.horizon/` that appears later is picked up, and a folder moved away is reported at once (the project shows as
+  missing, ready for Relink). Live updates can now lag by up to half a second. `cargo test`: 24 (1 new: changes are
+  reported and the watched folder can be renamed).
+  Checked with `pnpm tauri dev` + `HORIZON_CONFIG_DIR` (two scratch projects): `mv Alpha Alpha-moved` worked while the app
+  ran; a hand edit to Beta's roadmap.md was reloaded and logged to its log.jsonl in under a second with no click; idle
+  CPU ~0 ms over 10 s. Not checked: Relink on the moved folder (the Windows folder picker can't be automated).
 - [ ] Add Project modal
 - [ ] Welcome / first launch
 - [ ] Global Settings

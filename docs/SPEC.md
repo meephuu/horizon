@@ -451,7 +451,8 @@ and `horizon-logo-glow.svg` on the Welcome page. The logo's horizontal line insp
 
 **Rust side (commands exposed to the UI)**
 - Read/write `project.json`, `roadmap.md` and `log.jsonl`, and the global config.
-- File watcher on each project's `.horizon/` folder (`notify` crate) → emits events to the UI.
+- Watches each project's `.horizon/` files (a light 500 ms poll, so Windows still lets the folder be moved) → emits
+  events to the UI.
 - Git info via the `git` CLI (branch, status count, recent commits).
 - Open VS Code (and its Claude tab), the Claude desktop app or a terminal; open the editor.
 - `horizon.exe hook`: CLI mode for Claude Code hooks (no window).
