@@ -21,6 +21,20 @@ export const createProject = (path: string, projectJson: string, roadmap: string
 export const writeProjectJson = (path: string, text: string, expected: string) =>
   invoke<void>("write_project_json", { path, text, expected });
 
+// Project Settings (files.rs, claude.rs)
+export interface HorizonFile {
+  name: string;
+  /** null when the file doesn't exist. */
+  bytes: number | null;
+}
+export const horizonFiles = (path: string) => invoke<HorizonFile[]>("horizon_files", { path });
+/** Opens the project folder in File Explorer. */
+export const showFolder = (path: string) => invoke<void>("show_folder", { path });
+/** Opens `.horizon/<name>` in VS Code. */
+export const openHorizonFile = (path: string, name: string) => invoke<void>("open_horizon_file", { path, name });
+/** Moves the project's `.horizon/` folder to the Recycle Bin. */
+export const trashHorizonData = (path: string) => invoke<void>("trash_horizon_data", { path });
+
 // Claude (src-tauri/src/claude.rs)
 export const readClaudeMd = (path: string) => invoke<string | null>("read_claude_md", { path });
 /** `text: null` deletes the file. Fails if the file no longer has the text `expected`. */
@@ -69,9 +83,11 @@ export interface GitStatus {
   changes: number;
 }
 export const gitStatus = (path: string) => invoke<GitStatus>("git_status", { path });
+/** Whether git ignores `file` (relative to the project); null when it isn't a repo. Tracked files count as not ignored. */
+export const gitIgnores = (path: string, file: string) => invoke<boolean | null>("git_ignores", { path, file });
 
 /** Native folder picker. `null` when cancelled. */
-export async function pickFolder(): Promise<string | null> {
-  const picked = await open({ directory: true, multiple: false, title: "Add a project folder" });
+export async function pickFolder(title = "Add a project folder"): Promise<string | null> {
+  const picked = await open({ directory: true, multiple: false, title });
   return typeof picked === "string" ? picked : null;
 }

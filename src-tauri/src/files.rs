@@ -159,6 +159,50 @@ pub fn create_project(path: String, project_json: String, roadmap: String) -> Re
     Ok(())
 }
 
+// ── Project Settings ───────────────────────────────────────────────────────
+
+/// The files Horizon keeps in `.horizon/`, in the order Settings lists them.
+pub(crate) const HORIZON_FILES: [&str; 3] = [PROJECT_FILE, ROADMAP_FILE, "log.jsonl"];
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HorizonFile {
+    name: String,
+    /// None when the file doesn't exist.
+    bytes: Option<u64>,
+}
+
+/// Horizon's files in the project and their sizes.
+#[tauri::command]
+pub fn horizon_files(path: String) -> Vec<HorizonFile> {
+    let dir = PathBuf::from(&path).join(HORIZON_DIR);
+    HORIZON_FILES
+        .iter()
+        .map(|name| HorizonFile { name: (*name).to_string(), bytes: fs::metadata(dir.join(name)).ok().filter(|m| m.is_file()).map(|m| m.len()) })
+        .collect()
+}
+
+/// Opens the project folder in File Explorer.
+#[tauri::command]
+pub fn show_folder(path: String) -> Result<(), String> {
+    let folder = PathBuf::from(path.replace('/', std::path::MAIN_SEPARATOR_STR));
+    if !folder.is_dir() {
+        return Err(format!("The folder {path} doesn't exist."));
+    }
+    tauri_plugin_opener::open_path(&folder, None::<&str>).map_err(|e| format!("Couldn't open the folder: {e}"))
+}
+
+/// "Delete Horizon data": moves the project's `.horizon/` folder to the Recycle Bin, so it can be put back.
+/// (The UI takes the CLAUDE.md block and the hooks out first.)
+#[tauri::command]
+pub fn trash_horizon_data(path: String) -> Result<(), String> {
+    let dir = PathBuf::from(path.replace('/', std::path::MAIN_SEPARATOR_STR)).join(HORIZON_DIR);
+    if !dir.is_dir() {
+        return Ok(());
+    }
+    trash::delete(&dir).map_err(|e| format!("Couldn't move .horizon to the Recycle Bin: {e}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -211,6 +255,17 @@ mod tests {
             WriteOutcome::Saved { .. } => panic!("should not have written"),
         }
         assert_eq!(read_project(path).unwrap().roadmap.as_deref(), Some("edited by Claude"));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn lists_horizon_files_with_sizes() {
+        let dir = temp_dir("sizes");
+        let path = dir.to_string_lossy().to_string();
+        create_project(path.clone(), "{}".into(), "12345".into()).unwrap();
+        let files = horizon_files(path);
+        let got: Vec<_> = files.iter().map(|f| (f.name.as_str(), f.bytes)).collect();
+        assert_eq!(got, vec![("project.json", Some(2)), ("roadmap.md", Some(5)), ("log.jsonl", None)]);
         fs::remove_dir_all(dir).unwrap();
     }
 

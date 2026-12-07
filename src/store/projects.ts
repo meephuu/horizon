@@ -2,14 +2,17 @@
 import { create } from "zustand";
 import * as api from "@/lib/projects/api";
 import {
+  editProjectJson,
   folderName,
   loadProject,
   newProjectMeta,
   newRoadmapText,
   nextFreeColor,
   normalizePath,
+  parseProjectMeta,
   samePath,
   type Config,
+  type MetaChanges,
   type Project,
   type ProjectColor,
   type ProjectType,
@@ -47,6 +50,11 @@ type ProjectsState = {
   cancelPending: () => void;
   /** Takes a project off the list. Its folder and files are left alone. */
   remove: (path: string) => Promise<void>;
+  /**
+   * Points a listed project at the folder it was moved to (which must have `.horizon/project.json`), keeping its place
+   * in the list. Resolves to the new path. Throws with a readable message.
+   */
+  relink: (from: string, picked: string) => Promise<string>;
 };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -172,5 +180,30 @@ export const useProjects = create<ProjectsState>((set, get) => {
       const nav = useNav.getState();
       if (nav.page === "project" && nav.projectPath === path) nav.go("dashboard");
     },
+
+    relink: async (from, picked) => {
+      const to = normalizePath(picked);
+      if (samePath(from, to)) return from;
+      if (get().projects.some((p) => p.path !== from && samePath(p.path, to))) throw new Error("That folder is already in Horizon.");
+      const files = await api.readProject(to);
+      if (files.projectJson === null) throw new Error(`${to} has no .horizon/project.json. Pick the folder this project was moved to.`);
+      await saveProjects(get().config.projects.map((p) => (samePath(p.path, from) ? { ...p, path: to } : p)));
+      const project = loadProject(to, files);
+      set({ projects: get().projects.map((p) => (p.path === from ? project : p)) });
+      return to;
+    },
   };
 });
+
+/**
+ * Changes some project.json fields (project Settings, the Claude switches), keeping every other field, and puts the
+ * new meta in the store. Throws with a readable message.
+ */
+export async function updateProjectMeta(path: string, changes: MetaChanges): Promise<void> {
+  const files = await api.readProject(path);
+  if (files.projectJson === null) throw new Error("project.json is missing.");
+  const text = editProjectJson(files.projectJson, changes);
+  if (text !== files.projectJson) await api.writeProjectJson(path, text, files.projectJson);
+  const project = useProjects.getState().projects.find((p) => p.path === path);
+  if (project) useProjects.getState().replaceProject({ ...project, meta: parseProjectMeta(text, path) });
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isReadOnly, parseRoadmap } from "@/lib/roadmap";
 import { timeAgo } from "@/lib/dates";
 import {
+  editProjectJson,
   folderName,
   loadProject,
   newProjectMeta,
@@ -85,6 +86,20 @@ describe("project.json", () => {
     const bad = loadProject("D:/p", files({ roadmap: "## A {#m1}\n- [ ] a {#t1}\n- [ ] b {#t1}\n" }));
     expect(bad.problem).toMatchObject({ kind: "roadmap-error", issue: { line: 3 } });
     expect(bad.roadmap).not.toBeNull();
+  });
+
+  it("changes only the given fields, in place", () => {
+    const text = '{\n  "name": "Old",\n  "future": [1],\n  "description": "x",\n  "claude": { "rule": true, "extra": 1 }\n}\n';
+    const out = editProjectJson(text, { name: "New", description: undefined, deadline: "2027-02-01", claude: { hooks: true } });
+    expect(JSON.parse(out)).toEqual({ name: "New", future: [1], claude: { rule: true, extra: 1, hooks: true }, deadline: "2027-02-01" });
+    expect(Object.keys(JSON.parse(out))).toEqual(["name", "future", "claude", "deadline"]);
+    expect(out.endsWith("}\n")).toBe(true);
+  });
+
+  it("keeps CRLF and refuses broken JSON", () => {
+    expect(editProjectJson('{\r\n  "name": "A"\r\n}\r\n', { status: "paused" })).toBe('{\r\n  "name": "A",\r\n  "status": "paused"\r\n}\r\n');
+    expect(() => editProjectJson("{ nope", { name: "A" })).toThrow();
+    expect(() => editProjectJson("[]", { name: "A" })).toThrow();
   });
 });
 

@@ -110,6 +110,18 @@ pub fn git_log(path: String, since_ms: Option<i64>, max: u32) -> GitLog {
     GitLog { is_repo: true, branch, commits }
 }
 
+/// Whether git ignores `file` (a path inside the project, e.g. `.horizon/log.jsonl`). None when the folder
+/// isn't in a repo. A file git already tracks counts as not ignored, since it does end up in commits.
+#[tauri::command]
+pub fn git_ignores(path: String, file: String) -> Option<bool> {
+    let dir = Path::new(&path);
+    if git(dir, &["rev-parse", "--is-inside-work-tree"])?.trim() != "true" {
+        return None;
+    }
+    // `check-ignore -q` exits 0 when the file is ignored, 1 when it isn't.
+    Some(git(dir, &["check-ignore", "-q", file.as_str()]).is_some())
+}
+
 #[derive(Serialize, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct GitStatus {
@@ -208,7 +220,19 @@ mod tests {
         let log = git_log(dir.to_string_lossy().to_string(), None, 10);
         assert!(!log.is_repo && log.commits.is_empty());
         assert!(!git_status(dir.to_string_lossy().to_string()).is_repo);
+        assert_eq!(git_ignores(dir.to_string_lossy().to_string(), ".horizon/log.jsonl".into()), None);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn tells_whether_a_file_is_ignored() {
+        if git(Path::new("."), &["--version"]).is_none() {
+            return;
+        }
+        let root = env!("CARGO_MANIFEST_DIR").to_string();
+        // src-tauri/.gitignore lists target/; Cargo.toml is tracked.
+        assert_eq!(git_ignores(root.clone(), "target/x".into()), Some(true));
+        assert_eq!(git_ignores(root, "Cargo.toml".into()), Some(false));
     }
 
     #[test]

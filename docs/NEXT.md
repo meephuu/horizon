@@ -1,10 +1,13 @@
 # Horizon — Next steps
 
-> Last session: 2026-12-07. Step 3 is done. Step 4: the project **Activity** and **Overview** tabs are built and
-> **checked by hand** (2 fixes, see "Hand check" under Step 4), and projects open on Overview.
+> Last session: 2026-12-07. Step 3 is done. Step 4: the project **Activity**, **Overview** and **Settings** tabs are
+> built and checked by hand; projects open on Overview.
 
 ## Start here next time (Step 4: the next page)
-1. The next Step 4 page (Add Project modal, Welcome, Settings, empty states). Ask before building.
+1. The next Step 4 page (Add Project modal, Welcome, global Settings, empty states). Ask before building.
+2. Found while checking Settings: **Windows won't let you rename or move a project folder while Horizon is running**
+   (the live watcher holds `.horizon/` open). Close Horizon first, then Relink. Worth fixing (e.g. stop watching a
+   project while its folder is being moved, or watch the parent), or at least saying so next to Relink.
 Small leftovers: "You left off in…" and the project cards' "8 min ago" still use roadmap.md's save time, not the log;
 git commits aren't in the Dashboard's Recent activity; a **planned** milestone picked on the Overview shows a bare 0%
 line with the sun at the start and an empty space under it (maybe say "Not started yet").
@@ -53,7 +56,7 @@ line with the sun at the start and an empty space under it (maybe say "Not start
 | **Project page → Overview tab** (draft): shared project header + tabs, milestone, Claude session, Next up, Git | [design/project-overview.html](../design/project-overview.html) |
 | **Project page → Roadmap tab** (draft): List + Board views, inline subtasks, tags, Task drawer | [design/project-roadmap.html](../design/project-roadmap.html) |
 | **Project page → Activity tab** (draft): timeline with Claude sessions, task changes and commits; side panel with this week's numbers | [design/project-activity.html](../design/project-activity.html) |
-| **Project page → Settings tab** (draft): left menu; General, Folder, Claude integration, Git, Danger zone; auto-save | [design/project-settings.html](../design/project-settings.html) |
+| **Project page → Settings tab** (built 2026-12-07): left menu; General, Folder, Claude integration, Git, Danger zone; auto-save | [design/project-settings.html](../design/project-settings.html) |
 | Dashboard v1–v3 (earlier, kept for reference) | [v1](../design/dashboard.html) · [v2](../design/dashboard-v2.html) · [v3](../design/dashboard-v3.html) |
 | Logo and palette | [idea/](../idea/) |
 
@@ -388,9 +391,38 @@ Overview comes next.
     changed files sorted ties A→Z, so the biggest change could drop out of the top 5: ties now go by lines changed
     (1 test). Vitest: 151.
   - Not clicked: "Work on it" (opens VS Code + copies the prompt; same path as the drawer button checked in 3a).
+- [x] **Project Settings** (2026-12-07), `src/pages/project/SettingsTab.tsx`, like design/project-settings.html:
+  - Decided first: Git shows **status only** (Horizon already keeps log.jsonl out of git); the project **deadline**
+    stays, optional; **Delete Horizon data → Recycle Bin**; the Claude switches stay in the Start Claude menu **too**.
+  - Left menu (follows the scroll; a clicked item stays marked until you scroll yourself), "Changes save on their own"
+    and a short "Saved to project.json" note.
+  - **General**: name and description (save on leaving the field or Enter, Esc puts the old text back; an empty name
+    isn't saved), type, colour with a folder preview, status, deadline (own date picker + Clear). One save path:
+    `editProjectJson()` in model.ts (2 tests) keeps every other field in place and CRLF, `updateProjectMeta()` in
+    store/projects.ts. The Claude switches use it too now.
+  - **Folder**: path, **Open** (File Explorer), **Relink** (`relink` in the projects store + `relinkProject()` in
+    store/projectSettings.ts: the folder must have `.horizon/project.json`, keeps the list place and the page's
+    view). Horizon files with sizes, **Open** in VS Code. A missing folder shows a red note; the Roadmap tab's problem
+    card has **Relink in Settings**. The detected stack is left for later.
+  - **Claude integration**: the two switches with "Show what it writes" (the rule block; the hooks JSON with this
+    horizon.exe) + Copy; where Claude opens (changed in the Start Claude menu until global Settings exists).
+  - **Git**: repo + branch, and whether git ignores `.horizon/log.jsonl` (`git_ignores` → `git check-ignore`).
+  - **Danger zone**: Remove from Horizon; Delete Horizon data (type the name; takes out the CLAUDE.md block and the
+    hooks, `trash_horizon_data` moves `.horizon/` to the Recycle Bin with the `trash` crate, then removes it).
+  - Rust: `horizon_files`, `show_folder`, `trash_horizon_data` (files.rs), `open_horizon_file` (claude.rs),
+    `git_ignores` (git.rs). `cargo test`: 24. Vitest: 153.
+  - **Checked in the real app** (test copy): description, type, colour, status, deadline + Clear, rename (Esc and
+    Enter) all saved to project.json with other fields kept and showed at once in the header and sidebar; both
+    switches wrote CLAUDE.md / settings.local.json / .gitignore; menu jump; Delete on a throwaway project (wrong-case
+    name kept the button off; then CLAUDE.md went back to the user's own text, the hooks file went, `.horizon/` went to
+    the Recycle Bin, other files stayed, project left the list); a missing folder (read-only General, red note, Relink
+    in Settings, picker Cancel changes nothing). Fixed during the check: the menu jumped to Git after clicking Claude
+    integration on a short page.
+  - **Not checked:** picking a folder in Relink (automation can't type in the Windows picker); Open folder / Open file
+    (would open Explorer / VS Code). Turning hooks off leaves an empty `.claude/` folder if Horizon made it.
 - [ ] Add Project modal
 - [ ] Welcome / first launch
-- [ ] Project Settings and global Settings
+- [ ] Global Settings
 - [ ] Empty states for every Dashboard card
 
 ## How to run

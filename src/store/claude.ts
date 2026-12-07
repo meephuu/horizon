@@ -5,7 +5,7 @@ import { withHooks } from "@/lib/projects/claudeHooks";
 import { withRules } from "@/lib/projects/claudeRules";
 import { claudeAppOf, type ClaudeApp, type Config } from "@/lib/projects/model";
 import { useEditor } from "./editor";
-import { useProjects } from "./projects";
+import { updateProjectMeta, useProjects } from "./projects";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const showError = (path: string, text: string) => useEditor.getState().showNotice(path, { kind: "error", text });
@@ -28,16 +28,14 @@ async function syncHooks(path: string, on: boolean) {
 
 /** Sets one `claude.*` switch in project.json. Only that key changes; every other field in the file stays as it is. */
 async function saveClaudeSwitch(path: string, key: "rule" | "hooks", on: boolean) {
-  const files = await api.readProject(path);
-  if (files.projectJson === null) throw new Error("project.json is missing.");
-  const raw = JSON.parse(files.projectJson) as Record<string, unknown>;
-  const claude = raw.claude && typeof raw.claude === "object" ? (raw.claude as Record<string, unknown>) : {};
-  raw.claude = { ...claude, [key]: on };
-  await api.writeProjectJson(path, JSON.stringify(raw, null, 2) + "\n", files.projectJson);
-
-  const project = useProjects.getState().projects.find((p) => p.path === path);
-  if (project) useProjects.getState().replaceProject({ ...project, meta: { ...project.meta, claude: { ...project.meta.claude, [key]: on } } });
+  await updateProjectMeta(path, { claude: { [key]: on } });
   useEditor.getState().dismissNotice(path);
+}
+
+/** Takes Horizon's block out of CLAUDE.md and its hooks out of .claude/settings.local.json (Delete Horizon data). Throws. */
+export async function removeClaudeSetup(path: string): Promise<void> {
+  await syncRules(path, false);
+  await syncHooks(path, false);
 }
 
 /** The "Keep Claude rules in CLAUDE.md" switch: updates CLAUDE.md, then `claude.rule` in project.json. */

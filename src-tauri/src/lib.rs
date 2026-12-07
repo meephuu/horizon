@@ -17,6 +17,10 @@ pub fn run() {
             files::write_roadmap,
             files::create_project,
             files::write_project_json,
+            files::horizon_files,
+            files::show_folder,
+            files::trash_horizon_data,
+            claude::open_horizon_file,
             claude::read_claude_md,
             claude::write_claude_md,
             claude::open_in_vscode,
@@ -30,6 +34,7 @@ pub fn run() {
             watch::read_log,
             git::git_log,
             git::git_status,
+            git::git_ignores,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Horizon");

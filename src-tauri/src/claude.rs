@@ -131,6 +131,19 @@ pub fn open_in_vscode(path: String) -> Result<(), String> {
     spawn(Command::new(vscode()?).arg(&folder), "VS Code")
 }
 
+/// Opens one of Horizon's files (`project.json`, `roadmap.md`, `log.jsonl`) in VS Code.
+#[tauri::command]
+pub fn open_horizon_file(path: String, name: String) -> Result<(), String> {
+    if !crate::files::HORIZON_FILES.contains(&name.as_str()) {
+        return Err(format!("{name} isn't one of Horizon's files."));
+    }
+    let file = project_folder(&path)?.join(".horizon").join(&name);
+    if !file.is_file() {
+        return Err(format!(".horizon/{name} doesn't exist yet."));
+    }
+    spawn(Command::new(vscode()?).arg(&file), "VS Code")
+}
+
 /// Opens Claude Code for the project. Never types a prompt in for you.
 /// - `vscode`: the folder in VS Code, then a new Claude tab in that window (the extension's link).
 /// - `desktop`: the Claude desktop app's new-session page (it can't be told the folder).

@@ -184,7 +184,7 @@ This project's roadmap lives in `.horizon/roadmap.md`. While you work:
   the file is deleted, since Horizon made it.
 - If the markers are broken (a start without an end, or two blocks), Horizon doesn't touch the file and says why.
 - While it's on, Horizon puts the block back (or updates its text) each time it opens Claude for the project.
-- The on/off switch lives in the **Start Claude** menu until project Settings exists.
+- The on/off switch is in project **Settings → Claude integration** and, as a shortcut, the **Start Claude** menu.
 
 ### 4.2 "Work on this in VS Code"
 Claude Code is used in **VS Code** (the extension) or the **Claude desktop app**, not a terminal (decided 2026-12-05).
@@ -230,7 +230,8 @@ off, the Overview's Claude card and the Activity tab offer a **Turn on** button.
 - Merge carefully: keep any existing hooks the user already has, and only add or remove Horizon's entries
   (any command ending in `horizon.exe" hook`, whatever its folder). If only Horizon's hooks were in the file,
   turning them off deletes it. A file that isn't valid JSON is never overwritten.
-- The on/off switch ("Log Claude's sessions") lives in the **Start Claude** menu until project Settings exists.
+- The on/off switch ("Activity hooks") is in project **Settings → Claude integration** and, as "Log Claude's sessions",
+  the **Start Claude** menu.
   Horizon also brings the hooks up to date each time it opens Claude for the project.
 - Hooks don't see every change: Claude sometimes edits files with Bash (`echo >> file`), which no Edit|Write
   matcher catches. Changes to `roadmap.md` are covered by watching the file (4.4).
@@ -343,15 +344,18 @@ Mockup: [design/project-settings.html](../design/project-settings.html). A left 
 Danger zone) follows the scroll; sections sit in cards on the right. **Every change saves right away** to `project.json`
 (a short "Saved" note shows), so there is no Save button.
 - **General**: name, description, type (Code / Uni / Creative), color (palette swatches with a live folder preview),
-  status (Active / Paused / Done / Archived), deadline.
-- **Folder**: current path. If the folder was moved, **Relink** to point to the new location.
+  status (Active / Paused / Done / Archived), deadline (optional, decided 2026-12-07; shown only here for now).
+- **Folder**: current path with **Open** (File Explorer) and **Relink** (pick the folder it was moved to; it must have
+  `.horizon/project.json`). Horizon's files with their sizes, each opening in VS Code. The detected stack is left for later.
 - **Claude integration**: toggles for *CLAUDE.md rule* and *Activity hooks*. Each has a **"Show what it writes"** link that
   unfolds the exact text and the file it goes in. Turning one off removes Horizon's block or entries cleanly.
   The task prompt and where Claude opens (VS Code / Claude desktop / Terminal) are app-wide (link to app Settings).
-- **Git**: "Add `.horizon/log.jsonl` to .gitignore" button.
+- **Git**: status only (decided 2026-12-07): repo found + branch, and whether git ignores `.horizon/log.jsonl`.
+  No button: Horizon already writes `.horizon/.gitignore` with the log's first line.
 - **Danger zone**:
   - *Remove from Horizon* (keeps all files).
-  - *Delete Horizon data* (deletes `.horizon/` and removes the CLAUDE.md block and hooks). Requires typing the project name to confirm.
+  - *Delete Horizon data*: removes the CLAUDE.md block and the hooks, moves `.horizon/` to the **Recycle Bin** (decided
+    2026-12-07, so it can be put back) and takes the project off the list. Requires typing the project name to confirm.
 
 ### 5.7 Settings (global)
 - **Claude Code**: where Claude opens (VS Code / Claude desktop / Terminal), detected path and version, custom path override,

@@ -21,6 +21,7 @@ import { useProjectView, useRoadmapView, type ProjectTab } from "@/store/roadmap
 import { ActivityTab } from "./ActivityTab";
 import { OverviewTab } from "./OverviewTab";
 import { RoadmapTab } from "./RoadmapTab";
+import { SettingsTab } from "./SettingsTab";
 import { TaskDrawer } from "./TaskDrawer";
 
 export const TAB_LABEL: Record<ProjectTab, string> = {
@@ -186,26 +187,20 @@ function NoticeBanner({ path }: { path: string }) {
   );
 }
 
-function ProblemCard({ project }: { project: Project }) {
+function ProblemCard({ project, onSettings }: { project: Project; onSettings: () => void }) {
   return (
     <div className="max-w-[1640px] px-6 pt-4">
       <section role="alert" className="card flex gap-3 p-4">
         <AlertTriangle className="mt-0.5 size-4 flex-none text-ember" strokeWidth={1.75} />
-        <div>
+        <div className="flex-1">
           <p className="text-sm font-semibold">This project needs attention</p>
           <p className="mt-1 text-xs text-muted-foreground">{project.problem && problemText(project.problem)}</p>
         </div>
-      </section>
-    </div>
-  );
-}
-
-function Placeholder({ tab }: { tab: ProjectTab }) {
-  return (
-    <div className="max-w-[1640px] px-6 pt-4">
-      <section className="card p-4">
-        <p className="text-sm font-semibold">{TAB_LABEL[tab]} comes later</p>
-        <p className="mt-1 text-xs text-muted-foreground">Project settings come in a later step. For now, the Start Claude menu holds the Claude switches.</p>
+        {project.problem?.kind === "missing-folder" && (
+          <Button size="sm" onClick={onSettings}>
+            Relink in Settings
+          </Button>
+        )}
       </section>
     </div>
   );
@@ -214,18 +209,19 @@ function Placeholder({ tab }: { tab: ProjectTab }) {
 export function ProjectPage({ project }: { project: Project }) {
   const { tab } = useProjectView(project.path);
   const update = useRoadmapView((s) => s.update);
+  const setTab = (t: ProjectTab) => update(project.path, () => ({ tab: t }));
 
   let body;
   if (tab === "overview") body = <OverviewTab project={project} />;
   else if (tab === "activity") body = <ActivityTab project={project} />;
-  else if (tab !== "roadmap") body = <Placeholder tab={tab} />;
-  else if (!project.roadmap) body = <ProblemCard project={project} />;
+  else if (tab === "settings") body = <SettingsTab project={project} />;
+  else if (!project.roadmap) body = <ProblemCard project={project} onSettings={() => setTab("settings")} />;
   else body = <RoadmapTab project={project} />;
 
   return (
     <>
       <Header project={project} />
-      <Tabs project={project} tab={tab} onTab={(t) => update(project.path, () => ({ tab: t }))} />
+      <Tabs project={project} tab={tab} onTab={setTab} />
       <NoticeBanner path={project.path} />
       {body}
       <TaskDrawer />

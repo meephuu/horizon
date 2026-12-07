@@ -72,7 +72,7 @@ export function AddProjectDialog() {
             <span className="font-mono text-foreground">project.json</span> and a{" "}
             <span className="font-mono text-foreground">roadmap.md</span> that has one milestone, v0.1. It also adds hooks to{" "}
             <span className="font-mono text-foreground">.claude/settings.local.json</span> so Claude's sessions are logged (turn
-            this off in the Start Claude menu).
+            this off in the project's Settings).
           </p>
 
           <div className="mt-4 space-y-4">

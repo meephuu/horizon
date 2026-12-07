@@ -134,6 +134,30 @@ export function parseProjectMeta(text: string, path: string): ProjectMeta {
   };
 }
 
+/** What project Settings (and the Claude switches) change. `undefined` takes an optional field out. */
+export type MetaChanges = Partial<Pick<ProjectMeta, "name" | "description" | "type" | "color" | "status" | "deadline">> & {
+  claude?: Partial<ProjectMeta["claude"]>;
+};
+
+/**
+ * project.json with some fields changed. Every other field, Horizon's or not, stays as it is, in its place;
+ * `claude` is merged key by key. CRLF files stay CRLF. Throws on broken JSON.
+ */
+export function editProjectJson(text: string, changes: MetaChanges): string {
+  const raw: unknown = JSON.parse(text);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("project.json must be a JSON object.");
+  const o = raw as Record<string, unknown>;
+  for (const [key, value] of Object.entries(changes)) {
+    if (key === "claude") {
+      const claude = o.claude && typeof o.claude === "object" && !Array.isArray(o.claude) ? (o.claude as Record<string, unknown>) : {};
+      o.claude = { ...claude, ...(value as object) };
+    } else if (value === undefined) delete o[key];
+    else o[key] = value;
+  }
+  const out = JSON.stringify(o, null, 2) + "\n";
+  return text.includes("\r\n") ? out.replace(/\n/g, "\r\n") : out;
+}
+
 /** Builds a Project from the files on disk. Never throws. */
 export function loadProject(path: string, files: ProjectFiles): Project {
   const fallback: ProjectMeta = {
