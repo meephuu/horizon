@@ -1,16 +1,14 @@
 # Horizon — Next steps
 
-> Last session: 2026-12-06. Step 3a, **3b-1** (hooks → log.jsonl) and **3b-2a** (live updates, flash, who changed it) are done. Pick up at **3b-2b** (Dashboard activity, Tasks completed, drawer History) next time.
+> Last session: 2026-12-07. **Step 3 is done**: 3a, 3b-1 (hooks → log.jsonl), 3b-2a (live updates, who changed it) and
+> **3b-2b** (Dashboard Recent activity + Tasks completed, drawer History). Next is **Step 4** (the remaining MVP pages).
 
-## Start here next time (Step 3b-2b)
-Everything Horizon needs is now in `.horizon/log.jsonl` (format: SPEC 3.1). 3b-2b only **reads** it:
-1. Dashboard **Recent activity**: the latest events across projects (Claude sessions, task done / added / status…),
-   with "You" / "Claude" and the project. Group a Claude session's events? Decide with the mockup (design/dashboard-v4.html).
-2. Dashboard **Tasks completed**: done per week, You vs Claude (`task_status` → `done`), from the logs.
-3. Task drawer **History**: that task's events (by `taskId`, or by title for tasks without an ID yet).
-4. Reading: `read_log` returns the end of the file (64 KB today); the chart needs weeks, so read more or keep a
-   small per-project summary. Ignore Claude sessions with no activity (VS Code opens two at once).
-Ask first (memory: ask before building): how far back the chart goes, what counts as one activity row.
+## Start here next time (Step 4)
+Pick the first page with the user (ask first: memory "ask before building"). Candidates, in the order of the list below:
+Project Overview, Activity tab (the timeline mockup exists: design/project-activity.html; it can reuse
+`src/lib/projects/activity.ts`), Add Project modal, Welcome, Settings, empty states.
+Small leftovers from Step 3 worth doing on the way: "You left off in…" and the project cards' "8 min ago" still use
+roadmap.md's save time, not the log; git commits aren't in Recent activity (SPEC: read from `git log` when needed).
 
 **3b-1: hooks write `log.jsonl`** (done 2026-12-06)
 1. ~~Decide first: committed or ignored?~~ **Decided 2026-12-06: ignored.** Horizon writes `.horizon/.gitignore`
@@ -228,7 +226,8 @@ and Horizon **never types a prompt in**. SPEC 4.1 / 4.2, PRODUCT.md and DESIGN.m
       SessionStart, PostToolUse (Edit|Write|MultiEdit) and SessionEnd run `horizon.exe hook`, which appends one line to
       `.horizon/log.jsonl`. Must be fast (< 100 ms), always exit 0, never print to stdout: a broken Horizon must never
       break Claude. On start, Horizon fixes the `horizon.exe` path in each project's hooks if it moved. (3b-1, below)
-- [ ] `log.jsonl` feeds the Activity tab, the Dashboard's "Recent activity" and "Tasks completed", and the drawer's History. (3b-2b)
+- [x] `log.jsonl` feeds the Dashboard's "Recent activity" and "Tasks completed", and the drawer's History. (3b-2b;
+      the Activity tab is Step 4)
 - [x] **Watch `roadmap.md`** and update the List / Board live when Claude edits it. Tasks Claude just changed briefly stand out. (3b-2a)
 - [x] **Who changed it?** (SPEC 4.4): changes from Horizon's UI are `source: user`; file changes while a Claude session
       is live in that project are `source: claude`; anything else is an edit by hand (`source: user`). (3b-2a)
@@ -289,6 +288,45 @@ Decided 2026-12-06: `.horizon/log.jsonl` is **ignored** by git (via `.horizon/.g
   - A change across a broken file (errors → fixed) isn't logged: the diff skips versions with errors.
   - With reduced motion turned on in Windows, there's no flash.
   - Not tried with a real Claude session yet (the hooks part was checked in 3b-1; the session was faked here).
+
+**Decisions for 3b-2b** (2026-12-07)
+- Tasks completed: **fixed 13 weeks** (weeks start Monday). Horizon reads the **whole** log.jsonl (capped at 8 MB) instead
+  of keeping a summary file.
+- Recent activity rows **like the mockup**: one row per task change (Completed / Started / Ticked / Added / Deleted /
+  Reopened / Cancelled / milestone changes); a whole Claude session is one row ("Session · 41 min, 12 files", or
+  "Working" with the live dot while it runs). Edits (description, tags…) and single file changes aren't rows. Sessions
+  with nothing in them (VS Code opens two) are hidden.
+- **8 rows** with the All / Claude / You switch. A full list comes with the Activity tab (Step 4).
+- Drawer History: **short list, newest first**, the last 5 with "Show all N". Matched by `{#id}`, or by title for events
+  logged before the task had one.
+
+**Part 3b-2b: reading the log** (done 2026-12-07)
+- [x] `src/lib/projects/activity.ts` (10 tests): `parseLog`, `activityItems` / `recentActivity`, `completedPerWeek`
+      (a task counts once, in the week it was **last** marked done, and not if it was reopened since: ticking by mistake,
+      unticking or Ctrl+Z counts nothing), `taskHistory` (the same edit saved again and again in a row shows once).
+- [x] `src/store/activity.ts`: each project's log, read whole when the project is listed and again whenever it changes.
+      `watch.rs` now also sends `project-log-changed` when `.horizon/log.jsonl` changes (hooks or Horizon wrote to it).
+      `cargo test`: 17. Vitest: 137.
+- [x] Dashboard **Tasks completed** (`CompletedCard.tsx`): Claude solid ember line with the eclipse fill, You dashed grey,
+      crosshair + tooltip (rests on this week), a screen-reader table. **Recent activity** (`ActivityCard.tsx`): clicking
+      a task row opens the project with that task in the drawer; a ticked subtask shows its task after it.
+- [x] Task drawer **History** (`TaskHistory.tsx`) under the description.
+- [x] **Checked in the real app** (2 throwaway projects with 13 weeks of made-up logs, `HORIZON_CONFIG_DIR`): chart and
+      rows match the logs; a row opened the right task; changing its status in the drawer added History lines at once,
+      and moved its completion to this week on the chart; a Claude session appended from outside showed up as "Working"
+      with the live dot without a click.
+- Notes:
+  - The "You" grey line fails the dataviz palette check's colour floor on purpose (DESIGN.md: you are neutral, Claude is
+    ember); it's told apart by the dash and the legend.
+  - In `pnpm tauri dev`, a hot reload of `activity.ts` / the store can empty the cards until a full reload (F5). Dev only.
+
+**Polish after 3b-2b** (2026-12-07, asked by the user)
+- [x] **Own date picker** (`src/components/ui/date-picker.tsx`) instead of the native one, in the Task drawer (Due), the
+      milestone "…" → Due date, and + Milestone. Month grid starting on Monday, picked day in warm off-white, today with
+      a small ember dot, Today / Tomorrow / Next week / Clear. Keys: arrows, Page Up / Down (Shift: a year), Home / End,
+      Enter, Esc. Dates show as "Dec 17" ("Dec 17, 2027" in another year). Typing a date by hand is gone.
+- [x] **Focus card without a due date** (fine for projects done for fun): the eclipse line with the sun, at the share of
+      tasks done, and no "add a due date" hint.
 
 ### Step 4: Design and build the remaining MVP pages
 - [ ] Project Overview

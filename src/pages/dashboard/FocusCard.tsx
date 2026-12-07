@@ -123,14 +123,17 @@ export function FocusCard({ project, today }: { project: Project; today: string 
           {timeline ? (
             <HorizonLine t={timeline} percentDone={progress.percent} />
           ) : (
-            <>
-              <div className="meter mt-3">
-                <span style={{ width: `${progress.percent}%` }} />
-              </div>
-              <p className="mt-2 text-2xs text-subtle">
-                Add <span className="font-mono">due:YYYY-MM-DD</span> to this milestone to see its timeline.
-              </p>
-            </>
+            // No due date (fine for projects done for fun): the same eclipse line and sun, at the share of tasks done.
+            <div
+              className="horizon progress-only mt-1"
+              style={{ "--p": `${progress.percent}%` } as CSSProperties}
+              role="img"
+              aria-label={`${progress.percent} percent of tasks done`}
+            >
+              <div className="track" />
+              <div className="fill" />
+              <div className="tip" />
+            </div>
           )}
           <ul className="mt-3 space-y-1.5 border-t border-border pt-3">
             {next.length ? (

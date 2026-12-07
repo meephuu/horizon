@@ -13,7 +13,7 @@ import {
   type TaskFilters,
 } from "@/lib/roadmap";
 import { useProjectView, useRoadmapView } from "@/store/roadmapView";
-import { Button } from "@/components/ui/button";
+import { Calendar, focusCalendarDay } from "@/components/ui/date-picker";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -128,11 +128,15 @@ export function MilestoneGroup({
             <PopoverAnchor asChild>
               <span className="w-24 text-right font-mono">{m.due ? `Due ${shortDate(m.due)}` : "No due date"}</span>
             </PopoverAnchor>
-            <PopoverContent align="end" className="w-56">
-              <DueEditor
+            <PopoverContent align="end" className="w-auto" onOpenAutoFocus={focusCalendarDay}>
+              <Calendar
                 value={m.due}
-                onSave={(due) => {
-                  actions.updateMilestone(index, { due });
+                onSelect={(due) => {
+                  if (due !== m.due) actions.updateMilestone(index, { due });
+                  setDueOpen(false);
+                }}
+                onClear={() => {
+                  actions.updateMilestone(index, { due: undefined });
                   setDueOpen(false);
                 }}
               />
@@ -280,40 +284,5 @@ export function MilestoneGroup({
         </>
       )}
     </section>
-  );
-}
-
-/** A date field with Save / Clear, for due dates. */
-export function DueEditor({ value, onSave }: { value: string | undefined; onSave: (due: string | undefined) => void }) {
-  const [draft, setDraft] = useState(value ?? "");
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSave(draft || undefined);
-      }}
-    >
-      <label className="text-2xs text-subtle" htmlFor="due-editor">
-        Due date
-      </label>
-      <input
-        id="due-editor"
-        type="date"
-        autoFocus
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        className="mt-1 h-8 w-full rounded-sm border border-border bg-background px-2 font-mono text-xs outline-none focus:border-border-strong"
-      />
-      <div className="mt-3 flex justify-end gap-2">
-        {value && (
-          <Button type="button" size="sm" variant="ghost" onClick={() => onSave(undefined)}>
-            Clear
-          </Button>
-        )}
-        <Button type="submit" size="sm">
-          Save
-        </Button>
-      </div>
-    </form>
   );
 }

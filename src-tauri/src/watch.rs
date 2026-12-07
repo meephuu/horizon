@@ -1,5 +1,6 @@
 // Live updates (docs/SPEC.md → 4.4): watches each project's `.horizon/` folder and tells the UI
-// when roadmap.md or project.json changed on disk, so the List / Board update while Claude works.
+// when roadmap.md or project.json changed on disk, so the List / Board update while Claude works,
+// and when log.jsonl grew (a hook or Horizon wrote to it), so the activity cards follow along.
 // Also reads and appends `.horizon/log.jsonl` for the UI (who changed what).
 
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
@@ -16,9 +17,12 @@ use crate::hook::HORIZON_DIR;
 
 /// Sent to the UI with the project's path (as the UI gave it) when one of its files changed.
 pub const CHANGED_EVENT: &str = "project-files-changed";
+/// Sent to the UI with the project's path when its log.jsonl changed.
+pub const LOG_EVENT: &str = "project-log-changed";
 /// Saves come as a burst of events (temp file, rename); wait this long for quiet before telling the UI.
 const SETTLE: Duration = Duration::from_millis(120);
 const WATCHED_FILES: [&str; 2] = ["roadmap.md", "project.json"];
+const LOG_FILE: &str = "log.jsonl";
 
 #[derive(Default)]
 pub struct ProjectWatcher(Mutex<Option<RecommendedWatcher>>);
@@ -28,34 +32,39 @@ fn key(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/").trim_end_matches('/').to_lowercase()
 }
 
-/// The project folder a changed file belongs to, if it's one of the watched files in `.horizon/`.
-fn project_of(file: &Path) -> Option<&Path> {
+/// The project folder a changed file belongs to and the event to send, if it's one of the watched
+/// files in `.horizon/`.
+fn project_of(file: &Path) -> Option<(&Path, &'static str)> {
     let name = file.file_name()?.to_str()?;
-    if !WATCHED_FILES.contains(&name) {
+    let event = if WATCHED_FILES.contains(&name) {
+        CHANGED_EVENT
+    } else if name == LOG_FILE {
+        LOG_EVENT
+    } else {
         return None;
-    }
+    };
     let horizon = file.parent()?;
     (horizon.file_name()? == HORIZON_DIR).then_some(())?;
-    horizon.parent()
+    Some((horizon.parent()?, event))
 }
 
 /// Collects changed projects and sends them to the UI once things have been quiet for `SETTLE`.
-fn start_emitter(app: AppHandle) -> Sender<String> {
-    let (tx, rx) = channel::<String>();
+fn start_emitter(app: AppHandle) -> Sender<(String, &'static str)> {
+    let (tx, rx) = channel::<(String, &'static str)>();
     std::thread::spawn(move || {
         while let Ok(first) = rx.recv() {
             let mut changed = HashSet::from([first]);
             loop {
                 match rx.recv_timeout(SETTLE) {
-                    Ok(path) => {
-                        changed.insert(path);
+                    Ok(item) => {
+                        changed.insert(item);
                     }
                     Err(RecvTimeoutError::Timeout) => break,
                     Err(RecvTimeoutError::Disconnected) => return,
                 }
             }
-            for path in changed {
-                let _ = app.emit(CHANGED_EVENT, path);
+            for (path, event) in changed {
+                let _ = app.emit(event, path);
             }
         }
     });
@@ -73,8 +82,10 @@ pub fn watch_projects(app: AppHandle, state: State<ProjectWatcher>, paths: Vec<S
             return;
         }
         for file in &event.paths {
-            if let Some(name) = project_of(file).and_then(|p| names.get(&key(p))) {
-                let _ = tx.send(name.clone());
+            if let Some((project, kind)) = project_of(file) {
+                if let Some(name) = names.get(&key(project)) {
+                    let _ = tx.send((name.clone(), kind));
+                }
             }
         }
     })
@@ -134,9 +145,10 @@ mod tests {
 
     #[test]
     fn maps_changed_files_to_their_project() {
-        assert_eq!(project_of(Path::new("C:/p/.horizon/roadmap.md")), Some(Path::new("C:/p")));
-        assert_eq!(project_of(Path::new("C:/p/.horizon/project.json")), Some(Path::new("C:/p")));
-        assert_eq!(project_of(Path::new("C:/p/.horizon/log.jsonl")), None);
+        assert_eq!(project_of(Path::new("C:/p/.horizon/roadmap.md")), Some((Path::new("C:/p"), CHANGED_EVENT)));
+        assert_eq!(project_of(Path::new("C:/p/.horizon/project.json")), Some((Path::new("C:/p"), CHANGED_EVENT)));
+        assert_eq!(project_of(Path::new("C:/p/.horizon/log.jsonl")), Some((Path::new("C:/p"), LOG_EVENT)));
+        assert_eq!(project_of(Path::new("C:/p/.horizon/.gitignore")), None);
         assert_eq!(project_of(Path::new("C:/p/.horizon/.roadmap.md.horizon-tmp")), None);
         assert_eq!(project_of(Path::new("C:/p/docs/roadmap.md")), None);
         assert_eq!(key(Path::new("C:\\Users\\Me\\Proj\\")), key(Path::new("c:/users/me/proj")));

@@ -65,3 +65,9 @@ export function timeAgo(ms: number, now: number = Date.now()): string {
   if (days < 7) return `${days}d ago`;
   return shortDate(toISODate(new Date(ms)));
 }
+
+/** timeAgo for narrow columns: "now", "14 min", "3h", "Yesterday", "4d", "Nov 2" */
+export function shortAgo(ms: number, now: number = Date.now()): string {
+  const text = timeAgo(ms, now);
+  return text === "just now" ? "now" : text.replace(/ ago$/, "");
+}

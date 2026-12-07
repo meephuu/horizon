@@ -212,6 +212,11 @@
     content: ""; position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%;
     background: var(--core); box-shadow: 0 0 10px 2px rgb(255 193 116 / 0.65);
   }
+  /* A milestone with no due date has no timeline: the line and the sun sit at the share of tasks done (no pace mark, no ticks). */
+  .horizon.progress-only { height: 24px; }
+  .horizon.progress-only .track { top: 11px; }
+  .horizon.progress-only .fill { top: 10px; }
+  .horizon.progress-only .tip { top: 11px; }
   .horizon .ticks { position: absolute; left: 0; right: 0; top: 24px; height: 6px; }
   .horizon .ticks i { position: absolute; top: 0; width: 1px; height: 6px; background: var(--border-strong); }
   .horizon .ticks i.past { background: rgb(255 246 234 / 0.4); }

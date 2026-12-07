@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { cleanTitle } from "@/lib/roadmap";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 type Fields = { title: string; status: "active" | "planned"; due?: string };
@@ -71,10 +72,16 @@ export function AddMilestoneDialog({
               ))}
             </div>
           </div>
-          <label className="block text-2xs text-subtle">
-            Due date (optional)
-            <input type="date" className={cn(input, "font-mono text-xs")} value={due} onChange={(e) => setDue(e.target.value)} />
-          </label>
+          <div className="block text-2xs text-subtle">
+            <span>Due date (optional)</span>
+            <DatePicker
+              label="Due date"
+              value={due || undefined}
+              placeholder="No due date"
+              onChange={(v) => setDue(v ?? "")}
+              className="mt-1 h-8 w-full justify-start rounded-sm border border-border bg-background px-2.5 hover:bg-background hover:border-border-strong data-[state=open]:bg-background data-[state=open]:border-border-strong"
+            />
+          </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel

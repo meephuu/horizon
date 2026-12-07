@@ -11,6 +11,7 @@ import { ProjectPage, TAB_LABEL } from "@/pages/project/ProjectPage";
 import { pageTitles, useNav, type Page } from "@/store/nav";
 import { fixHookPaths } from "@/store/claude";
 import { startLiveUpdates } from "@/store/live";
+import { startActivity } from "@/store/activity";
 import { useProjects } from "@/store/projects";
 import { useRoadmapView } from "@/store/roadmapView";
 
@@ -61,11 +62,14 @@ export default function App() {
     load().then(fixHookPaths);
     // roadmap.md and project.json are watched, so changes from Claude or your editor show up at once.
     const stopLive = startLiveUpdates();
+    // log.jsonl feeds the Dashboard's activity cards and the drawer's History.
+    const stopActivity = startActivity();
     // A fallback for anything the watcher missed (e.g. a project added by hand to config.json).
     const onFocus = () => useProjects.getState().load();
     window.addEventListener("focus", onFocus);
     return () => {
       stopLive();
+      stopActivity();
       window.removeEventListener("focus", onFocus);
     };
   }, [load]);

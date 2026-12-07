@@ -41,6 +41,8 @@ export const ignoreClaudeLog = (path: string) => invoke<void>("ignore_claude_log
 export const watchProjects = (paths: string[]) => invoke<void>("watch_projects", { paths });
 /** Called with a project's path when its roadmap.md or project.json changed on disk. Resolves to a stop function. */
 export const onProjectFilesChanged = (fn: (path: string) => void) => listen<string>("project-files-changed", (e) => fn(e.payload));
+/** Called with a project's path when its `.horizon/log.jsonl` changed (a hook or Horizon wrote to it). */
+export const onProjectLogChanged = (fn: (path: string) => void) => listen<string>("project-log-changed", (e) => fn(e.payload));
 export const appendLog = (path: string, lines: string[]) => invoke<void>("append_log", { path, lines });
 /** The last `maxBytes` of `.horizon/log.jsonl` (whole lines), or "" when there's no log. */
 export const readLog = (path: string, maxBytes: number) => invoke<string>("read_log", { path, maxBytes });

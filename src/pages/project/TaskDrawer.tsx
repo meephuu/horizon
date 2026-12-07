@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { AlertTriangle, CalendarDays, Check, ChevronDown, Copy, Plus, Terminal, Trash2, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Copy, Plus, Terminal, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { claudePrompt } from "@/lib/projects/prompt";
 import { CLAUDE_APP_LABEL } from "@/lib/projects/model";
@@ -19,6 +19,7 @@ import {
 import { useProjects } from "@/store/projects";
 import { refKey, useRoadmapView } from "@/store/roadmapView";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui/menu";
 import { roadmapActions } from "./actions";
 import { SortableSubtasks, SubtaskGrip } from "./dnd";
+import { TaskHistory } from "./TaskHistory";
 import { ConfirmDialog, EditableText, InlineAdd, PRIORITY_CLASS, PRIORITY_LABEL, STATUS_LABEL, StatusDot } from "./parts";
 
 const field = "inline-flex h-7 items-center gap-2 rounded-sm px-2 hover:bg-muted data-[state=open]:bg-muted disabled:pointer-events-none";
@@ -225,7 +227,7 @@ function DrawerBody({
 
           <dt className="text-2xs text-subtle">Due</dt>
           <dd className="flex items-center gap-1">
-            <DueField value={task.due} disabled={readOnly} onChange={(due, session) => actions.updateTask(ref, { due }, { key: `due:${key}:${session}` })} />
+            <DatePicker label="Due date" value={task.due} placeholder="No due date" disabled={readOnly} onChange={(due) => actions.updateTask(ref, { due })} />
           </dd>
 
           <dt className="text-2xs text-subtle">Milestone</dt>
@@ -382,6 +384,8 @@ function DrawerBody({
           />
         </section>
 
+        <TaskHistory path={path} task={task} />
+
         {!readOnly && (
           <Button variant="ghost" size="sm" className="mt-5 -ml-2.5 hover:bg-crimson/15 hover:text-foreground" onClick={() => setConfirmDelete(true)}>
             <Trash2 strokeWidth={1.75} />
@@ -442,54 +446,3 @@ function DrawerBody({
   );
 }
 
-/**
- * A date picker that saves as soon as a full date is picked. Typing a year one digit at a time
- * passes through dates like 0002-12-05, so years before 1900 wait until the date is finished;
- * all changes in one visit to the field share one undo step.
- */
-function DueField({
-  value,
-  disabled,
-  onChange,
-}: {
-  value: string | undefined;
-  disabled: boolean;
-  onChange: (due: string | undefined, session: number) => void;
-}) {
-  const [draft, setDraft] = useState(value ?? "");
-  const [session, setSession] = useState(0);
-  useEffect(() => setDraft(value ?? ""), [value]);
-
-  return (
-    <>
-      <label className={cn(field, "font-mono text-xs focus-within:bg-muted", disabled && "pointer-events-none")}>
-        <CalendarDays className="size-3.5 flex-none text-subtle" strokeWidth={1.75} />
-        <input
-          type="date"
-          aria-label="Due date"
-          value={draft}
-          disabled={disabled}
-          className={cn("bg-transparent outline-none [&::-webkit-calendar-picker-indicator]:hidden", !draft && "text-subtle")}
-          onFocus={() => setSession((s) => s + 1)}
-          onClick={(e) => e.currentTarget.showPicker?.()}
-          onChange={(e) => {
-            const v = e.target.value;
-            setDraft(v);
-            if (v === "") onChange(undefined, session);
-            else if (Number(v.slice(0, 4)) >= 1900) onChange(v, session);
-          }}
-        />
-      </label>
-      {value && !disabled && (
-        <button
-          type="button"
-          className="grid size-6 place-items-center rounded-xs text-subtle hover:bg-muted hover:text-foreground"
-          aria-label="Clear due date"
-          onClick={() => onChange(undefined, -1)}
-        >
-          <X className="size-3.5" strokeWidth={1.75} />
-        </button>
-      )}
-    </>
-  );
-}

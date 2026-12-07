@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Activity, FolderPlus, LineChart } from "lucide-react";
+import { FolderPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { greeting, longDate, timeAgo, toISODate } from "@/lib/dates";
 import { focusProject } from "@/lib/projects/summary";
@@ -7,6 +7,8 @@ import { useProjects } from "@/store/projects";
 import { FocusCard } from "./FocusCard";
 import { ProjectsCard } from "./ProjectsCard";
 import { DueSoonCard } from "./DueSoonCard";
+import { ActivityCard } from "./ActivityCard";
+import { CompletedCard } from "./CompletedCard";
 
 /** The current time, updated every minute (for "14 min ago" and the date line). */
 function useNow(): Date {
@@ -18,7 +20,7 @@ function useNow(): Date {
   return now;
 }
 
-/** A card whose data arrives later (log.jsonl, Step 3). */
+/** A card with nothing to show yet. */
 function WaitingCard({ title, icon, children, className }: { title: string; icon: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`card flex flex-col p-4 ${className ?? ""}`}>
@@ -103,21 +105,13 @@ export function Dashboard() {
                 No active project with a readable roadmap. Set a project to Active, or fix the problem shown on its card.
               </WaitingCard>
             )}
-            <WaitingCard
-              title="Tasks completed"
-              icon={<LineChart className="size-4" strokeWidth={1.75} />}
-              className="min-h-[300px] min-[1180px]:col-span-8"
-            >
-              Tasks you and Claude finish each week will show here once activity tracking is on.
-            </WaitingCard>
+            <CompletedCard projects={projects} now={now.getTime()} />
           </div>
 
           <ProjectsCard projects={projects} now={now.getTime()} />
 
           <div className="grid grid-cols-1 gap-3 min-[1180px]:grid-cols-12">
-            <WaitingCard title="Recent activity" icon={<Activity className="size-4" strokeWidth={1.75} />} className="min-[1180px]:col-span-8">
-              Claude sessions, task changes and commits will show here once activity tracking is on.
-            </WaitingCard>
+            <ActivityCard projects={projects} now={now.getTime()} />
             <DueSoonCard projects={projects} today={today} />
           </div>
         </>

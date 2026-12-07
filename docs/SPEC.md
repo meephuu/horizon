@@ -276,10 +276,13 @@ The overview across all projects. **Chosen design: [design/dashboard-v4.html](..
   (weekly ticks, today notch with the sun on it, "about N tasks behind/ahead of pace"). Then the task Claude is on and the next task,
   then **Open** and **Work on this in VS Code** (both outline buttons).
 - **Tasks completed chart** (8 cols): weekly tasks done over the last 13 weeks, with Claude as a solid ember line with the
-  horizon-colour fill and You as a dashed line. Hovering shows that week's numbers. It has a range selector.
+  horizon-colour fill and You as a dashed line. Hovering shows that week's numbers. The range is fixed at 13 weeks
+  (decided 2026-12-07). A task counts once, in the week it was last marked done, unless it was reopened since.
 - **Your projects**: folder cards (folder drawing in the project colour with the name, description, type and status beside it, milestone meter and %,
   **Open** / **Claude** buttons). Filter: Active / All, plus search.
-- **Recent activity** (8 cols): pill rows (what happened · project · by · when). Filter: All / Claude / You.
+- **Recent activity** (8 cols): the latest 8 pill rows (what happened · project · by · when). Filter: All / Claude / You.
+  One row per task change; a whole Claude session is one row ("Session · 41 min, 12 files"); edits and single file
+  changes aren't rows; empty sessions are hidden. Clicking a task row opens it in the Task drawer.
 - **Due soon** (4 cols): tasks and milestones due in the next 7 days, with a date block on each row.
 - Empty states for each section (still to design).
 
