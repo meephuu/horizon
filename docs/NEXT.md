@@ -1,17 +1,13 @@
 # Horizon — Next steps
 
-> Last session: 2026-12-07. Step 3 is done. Step 4: the project **Activity** and **Overview** tabs are built (Overview
-> not checked by hand yet), and projects open on Overview. Committed in 344d187.
+> Last session: 2026-12-07. Step 3 is done. Step 4: the project **Activity** and **Overview** tabs are built and
+> **checked by hand** (2 fixes, see "Hand check" under Step 4), and projects open on Overview.
 
-## Start here next time (Step 4: check, then the next page)
-1. **Check by hand** in a `HORIZON_CONFIG_DIR` test copy ("How to run"): the Overview tab (all four cards, the
-   milestone picker, "Work on it", Git card numbers against `git status`), and the Activity tab's Claude session rows,
-   live banner and side panel (see "Not checked yet" below). Ask the user before using computer use: on 2026-12-07
-   they asked not to have their PC controlled while they were busy.
-2. (Done: Step 4 so far is committed in 344d187.)
-3. Then the next Step 4 page (Add Project modal, Welcome, Settings, empty states). Ask before building.
+## Start here next time (Step 4: the next page)
+1. The next Step 4 page (Add Project modal, Welcome, Settings, empty states). Ask before building.
 Small leftovers: "You left off in…" and the project cards' "8 min ago" still use roadmap.md's save time, not the log;
-git commits aren't in the Dashboard's Recent activity.
+git commits aren't in the Dashboard's Recent activity; a **planned** milestone picked on the Overview shows a bare 0%
+line with the sun at the start and an empty space under it (maybe say "Not started yet").
 
 **3b-1: hooks write `log.jsonl`** (done 2026-12-06)
 1. ~~Decide first: committed or ignored?~~ **Decided 2026-12-06: ignored.** Horizon writes `.horizon/.gitignore`
@@ -378,6 +374,20 @@ Overview comes next.
     in the session scratchpad; a quick way is the `HORIZON_CONFIG_DIR` copy from "How to run".
   - Left out for now: the "All events" type filter, clicking a file to open it, branch per commit (the current branch
     is shown for all).
+- [x] **Hand check of Overview + Activity** (2026-12-07, test copy with `HORIZON_CONFIG_DIR`; seed script
+  `seed.py` in that session's scratchpad: "Alpha app" = git repo with 6 commits + uncommitted files, hooks off, a live
+  session; "Thesis" = no git, hooks on, milestone without a due date):
+  - Overview: milestone numbers, days left and pace/forecast right; picker switches to v0.2 and back; Next up order
+    (in progress, then priority) and "Claude on it"; a row opens the drawer; Git card matches `git status` (branch,
+    uncommitted count, no upstream, last 5 commits); Thesis hides the Git card and shows the progress-only line.
+  - Activity: live banner, live session row with tasks and files (+/−), Claude / You / Git filters, Expand all, a task
+    line opens the drawer with its History, Load older activity, Turn on (hooks off) vs "sessions are logged" (hooks
+    on), no Git filter outside a repo. A `session_end` appended from outside ended the session on both tabs without
+    a click (Overview → "Last Claude session").
+  - **Fixed:** the page bar said "Roadmap" on a freshly opened project (App.tsx's fallback was still `roadmap`); Most
+    changed files sorted ties A→Z, so the biggest change could drop out of the top 5: ties now go by lines changed
+    (1 test). Vitest: 151.
+  - Not clicked: "Work on it" (opens VS Code + copies the prompt; same path as the drawer button checked in 3a).
 - [ ] Add Project modal
 - [ ] Welcome / first launch
 - [ ] Project Settings and global Settings

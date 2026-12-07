@@ -269,7 +269,7 @@ export interface WeekStats {
   done: { claude: number; user: number };
   /** Distinct files Claude changed. */
   files: number;
-  /** Most changed files (edit count), at most 5. */
+  /** Most changed files (edit count, then lines changed), at most 5. */
   topFiles: { path: string; edits: number }[];
 }
 
@@ -289,9 +289,14 @@ export function weekStats(events: LogEvent[], now: number): WeekStats {
     count++;
     for (let i = 0; i < 7; i++) perDayMs[i] += overlap(s.start, s.end, dayStarts[i], dayStarts[i + 1]);
   }
+  // Edit count and lines changed per file; the lines break ties between files edited as often.
   const edits = new Map<string, number>();
+  const lines = new Map<string, number>();
   for (const e of events) {
-    if (e.type === "file_changed" && e.path && e.t >= start && e.t < end) edits.set(e.path, (edits.get(e.path) ?? 0) + 1);
+    if (e.type === "file_changed" && e.path && e.t >= start && e.t < end) {
+      edits.set(e.path, (edits.get(e.path) ?? 0) + 1);
+      lines.set(e.path, (lines.get(e.path) ?? 0) + (e.added ?? 0) + (e.removed ?? 0));
+    }
   }
   const [week] = completedPerWeek([{ path: "", events }], now, 1);
   return {
@@ -303,7 +308,7 @@ export function weekStats(events: LogEvent[], now: number): WeekStats {
     files: edits.size,
     topFiles: [...edits.entries()]
       .map(([path, n]) => ({ path, edits: n }))
-      .sort((a, b) => b.edits - a.edits || a.path.localeCompare(b.path))
+      .sort((a, b) => b.edits - a.edits || (lines.get(b.path) ?? 0) - (lines.get(a.path) ?? 0) || a.path.localeCompare(b.path))
       .slice(0, 5),
   };
 }

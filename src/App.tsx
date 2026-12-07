@@ -55,7 +55,7 @@ export default function App() {
   const load = useProjects((s) => s.load);
   const canAdd = useProjects((s) => s.status === "ready");
   const addFromPicker = useProjects((s) => s.addFromPicker);
-  const projectTab = useRoadmapView((s) => (projectPath ? (s.views[projectPath]?.tab ?? "roadmap") : null));
+  const projectTab = useRoadmapView((s) => (projectPath ? (s.views[projectPath]?.tab ?? "overview") : null));
 
   useEffect(() => {
     // Once loaded, make sure every project's Claude hooks point at this horizon.exe (it can move).

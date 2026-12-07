@@ -95,4 +95,13 @@ describe("weekStats", () => {
     expect(w.files).toBe(2);
     expect(w.topFiles[0]).toEqual({ path: "src/parse.ts", edits: 2 });
   });
+
+  it("ranks files edited as often by lines changed", () => {
+    const events = log(
+      { t: at(7, 9), source: "claude", type: "file_changed", sessionId: "s", path: "a.md", added: 1, removed: 0 },
+      { t: at(7, 9), source: "claude", type: "file_changed", sessionId: "s", path: "z.ts", added: 80, removed: 3 },
+      { t: at(7, 9), source: "claude", type: "file_changed", sessionId: "s", path: "m.ts" },
+    );
+    expect(weekStats(events, at(7, 12)).topFiles.map((f) => f.path)).toEqual(["z.ts", "a.md", "m.ts"]);
+  });
 });
