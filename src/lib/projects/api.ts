@@ -48,6 +48,8 @@ export const writeClaudeSettings = (path: string, text: string | null, expected:
   invoke<void>("write_claude_settings", { path, text, expected });
 /** This running horizon.exe, with forward slashes. */
 export const horizonExe = () => invoke<string>("horizon_exe");
+/** Where VS Code's Code.exe was found, or null (shown in Settings). */
+export const vscodePath = () => invoke<string | null>("vscode_path");
 /** Creates `.horizon/.gitignore` listing log.jsonl, unless there already is one (src-tauri/src/hook.rs). */
 export const ignoreClaudeLog = (path: string) => invoke<void>("ignore_claude_log", { path });
 

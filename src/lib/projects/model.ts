@@ -54,6 +54,10 @@ export const CLAUDE_APP_MENU_LABEL: Record<ClaudeApp, string> = { vscode: "VS Co
 
 export const claudeAppOf = (config: Config): ClaudeApp => pick(CLAUDE_APPS, config.settings?.claudeApp, "vscode");
 
+/** Your prompt template (docs/SPEC.md → 5.7), in `config.settings.promptTemplate`. Undefined: the default. */
+export const promptTemplateOf = (config: Config): string | undefined =>
+  typeof config.settings?.promptTemplate === "string" ? config.settings.promptTemplate : undefined;
+
 /** `%APPDATA%/Horizon/config.json`. Fields Horizon doesn't know yet are kept when it's written back. */
 export interface Config {
   projects: ConfigProject[];

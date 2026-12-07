@@ -103,21 +103,34 @@ pub fn horizon_exe() -> Result<String, String> {
 
 /// VS Code's `Code.exe`: next to the `code` command on PATH, or in its usual install folders.
 fn find_vscode() -> Option<PathBuf> {
-    let from_path = std::env::var_os("PATH").into_iter().flat_map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).find_map(|dir| {
+    find_vscode_in(std::env::var_os("PATH"), |var| std::env::var_os(var))
+}
+
+/// `find_vscode` with PATH and the other environment variables passed in, so it can be tested.
+fn find_vscode_in(path: Option<std::ffi::OsString>, env: impl Fn(&str) -> Option<std::ffi::OsString>) -> Option<PathBuf> {
+    let from_path = path.into_iter().flat_map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).find_map(|dir| {
         // `<install>\bin\code.cmd` → `<install>\Code.exe`
         let cmd = dir.join("code.cmd");
         let exe = dir.parent()?.join("Code.exe");
         (cmd.is_file() && exe.is_file()).then_some(exe)
     });
-    let usual = [("LOCALAPPDATA", "Programs\\Microsoft VS Code\\Code.exe"), ("ProgramFiles", "Microsoft VS Code\\Code.exe")]
-        .into_iter()
-        .filter_map(|(var, rest)| Some(PathBuf::from(std::env::var_os(var)?).join(rest)))
-        .find(|exe| exe.is_file());
-    from_path.or(usual)
+    let usual = || {
+        [("LOCALAPPDATA", "Programs\\Microsoft VS Code\\Code.exe"), ("ProgramFiles", "Microsoft VS Code\\Code.exe")]
+            .into_iter()
+            .filter_map(|(var, rest)| Some(PathBuf::from(env(var)?).join(rest)))
+            .find(|exe| exe.is_file())
+    };
+    from_path.or_else(usual)
 }
 
 fn vscode() -> Result<PathBuf, String> {
-    find_vscode().ok_or_else(|| "VS Code wasn't found. Install it, or choose Claude desktop or Terminal in the Start Claude menu.".into())
+    find_vscode().ok_or_else(|| "VS Code wasn't found. Install it, or choose Claude desktop or Terminal in Settings.".into())
+}
+
+/// Where VS Code was found (shown in Settings), or `None`.
+#[tauri::command]
+pub fn vscode_path() -> Option<String> {
+    find_vscode().map(|exe| exe.to_string_lossy().to_string())
 }
 
 fn spawn(cmd: &mut Command, what: &str) -> Result<(), String> {
@@ -243,4 +256,36 @@ mod tests {
         assert!(read_claude_md("Z:/does/not/exist/horizon".into()).is_err());
         assert!(open_claude("Z:/does/not/exist/horizon".into(), "vscode".into()).is_err());
     }
+
+    #[test]
+    fn finds_vscode_next_to_the_code_command_or_in_its_usual_folder() {
+        let dir = temp_dir("vscode");
+        let install = dir.join("VS Code");
+        fs::create_dir_all(install.join("bin")).unwrap();
+        fs::write(install.join("bin").join("code.cmd"), "").unwrap();
+        fs::write(install.join("Code.exe"), "").unwrap();
+        let no_env = |_: &str| None;
+
+        // On PATH: bin\code.cmd → Code.exe one folder up.
+        let path = std::env::join_paths([dir.join("elsewhere"), install.join("bin")]).unwrap();
+        assert_eq!(find_vscode_in(Some(path), no_env), Some(install.join("Code.exe")));
+
+        // A code.cmd without Code.exe next to its folder doesn't count.
+        let lone = dir.join("lone").join("bin");
+        fs::create_dir_all(&lone).unwrap();
+        fs::write(lone.join("code.cmd"), "").unwrap();
+        assert_eq!(find_vscode_in(Some(lone.clone().into_os_string()), no_env), None);
+
+        // Not on PATH: %LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe.
+        let local = dir.join("local");
+        let usual = local.join("Programs").join("Microsoft VS Code");
+        fs::create_dir_all(&usual).unwrap();
+        fs::write(usual.join("Code.exe"), "").unwrap();
+        let env = |var: &str| (var == "LOCALAPPDATA").then(|| local.clone().into_os_string());
+        assert_eq!(find_vscode_in(Some(lone.into_os_string()), env), Some(usual.join("Code.exe")));
+        assert_eq!(find_vscode_in(None, no_env), None);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
 }

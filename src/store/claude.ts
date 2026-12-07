@@ -3,7 +3,8 @@
 import * as api from "@/lib/projects/api";
 import { withHooks } from "@/lib/projects/claudeHooks";
 import { withRules } from "@/lib/projects/claudeRules";
-import { claudeAppOf, type ClaudeApp, type Config } from "@/lib/projects/model";
+import { claudeAppOf, promptTemplateOf, type ClaudeApp, type Config } from "@/lib/projects/model";
+import { claudePrompt, type PromptTask } from "@/lib/projects/prompt";
 import { useEditor } from "./editor";
 import { updateProjectMeta, useProjects } from "./projects";
 
@@ -79,15 +80,29 @@ export async function fixHookPaths(): Promise<void> {
   );
 }
 
-/** Where Claude opens, for every project. Saved in config.json. */
-export async function setClaudeApp(app: ClaudeApp): Promise<void> {
+/**
+ * Changes app-wide settings in config.json (`settings`). `undefined` takes a key out. Every other field is kept.
+ * Throws when config.json can't be written.
+ */
+export async function saveSettings(changes: Record<string, unknown>): Promise<void> {
   const { config } = useProjects.getState();
-  const next: Config = { ...config, settings: { ...config.settings, claudeApp: app } };
+  const settings = { ...config.settings, ...changes };
+  for (const [key, value] of Object.entries(changes)) if (value === undefined) delete settings[key];
+  const next: Config = { ...config, settings };
   await api.writeConfig(next);
   useProjects.setState({ config: next });
 }
 
+/** Where Claude opens, for every project. Saved in config.json. */
+export const setClaudeApp = (app: ClaudeApp) => saveSettings({ claudeApp: app });
+
 export const useClaudeApp = () => useProjects((s) => claudeAppOf(s.config));
+
+/** Your prompt template, or undefined for the default. */
+export const usePromptTemplate = () => useProjects((s) => promptTemplateOf(s.config));
+
+/** A task's prompt, from the template in Settings (the default when it's empty or broken). */
+export const taskPrompt = (task: PromptTask) => claudePrompt(task, promptTemplateOf(useProjects.getState().config));
 
 /**
  * Opens Claude Code for the project in the chosen app, never with a prompt typed in.

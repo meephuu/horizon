@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Activity, ChevronRight, FolderPlus, LayoutGrid, ListChecks, Settings, X, type LucideIcon } from "lucide-react";
 import { TitleBar } from "@/components/shell/TitleBar";
 import { Sidebar } from "@/components/shell/Sidebar";
@@ -8,6 +8,7 @@ import { AddProjectDialog } from "@/components/AddProjectDialog";
 import { ProjectFolderIcon } from "@/components/project-icons";
 import { Dashboard } from "@/pages/dashboard/Dashboard";
 import { ProjectPage, TAB_LABEL } from "@/pages/project/ProjectPage";
+import { SettingsPage } from "@/pages/settings/SettingsPage";
 import { pageTitles, useNav, type Page } from "@/store/nav";
 import { fixHookPaths } from "@/store/claude";
 import { startLiveUpdates } from "@/store/live";
@@ -74,6 +75,26 @@ export default function App() {
     };
   }, [load]);
 
+  // A new page starts at the top (the main column would otherwise keep the last page's scroll).
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [page, projectPath]);
+
+  // Ctrl+, opens Settings (docs/SPEC.md → 8), from anywhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "," && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+        e.preventDefault();
+        // Leave a field first, so what you typed there saves.
+        (document.activeElement as HTMLElement | null)?.blur();
+        useNav.getState().go("settings");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   let crumbs;
   let body;
   if (page === "project") {
@@ -98,7 +119,7 @@ export default function App() {
         {pageTitles[page]}
       </>
     );
-    body = page === "dashboard" ? <Dashboard /> : <Placeholder title={pageTitles[page]} />;
+    body = page === "dashboard" ? <Dashboard /> : page === "settings" ? <SettingsPage /> : <Placeholder title={pageTitles[page]} />;
   }
 
   return (
@@ -106,7 +127,7 @@ export default function App() {
       <TitleBar />
       <div className="flex min-h-0 flex-1">
         <Sidebar />
-        <main className="min-w-0 flex-1 overflow-y-auto">
+        <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto">
           <PageBar
             crumbs={crumbs}
             actions={

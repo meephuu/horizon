@@ -3,10 +3,9 @@
 // when you leave the field or press Enter (Esc puts the old text back).
 // Decided 2026-12-07: Git only shows status (Horizon already keeps log.jsonl out of git); the project deadline is
 // optional; Delete Horizon data moves .horizon/ to the Recycle Bin; the Claude switches stay in the Start Claude menu too.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
-  Check,
   ChevronRight,
   Code2,
   ExternalLink,
@@ -40,25 +39,26 @@ import {
   type ProjectType,
 } from "@/lib/projects/model";
 import { ProjectFolderIcon } from "@/components/project-icons";
+import { Card, Row, Segmented, SettingsLayout, SettingsMenu, TextSetting, useSavedNote, type SettingsSection } from "@/components/settings";
 import { Button } from "@/components/ui/button";
 import { DatePicker, dateLabel } from "@/components/ui/date-picker";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { setClaudeHooks, setClaudeRules, useClaudeApp } from "@/store/claude";
 import { useEditor } from "@/store/editor";
+import { useNav } from "@/store/nav";
 import { deleteHorizonData, relinkProject } from "@/store/projectSettings";
 import { updateProjectMeta, useProjects } from "@/store/projects";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-const SECTIONS: { id: string; label: string; icon: LucideIcon }[] = [
+const SECTIONS: SettingsSection[] = [
   { id: "general", label: "General", icon: SlidersHorizontal },
   { id: "folder", label: "Folder", icon: FolderOpen },
   { id: "claude", label: "Claude integration", icon: Terminal },
   { id: "git", label: "Git", icon: GitBranch },
   { id: "danger", label: "Danger zone", icon: AlertTriangle },
 ];
-const sectionId = (id: string) => `settings-${id}`;
 
 const TYPE_ICONS: Record<ProjectType, LucideIcon> = { code: Code2, uni: GraduationCap, creative: Palette };
 const STATUS_LABEL: Record<ProjectStatus, string> = { active: "Active", paused: "Paused", done: "Done", archived: "Archived" };
@@ -71,132 +71,6 @@ function sizeText(bytes: number): string {
 }
 
 // ── Building blocks ────────────────────────────────────────────────────────
-
-function Card({ id, title, hint, danger, children }: { id: string; title: string; hint?: string; danger?: boolean; children: ReactNode }) {
-  return (
-    <section
-      id={sectionId(id)}
-      aria-labelledby={`${sectionId(id)}-title`}
-      className={cn("scroll-mt-[104px] p-4", danger ? "rounded-xl border border-crimson/55 bg-card" : "card")}
-    >
-      <h2 id={`${sectionId(id)}-title`} className="text-sm font-semibold">
-        {title}
-      </h2>
-      {hint && <p className="mt-0.5 text-2xs text-subtle">{hint}</p>}
-      <div className="mt-3 [&>*:first-child]:border-t-0 [&>*:first-child]:pt-1">{children}</div>
-    </section>
-  );
-}
-
-function Row({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[200px_minmax(0,1fr)] gap-4 border-t border-border py-3.5">
-      <div>
-        <p className="text-sm font-medium">{title}</p>
-        {hint && <p className="mt-0.5 text-2xs text-subtle">{hint}</p>}
-      </div>
-      <div className="min-w-0 self-center">{children}</div>
-    </div>
-  );
-}
-
-/** A text field that saves when you leave it or press Enter. Esc puts the saved text back. */
-function TextSetting({
-  value,
-  onSave,
-  label,
-  placeholder,
-  required,
-  disabled,
-}: {
-  value: string;
-  onSave: (text: string) => void;
-  label: string;
-  placeholder?: string;
-  required?: boolean;
-  disabled?: boolean;
-}) {
-  const [draft, setDraft] = useState(value);
-  const editing = useRef(false);
-  // Follow the file (a reload, a change from elsewhere) unless you're typing.
-  useEffect(() => {
-    if (!editing.current) setDraft(value);
-  }, [value]);
-  const commit = () => {
-    editing.current = false;
-    const text = draft.trim();
-    if (required && !text) {
-      setDraft(value);
-      return;
-    }
-    if (text !== value) onSave(text);
-    setDraft(text);
-  };
-  return (
-    <input
-      aria-label={label}
-      value={draft}
-      placeholder={placeholder}
-      disabled={disabled}
-      onFocus={() => (editing.current = true)}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-        if (e.key === "Escape") {
-          setDraft(value);
-          editing.current = false;
-          // Blur without saving: the draft is the saved value again.
-          requestAnimationFrame(() => (e.target as HTMLInputElement).blur());
-        }
-      }}
-      className="h-8 w-full max-w-[360px] rounded-sm border border-border bg-background px-2.5 text-sm text-foreground transition-colors outline-none placeholder:text-subtle focus:border-border-strong disabled:opacity-50"
-    />
-  );
-}
-
-/** Segmented radio buttons (Type, Status). */
-function Segmented<T extends string>({
-  options,
-  value,
-  onChange,
-  label,
-  icons,
-  disabled,
-}: {
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-  label: string;
-  icons?: Partial<Record<T, LucideIcon>>;
-  disabled?: boolean;
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="inline-flex w-fit rounded-sm border border-border p-0.5 text-xs">
-      {options.map((o) => {
-        const Icon: LucideIcon | undefined = icons?.[o.value];
-        const on = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            disabled={disabled}
-            onClick={() => !on && onChange(o.value)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-xs px-2.5 py-1 transition-colors disabled:opacity-50",
-              on ? "bg-muted text-foreground" : "text-muted-foreground enabled:hover:text-foreground",
-            )}
-          >
-            {Icon && <Icon className="size-3.5" strokeWidth={1.75} />}
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 /** "Show what it writes": the exact text behind a fold, with Copy. */
 function ShowWhatItWrites({ file, text }: { file: string; text: string | null }) {
@@ -227,89 +101,6 @@ function ShowWhatItWrites({ file, text }: { file: string; text: string | null })
         <pre className="px-3 py-2.5 font-mono text-2xs leading-[17px] break-words whitespace-pre-wrap text-muted-foreground">{text ?? "…"}</pre>
       </div>
     </details>
-  );
-}
-
-// ── Left menu ──────────────────────────────────────────────────────────────
-
-/**
- * The menu marks the last section whose top has passed the upper third of the view (the bottom: the last one).
- * A clicked item stays marked until you scroll yourself: near the end of the page a section can't reach the top,
- * so the scroll position alone would mark the one after it.
- */
-function SettingsMenu({ saved }: { saved: { text: string; error: boolean } | null }) {
-  const ref = useRef<HTMLElement>(null);
-  const [current, setCurrent] = useState(SECTIONS[0].id);
-  const clicked = useRef(false);
-
-  useEffect(() => {
-    const main = ref.current?.closest("main");
-    if (!main) return;
-    const mark = () => {
-      if (clicked.current) return;
-      const line = main.getBoundingClientRect().top + main.clientHeight * 0.35;
-      let i = 0;
-      SECTIONS.forEach((s, k) => {
-        const el = document.getElementById(sectionId(s.id));
-        if (el && el.getBoundingClientRect().top <= line) i = k;
-      });
-      if (main.scrollTop + main.clientHeight >= main.scrollHeight - 4) i = SECTIONS.length - 1;
-      setCurrent(SECTIONS[i].id);
-    };
-    // Scrolling by wheel, keys or the scrollbar hands the menu back to the scroll position.
-    const release = () => (clicked.current = false);
-    mark();
-    main.addEventListener("scroll", mark, { passive: true });
-    main.addEventListener("wheel", release, { passive: true });
-    main.addEventListener("pointerdown", release);
-    window.addEventListener("keydown", release);
-    return () => {
-      main.removeEventListener("scroll", mark);
-      main.removeEventListener("wheel", release);
-      main.removeEventListener("pointerdown", release);
-      window.removeEventListener("keydown", release);
-    };
-  }, []);
-
-  return (
-    <nav ref={ref} aria-label="Settings sections" className="min-[1000px]:sticky min-[1000px]:top-[104px] min-[1000px]:self-start">
-      <ul className="space-y-px text-sm">
-        {SECTIONS.map(({ id, label, icon: Icon }) => (
-          <li key={id}>
-            <button
-              type="button"
-              aria-current={current === id}
-              onClick={() => {
-                setCurrent(id);
-                clicked.current = true;
-                document.getElementById(sectionId(id))?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-              className={cn(
-                "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors",
-                current === id ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            >
-              <Icon className="size-4" strokeWidth={1.75} />
-              {label}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 flex items-center gap-1.5 px-2.5 text-2xs text-subtle">
-        <Check className="size-3" strokeWidth={1.75} />
-        Changes save on their own
-      </p>
-      <p
-        role="status"
-        className={cn(
-          "mt-1 min-h-4 px-2.5 text-2xs transition-opacity duration-150 ease-out",
-          saved ? "opacity-100" : "opacity-0",
-          saved?.error ? "text-ember" : "font-mono text-muted-foreground",
-        )}
-      >
-        {saved?.text}
-      </p>
-    </nav>
   );
 }
 
@@ -496,6 +287,7 @@ function Folder({ project, onError }: { project: Project; onError: (text: string
 
 function ClaudeIntegration({ project, canEdit }: { project: Project; canEdit: boolean }) {
   const app = useClaudeApp();
+  const go = useNav((s) => s.go);
   const [busy, setBusy] = useState<"rule" | "hooks" | null>(null);
   const [hooksText, setHooksText] = useState<string | null>(null);
   const { rule, hooks } = project.meta.claude;
@@ -552,7 +344,10 @@ function ClaudeIntegration({ project, canEdit }: { project: Project; canEdit: bo
       </Row>
       <Row title="Where Claude opens" hint="For Start Claude and Work on it.">
         <p className="text-xs text-muted-foreground">
-          {CLAUDE_APP_MENU_LABEL[app]}, for every project · change it in the Start Claude menu
+          {CLAUDE_APP_MENU_LABEL[app]}, for every project ·{" "}
+          <button type="button" className="text-foreground underline-offset-2 hover:underline" onClick={() => go("settings")}>
+            change it in Settings
+          </button>
         </p>
       </Row>
     </Card>
@@ -724,15 +519,8 @@ function DangerZone({ project }: { project: Project }) {
 
 export function SettingsTab({ project }: { project: Project }) {
   const showNotice = useEditor((s) => s.showNotice);
-  const [saved, setSaved] = useState<{ text: string; error: boolean } | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const { saved, flash } = useSavedNote();
 
-  const flash = (text: string, error = false) => {
-    setSaved({ text, error });
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setSaved(null), error ? 4000 : 1600);
-  };
   const onError = (text: string) => {
     showNotice(project.path, { kind: "error", text });
     flash(text, true);
@@ -749,18 +537,14 @@ export function SettingsTab({ project }: { project: Project }) {
   // project.json has to be readable to change it (as for the Claude switches).
   const canEdit = project.problem === null || project.problem.kind === "missing-roadmap" || project.problem.kind === "roadmap-error";
 
+  // 104px: below the page bar and the project's tabs.
   return (
-    <div className="max-w-[1640px] px-6 pt-4 pb-[35vh]">
-      <div className="grid grid-cols-1 gap-6 min-[1000px]:grid-cols-[200px_minmax(0,820px)]">
-        <SettingsMenu saved={saved} />
-        <div className="space-y-3">
-          <General project={project} save={save} canEdit={canEdit} />
-          <Folder project={project} onError={onError} />
-          <ClaudeIntegration project={project} canEdit={canEdit} />
-          <Git project={project} />
-          <DangerZone project={project} />
-        </div>
-      </div>
-    </div>
+    <SettingsLayout top={104} menu={<SettingsMenu sections={SECTIONS} saved={saved} />}>
+      <General project={project} save={save} canEdit={canEdit} />
+      <Folder project={project} onError={onError} />
+      <ClaudeIntegration project={project} canEdit={canEdit} />
+      <Git project={project} />
+      <DangerZone project={project} />
+    </SettingsLayout>
   );
 }

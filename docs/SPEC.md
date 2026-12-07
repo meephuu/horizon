@@ -196,8 +196,9 @@ Claude Code is used in **VS Code** (the extension) or the **Claude desktop app**
   ```
   Work on task #t1 'Set up Tauri project' from .horizon/roadmap.md. Read the task and its subtasks first, mark it in progress, and update subtasks as you finish them.
   ```
-- **Copy prompt** puts the same prompt on the clipboard without opening anything.
-- **Where Claude opens** is an app-wide choice in the Start Claude menu (later in Settings): **VS Code** (default),
+- **Copy prompt** puts the same prompt on the clipboard without opening anything. Its words can be changed in
+  Settings (5.7).
+- **Where Claude opens** is an app-wide choice in the Start Claude menu and in Settings (5.7): **VS Code** (default),
   **Claude desktop** (`claude://code/new`; it can't choose a local folder, so you pick it there) or **Terminal**
   (Windows Terminal running `claude` in the folder). Button labels follow it ("Work on this in Claude", "… in Terminal").
 - VS Code asks once whether the Claude extension may open the link; tick "Do not ask me again" to skip it after that.
@@ -358,10 +359,20 @@ Danger zone) follows the scroll; sections sit in cards on the right. **Every cha
     2026-12-07, so it can be put back) and takes the project off the list. Requires typing the project name to confirm.
 
 ### 5.7 Settings (global)
-- **Claude Code**: where Claude opens (VS Code / Claude desktop / Terminal), detected path and version, custom path override,
-  and the prompt template editor with `{id}`, `{title}`, `{milestone}` placeholders and a preview.
-- **Editor**: command used to open projects (default `code`).
-- **Shortcuts**: a read-only list for now.
+Opened from **Settings** at the bottom of the sidebar or with `Ctrl+,`. Same look as the project Settings tab (left menu
+that follows the scroll, cards, changes save on their own). Saved in `config.json` under `settings`; fields Horizon
+doesn't know are kept.
+- **Claude Code**:
+  - **Where Claude opens**: VS Code / Claude desktop app / Terminal (`settings.claudeApp`; the Start Claude menu changes
+    the same setting), with a line on what each does.
+  - **Task prompt** template with `{id}`, `{title}`, `{milestone}` (buttons type them at the cursor) and a live preview
+    (`settings.promptTemplate`; no key = the default from 4.2). Line breaks become spaces, so the prompt stays one line.
+    A template that is empty, has an unknown `{…}`, or has no `{id}` is still saved but shown with a red note, and
+    the default prompt is copied until it's fixed. **Reset to default** removes the key. (Decided 2026-12-07.)
+  - Later: the detected `claude` path and version, and a custom path.
+- **Editor**: shows the VS Code that Horizon found (next to `code` on PATH, or its usual install folder). Choosing another
+  editor command (default `code`) comes later.
+- **Shortcuts**: a read-only list of the shortcuts that work today.
 - **About**: version and the logo.
 
 ### 5.8 Panels and modals
@@ -474,6 +485,9 @@ and `horizon-logo-glow.svg` on the Welcome page. The logo's horizontal line insp
 | `Esc` | Close the drawer or modal |
 | `Ctrl+1…9` | Jump to project 1–9 |
 | `Ctrl+,` | Settings |
+
+Built so far (2026-12-07): `Esc`, `Ctrl+,`, and in the Roadmap `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y` and `Alt+arrows`
+to move the focused task. `N` and `Ctrl+1…9` come later.
 
 ---
 

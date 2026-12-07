@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { AlertTriangle, Check, ChevronDown, Copy, Plus, Terminal, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { claudePrompt } from "@/lib/projects/prompt";
 import { CLAUDE_APP_LABEL } from "@/lib/projects/model";
-import { openClaude, useClaudeApp } from "@/store/claude";
+import { openClaude, taskPrompt, useClaudeApp } from "@/store/claude";
 import {
   cleanTag,
   cleanTitle,
@@ -413,7 +412,7 @@ function DrawerBody({
         <Button
           disabled={!task.id}
           onClick={async () => {
-            await navigator.clipboard.writeText(claudePrompt({ id: task.id!, title: task.title }));
+            await navigator.clipboard.writeText(taskPrompt({ id: task.id!, title: task.title, milestone: milestone.title }));
             setCopied(true);
           }}
         >
@@ -426,7 +425,7 @@ function DrawerBody({
           disabled={!task.id}
           title={`Open this project in ${CLAUDE_APP_LABEL[app]} with Claude, and copy this task's prompt`}
           onClick={async () => {
-            setOpened({ error: await openClaude(path, claudePrompt({ id: task.id!, title: task.title })) });
+            setOpened({ error: await openClaude(path, taskPrompt({ id: task.id!, title: task.title, milestone: milestone.title })) });
           }}
         >
           <Terminal className="size-4" strokeWidth={1.75} />

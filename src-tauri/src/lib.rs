@@ -28,6 +28,7 @@ pub fn run() {
             claude::read_claude_settings,
             claude::write_claude_settings,
             claude::horizon_exe,
+            claude::vscode_path,
             hook::ignore_claude_log,
             watch::watch_projects,
             watch::append_log,

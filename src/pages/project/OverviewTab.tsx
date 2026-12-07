@@ -16,13 +16,12 @@ import { addDays, shortAgo, shortDate, timeAgo, toISODate } from "@/lib/dates";
 import * as api from "@/lib/projects/api";
 import { problemText, type Project } from "@/lib/projects/model";
 import { claudeOnIt, finishForecast, nextUp, overviewMilestone, sessionCard, statusCounts } from "@/lib/projects/overview";
-import { claudePrompt } from "@/lib/projects/prompt";
 import { milestoneProgress, milestoneTimeline } from "@/lib/projects/summary";
 import type { Commit } from "@/lib/projects/timeline";
 import { findTaskRef, milestoneStatus, resolveTask, taskPriority, type Roadmap, type TaskEntry, type TaskStatus } from "@/lib/roadmap";
 import { useNow } from "@/hooks/useNow";
 import { useActivity } from "@/store/activity";
-import { openClaude } from "@/store/claude";
+import { openClaude, taskPrompt } from "@/store/claude";
 import { useProjectView, useRoadmapView } from "@/store/roadmapView";
 import { TurnOnLogging } from "./TurnOnLogging";
 
@@ -347,7 +346,7 @@ function NextUpCard({ project, roadmap, index, now, wide }: { project: Project; 
                 onOpen={() => openDrawer(project.path, entry.ref)}
                 onWork={async () => {
                   const { id, title } = entry.task;
-                  setOpened({ title, error: await openClaude(project.path, claudePrompt({ id: id!, title })) });
+                  setOpened({ title, error: await openClaude(project.path, taskPrompt({ id: id!, title, milestone: m?.title })) });
                 }}
               />
             ))}

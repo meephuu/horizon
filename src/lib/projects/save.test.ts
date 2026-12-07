@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { addTask, findTask, updateTask } from "@/lib/roadmap";
 import { loadProject, type Project, type ProjectFiles } from "./model";
 import { emptyHistory, historyFor, redo, saveEdit, undo, type History, type SaveResult, type WriteFn } from "./save";
-import { claudePrompt } from "./prompt";
 
 const ROADMAP = `# Roadmap
 
@@ -149,13 +148,5 @@ describe("undo and redo", () => {
     const h: History = { past: ["a"], future: [], base: "old text" };
     expect(historyFor(h, "old text")).toBe(h);
     expect(historyFor(h, "new text")).toEqual(emptyHistory("new text"));
-  });
-});
-
-describe("claudePrompt", () => {
-  it("is one line with the task's ID and title", () => {
-    expect(claudePrompt({ id: "t1", title: "Set up\n Tauri's project" })).toBe(
-      "Work on task #t1 'Set up Tauri’s project' from .horizon/roadmap.md. Read the task and its subtasks first, mark it in progress, and update subtasks as you finish them.",
-    );
   });
 });

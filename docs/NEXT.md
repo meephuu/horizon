@@ -1,10 +1,12 @@
 # Horizon — Next steps
 
-> Last session: 2026-12-07. Step 3 is done. Step 4: the project **Activity**, **Overview** and **Settings** tabs are
-> built and checked by hand; projects open on Overview.
+> Last session: 2026-12-07. Step 3 is done. Step 4: the project **Activity**, **Overview** and **Settings** tabs and
+> the global **Settings** page are built and checked by hand; projects open on Overview.
 
 ## Start here next time (Step 4: the next page)
-1. The next Step 4 page (Add Project modal, Welcome, global Settings, empty states). Ask before building.
+1. The next Step 4 page (Add Project modal, Welcome, empty states). Ask before building. Global Settings is done
+   (2026-12-07); its later bits: choosing another editor, a custom claude path / version check, and the N and Ctrl+1…9
+   shortcuts from SPEC 8.
 Small leftovers: "You left off in…" and the project cards' "8 min ago" still use roadmap.md's save time, not the log;
 git commits aren't in the Dashboard's Recent activity; a **planned** milestone picked on the Overview shows a bare 0%
 line with the sun at the start and an empty space under it (maybe say "Not started yet").
@@ -403,7 +405,7 @@ Overview comes next.
     view). Horizon files with sizes, **Open** in VS Code. A missing folder shows a red note; the Roadmap tab's problem
     card has **Relink in Settings**. The detected stack is left for later.
   - **Claude integration**: the two switches with "Show what it writes" (the rule block; the hooks JSON with this
-    horizon.exe) + Copy; where Claude opens (changed in the Start Claude menu until global Settings exists).
+    horizon.exe) + Copy; where Claude opens (links to the global Settings page since 2026-12-07).
   - **Git**: repo + branch, and whether git ignores `.horizon/log.jsonl` (`git_ignores` → `git check-ignore`).
   - **Danger zone**: Remove from Horizon; Delete Horizon data (type the name; takes out the CLAUDE.md block and the
     hooks, `trash_horizon_data` moves `.horizon/` to the Recycle Bin with the `trash` crate, then removes it).
@@ -433,7 +435,38 @@ Overview comes next.
   CPU ~0 ms over 10 s. Not checked: Relink on the moved folder (the Windows folder picker can't be automated).
 - [ ] Add Project modal
 - [ ] Welcome / first launch
-- [ ] Global Settings
+- [x] **Global Settings** (2026-12-07), `src/pages/settings/SettingsPage.tsx`, opened from the sidebar or **Ctrl+,**:
+  - Decided first (all the recommended options): Claude Code gets **where Claude opens + the prompt template** only
+    (no custom claude path or version check yet); a **broken template is saved but warned about**, and the default is
+    copied until it's fixed (Reset to default); **Editor only shows the VS Code that was found** (choosing another
+    editor comes later); no mockup, same look as the project Settings tab; Ctrl+, works.
+  - Shared pieces moved to `src/components/settings.tsx` (Card, Row, TextSetting, Segmented, SettingsMenu,
+    SettingsLayout, `useSavedNote()`); the project Settings tab uses them. `--settings-top` sets where the menu sticks
+    (104px under the project tabs, 68px on this page).
+  - **Claude Code**: VS Code / Claude desktop app / Terminal (saved as `settings.claudeApp`, same as the Start Claude
+    menu, which still works and stays in sync) with a line on what each does, red when VS Code isn't found. **Task
+    prompt**: text box (saves on leaving it or Enter, Esc puts it back), `{id}` / `{title}` / `{milestone}` buttons that
+    type at the cursor, a red note when it can't be used, live preview with a sample task. Saved as
+    `settings.promptTemplate`; empty or the default itself removes the key.
+  - `src/lib/projects/prompt.ts` (7 tests, the old one moved from save.test.ts): `DEFAULT_PROMPT_TEMPLATE`,
+    `promptTemplateIssue()` (empty, an unknown `{…}`, or no `{id}`), `claudePrompt(task, template)` (one line, `'` →
+    `’` in the title and milestone). `taskPrompt()` in store/claude.ts uses the saved template; the drawer's Copy
+    prompt / Work on it and the Overview's Work on it pass the task's milestone. `saveSettings()` changes
+    `config.settings` keeping every other field (setClaudeApp uses it).
+  - **Editor**: "VS Code" + the Code.exe path (`vscode_path` in claude.rs; `find_vscode_in()` takes PATH and env so it
+    can be tested, 1 test). **Shortcuts**: the ones that work today (Ctrl+,, Esc, undo/redo, Alt+arrows). N and
+    Ctrl+1…9 from SPEC 8 aren't built yet, so they aren't listed. **About**: logo, version from tauri.conf.json.
+  - Project Settings → Claude integration → "Where Claude opens" now links here ("change it in Settings").
+  - **Fixed** while checking: a page opened with the last page's scroll (Settings opened at About after scrolling a
+    project's Settings); App.tsx now scrolls the main column to the top when the page or project changes.
+  - **Checked in the real app** (test copy with `HORIZON_CONFIG_DIR`, config.json with made-up extra fields): Ctrl+,
+    from the Dashboard; picking the desktop app saved `claudeApp` and kept the extra fields; a template without `{id}`
+    was saved with the red note and the default in the preview; the `{id}` button typed at the cursor and the note
+    went; the drawer's Copy prompt copied "Please work on Alpha app open task 22 in v0.1. Task #t22"; Esc put the saved
+    text back without saving; Reset to default removed the key; Terminal picked in the Start Claude menu showed here;
+    the link from project Settings; the project Settings tab looks and scrolls as before. `cargo test`: 25. Vitest: 159.
+  - **Not checked:** Start Claude / Work on it actually opening an app (same code as before); a machine without VS Code
+    (the red notes).
 - [ ] Empty states for every Dashboard card
 
 ## How to run
