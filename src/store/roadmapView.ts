@@ -18,12 +18,14 @@ export interface ProjectView {
   expanded: Record<string, boolean>;
   /** The milestone the Board shows, by index. Missing means the focus milestone (active, due soonest). */
   boardMilestone?: number;
+  /** The milestone the Overview shows, by index. Missing means the focus milestone. */
+  overviewMilestone?: number;
   /** The toolbar's "+ Task" bumps `n` to open the add field at the bottom of `milestone`. */
   addTask: { milestone: number; n: number } | null;
 }
 
 const freshView = (): ProjectView => ({
-  tab: "roadmap",
+  tab: "overview",
   mode: "list",
   filters: DEFAULT_FILTERS,
   open: {},

@@ -16,7 +16,7 @@ import { shortAgo } from "@/lib/dates";
 import { recentActivity, type ActivityItem, type ActivityKind } from "@/lib/projects/activity";
 import type { Source } from "@/lib/projects/changes";
 import { COLOR_HEX, type Project } from "@/lib/projects/model";
-import type { Roadmap, TaskRef } from "@/lib/roadmap";
+import { findTaskRef } from "@/lib/roadmap";
 import { useActivity } from "@/store/activity";
 import { useNav } from "@/store/nav";
 import { useRoadmapView } from "@/store/roadmapView";
@@ -43,28 +43,13 @@ const FILTERS: [Filter, string][] = [
   ["user", "You"],
 ];
 
-/** Where a logged task is in the roadmap now: by ID, else by title. */
-function findRef(r: Roadmap | null, task: { id?: string; title: string }): TaskRef | undefined {
-  if (!r) return undefined;
-  const title = task.title.trim();
-  for (const pass of ["id", "title"] as const) {
-    for (const [m, milestone] of r.milestones.entries()) {
-      for (const [i, item] of milestone.items.entries()) {
-        if (item.kind !== "task") continue;
-        if (pass === "id" ? task.id && item.id === task.id : !task.id && item.title.trim() === title) return { id: item.id, milestone: m, item: i };
-      }
-    }
-  }
-  return undefined;
-}
-
 function Row({ item, project, now }: { item: ActivityItem; project: Project; now: number }) {
   const openProject = useNav((s) => s.openProject);
   const Icon = ICON[item.kind];
 
   const open = () => {
     openProject(project.path);
-    const ref = item.task && findRef(project.roadmap, item.task);
+    const ref = item.task && findTaskRef(project.roadmap, item.task);
     if (!ref) return;
     const view = useRoadmapView.getState();
     view.update(project.path, () => ({ tab: "roadmap" }));

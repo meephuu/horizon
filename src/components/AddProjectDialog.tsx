@@ -5,6 +5,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { ProjectFolderArt } from "@/components/project-icons";
 import { cn } from "@/lib/utils";
 import { COLOR_HEX, PROJECT_COLORS, TYPE_LABEL, type ProjectColor, type ProjectType } from "@/lib/projects/model";
+import { setClaudeHooks } from "@/store/claude";
 import { useProjects } from "@/store/projects";
 
 const TYPE_ICONS: Record<ProjectType, LucideIcon> = { code: Code2, uni: GraduationCap, creative: Palette };
@@ -37,11 +38,15 @@ export function AddProjectDialog() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim() || saving) return;
+    if (!name.trim() || saving || !pending) return;
+    const path = pending.path;
     setSaving(true);
     setError(null);
     try {
       await confirm({ name, type, color });
+      // New projects log Claude's sessions from the start (decided 2026-12-07), so Claude's roadmap changes are
+      // credited to Claude. A problem shows as the project page's banner; the project is added either way.
+      await setClaudeHooks(path, true);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setSaving(false);
@@ -65,7 +70,9 @@ export function AddProjectDialog() {
           <p className="mt-4 text-xs text-muted-foreground">
             Horizon will create a <span className="font-mono text-foreground">.horizon</span> folder here with{" "}
             <span className="font-mono text-foreground">project.json</span> and a{" "}
-            <span className="font-mono text-foreground">roadmap.md</span> that has one milestone, v0.1.
+            <span className="font-mono text-foreground">roadmap.md</span> that has one milestone, v0.1. It also adds hooks to{" "}
+            <span className="font-mono text-foreground">.claude/settings.local.json</span> so Claude's sessions are logged (turn
+            this off in the Start Claude menu).
           </p>
 
           <div className="mt-4 space-y-4">

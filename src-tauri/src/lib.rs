@@ -1,5 +1,6 @@
 mod claude;
 mod files;
+mod git;
 pub mod hook;
 mod watch;
 
@@ -27,6 +28,8 @@ pub fn run() {
             watch::watch_projects,
             watch::append_log,
             watch::read_log,
+            git::git_log,
+            git::git_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Horizon");

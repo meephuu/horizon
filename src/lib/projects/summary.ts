@@ -74,12 +74,18 @@ export function paceText(aheadBy: number): string {
 
 const PRIORITY_RANK = { high: 0, medium: 1, low: 2 } as const;
 
-/** In progress first, then todo by priority (file order within each). */
+/** The "next up" order: in progress first, then by priority, then by due date (none last); file order on ties. */
+export function compareNext(a: Task, b: Task): number {
+  return (
+    Number(b.status === "in_progress") - Number(a.status === "in_progress") ||
+    PRIORITY_RANK[taskPriority(a)] - PRIORITY_RANK[taskPriority(b)] ||
+    (a.due ?? "9999-12-31").localeCompare(b.due ?? "9999-12-31")
+  );
+}
+
+/** Open tasks in the "next up" order (Array.sort is stable, so file order breaks ties). */
 export function nextTasks(m: Milestone, count: number): Task[] {
-  const tasks = tasksOf(m);
-  const doing = tasks.filter((t) => t.status === "in_progress");
-  const todo = tasks.filter((t) => t.status === "todo").sort((a, b) => PRIORITY_RANK[taskPriority(a)] - PRIORITY_RANK[taskPriority(b)]);
-  return [...doing, ...todo].slice(0, count);
+  return tasksOf(m).filter(isOpen).sort(compareNext).slice(0, count);
 }
 
 /**

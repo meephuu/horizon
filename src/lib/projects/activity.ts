@@ -19,9 +19,13 @@ export interface LogEvent {
   milestone?: string;
   change?: string;
   path?: string;
+  /** file_changed: lines added / removed, when the hook could tell (logged since 2026-12-07). */
+  added?: number;
+  removed?: number;
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
 /** The log's lines as events, oldest first. Broken lines, unknown sources and bad times are skipped. */
 export function parseLog(text: string): LogEvent[] {
@@ -53,6 +57,8 @@ export function parseLog(text: string): LogEvent[] {
       milestone: str(raw.milestone),
       change: str(raw.change),
       path: str(raw.path),
+      added: num(raw.added),
+      removed: num(raw.removed),
     });
   }
   // Two writers (hooks and Horizon) append to the same file, so lines can be a little out of order.
@@ -98,9 +104,9 @@ const MILESTONE_VERB: Record<string, string> = {
 };
 
 /** Milestone statuses, as words in a sentence. */
-const STATUS_WORD: Record<string, string> = { planned: "planned", active: "active", done: "done" };
+export const STATUS_WORD: Record<string, string> = { planned: "planned", active: "active", done: "done" };
 /** Task statuses, as the drawer's Status menu names them. */
-const TASK_STATUS_WORD: Record<string, string> = { todo: "Todo", in_progress: "In progress", done: "Done", cancelled: "Cancelled" };
+export const TASK_STATUS_WORD: Record<string, string> = { todo: "Todo", in_progress: "In progress", done: "Done", cancelled: "Cancelled" };
 
 /** One task or milestone event as a row. Edits and file changes aren't rows (they'd drown the rest). */
 function eventItem(e: LogEvent, path: string): ActivityItem | null {
@@ -272,7 +278,7 @@ export interface HistoryItem {
   detail?: string;
 }
 
-const FIELD_LABEL: Record<TaskField, string> = {
+export const FIELD_LABEL: Record<TaskField, string> = {
   title: "the title",
   priority: "the priority",
   due: "the due date",
@@ -282,7 +288,7 @@ const FIELD_LABEL: Record<TaskField, string> = {
   subtasks: "the subtasks",
 };
 
-const joinWords = (words: string[]) => (words.length <= 1 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`);
+export const joinWords = (words: string[]) => (words.length <= 1 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`);
 
 function historyItem(e: LogEvent): HistoryItem | null {
   const base = { t: e.t, source: e.source };

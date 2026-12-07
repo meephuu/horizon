@@ -135,7 +135,10 @@ Rules:
   reason Claude Code gives (`clear | logout | prompt_input_exit | other` …).
 - `file_changed.path` is relative to the project with forward slashes, or the whole path if the file is outside it.
   Only the path is logged, never the file's contents (Claude Code passes the whole old file to the hook).
-- Git commits are **not** stored here. They're read from `git log` when needed.
+  Since 2026-12-07 it also carries `added` / `removed`: line counts from the edit's patch (every line for a new file),
+  left out when Claude Code doesn't say.
+- Git commits are **not** stored here. They're read from `git log` when needed (read-only: `rev-parse`, `log`, with
+  optional locks off; folders that aren't repos simply show no git).
 
 ### 3.2 Global app data
 
@@ -201,7 +204,8 @@ Claude Code is used in **VS Code** (the extension) or the **Claude desktop app**
 
 ### 4.3 Hooks → Activity
 If it's enabled, Horizon writes Claude Code hooks into the project's `.claude/settings.local.json`
-(this file isn't committed by default). Each hook runs Horizon's own binary in CLI mode:
+(this file isn't committed by default). **New projects start with it on** (decided 2026-12-07). In projects where it's
+off, the Overview's Claude card and the Activity tab offer a **Turn on** button. Each hook runs Horizon's own binary in CLI mode:
 
 ```json
 {
@@ -235,7 +239,8 @@ If it's enabled, Horizon writes Claude Code hooks into the project's `.claude/se
 Horizon watches `roadmap.md`. When it changes:
 - If the change came from Horizon's own UI, it was already logged as `source: user`.
 - If a Claude session is live in that project, Horizon diffs the old and new task states and logs them as `source: claude`.
-- Otherwise it logs them as `source: user` (an edit by hand).
+- Otherwise it logs them as `source: user` (an edit by hand). Without the hooks there's never a live session, so
+  everything Claude changes is credited to you; that's why the hooks are on by default.
 - "Live" means: the log has a `session_start` for that session and no `session_end` after it, and the session's last
   event is less than 12 hours old (a crash or a sleeping PC never sends the end). The most recently active such
   session's ID goes on the events.
@@ -289,12 +294,18 @@ The overview across all projects. **Chosen design: [design/dashboard-v4.html](..
 ### 5.3 Project → Overview
 - **Header**: project name, folder path (click to open in Explorer), detected stack tags, status pill.
   Actions: **Start Claude** (opens Claude in VS Code with no prompt; see 4.2), **Open in editor**.
+- Projects open on this tab.
 - **Milestone card**: active milestone name, due date, days left, and the **horizon progress line** (gradient).
+  Done / In progress / Todo counts, the pace, and "at this rate you finish around …" (tasks done per day since the
+  milestone started). An **All milestones** menu picks another milestone (with each one's progress). With no due date
+  it shows the progress-only line and no hint to add one.
 - **Next up**: up to 3 tasks. In-progress tasks come first, then by priority, then by due date. Clicking one opens the Task drawer.
+  Each row shows subtasks, priority, due date, and **Claude on it** (a live session is working on it) or **Work on it**
+  (opens Claude and copies the task's prompt, as in the drawer).
 - **Last Claude session**: when it happened, how long it lasted, tasks completed, number of files changed.
   Shows "Live now" with a pulse if a session is running.
-- **Git**: current branch, count of uncommitted changes, last 5 commits. Hidden if the folder isn't a git repo.
-- **Milestones**: a short list of all milestones with their progress.
+- **Git**: current branch, count of uncommitted changes, commits not pushed (and to pull, as of the last fetch), last 5
+  commits. Read-only (`git status`, `git log`); Horizon never fetches. Hidden if the folder isn't a git repo.
 
 ### 5.4 Project → Roadmap
 - **Toolbar**: view switcher (**List** | **Board**), search, and filters (status, priority, milestone). Also **+ Task** and **+ Milestone** buttons.
@@ -318,9 +329,11 @@ The overview across all projects. **Chosen design: [design/dashboard-v4.html](..
   - A **Claude session** is one collapsible item: start and end time, duration, tasks changed, and the list of files changed.
   - Task events: "✓ Completed *Set up Tauri project*" and similar.
   - Git commits are listed in the same timeline.
-- **Filters**: source (Claude / You / Git) and event type.
-- **Unfolded Claude session** shows two lists: tasks/subtasks it started or finished (with times), and files changed
-  with + / − line counts (click a file to open it in the editor).
+- **Filters**: source (All / Claude / You / Git; Git only in git repos). Event type and clicking a file to open it are
+  left for later (2026-12-07). Shows 14 days; **Load older activity** adds 14 more (only when there is older activity).
+- **Unfolded Claude session** shows two lists: tasks/subtasks it changed (with times; click one to open it in the Task
+  drawer), and files changed with + / − line counts (sessions logged before 2026-12-07 show "3×" edits instead).
+  Task changes made during a session sit inside it; everything else is its own row. Live sessions start unfolded.
 - **Side panel** (4 cols, sticky): *This week* (Claude time, sessions, tasks done split Claude / you, files changed,
   Claude time per day) and *Most changed files* this week. A small line shows whether activity hooks are on.
   Mockup: [design/project-activity.html](../design/project-activity.html).

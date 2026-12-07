@@ -55,12 +55,26 @@ struct LogEvent<'a> {
     how: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     path: Option<String>,
+    /// file_changed: lines added and removed by the edit, when Claude Code says (counts only, never the lines).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    added: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    removed: Option<u64>,
 }
 
 /// The log line for a hook call (no newline), or `None` for events Horizon doesn't log.
 fn event(hook: &Value, root: &Path, now: SystemTime) -> Option<String> {
     let text = |key: &str| hook.get(key).and_then(Value::as_str).filter(|s| !s.is_empty());
-    let mut out = LogEvent { ts: iso_time(now), source: "claude", kind: "", session_id: text("session_id"), how: None, path: None };
+    let mut out = LogEvent {
+        ts: iso_time(now),
+        source: "claude",
+        kind: "",
+        session_id: text("session_id"),
+        how: None,
+        path: None,
+        added: None,
+        removed: None,
+    };
     match text("hook_event_name")? {
         "SessionStart" => (out.kind, out.how) = ("session_start", text("source")),
         "SessionEnd" => (out.kind, out.how) = ("session_end", text("reason")),
@@ -70,10 +84,37 @@ fn event(hook: &Value, root: &Path, now: SystemTime) -> Option<String> {
             let file = hook.get("tool_input")?.get("file_path")?.as_str()?;
             out.kind = "file_changed";
             out.path = Some(relative_path(root, Path::new(file)));
+            if let Some((added, removed)) = line_counts(hook) {
+                (out.added, out.removed) = (Some(added), Some(removed));
+            }
         }
         _ => return None,
     }
     serde_json::to_string(&out).ok()
+}
+
+/// Lines added and removed by an Edit / MultiEdit / Write, from the hook's `tool_response`: the `+` and `-`
+/// lines of its `structuredPatch`, or every line of a newly created file. `None` when it doesn't say.
+fn line_counts(hook: &Value) -> Option<(u64, u64)> {
+    let response = hook.get("tool_response")?;
+    let patch = response.get("structuredPatch").and_then(Value::as_array);
+    if let Some(hunks) = patch.filter(|h| !h.is_empty()) {
+        let (mut added, mut removed) = (0, 0);
+        for line in hunks.iter().filter_map(|h| h.get("lines")?.as_array()).flatten().filter_map(Value::as_str) {
+            match line.as_bytes().first() {
+                Some(b'+') => added += 1,
+                Some(b'-') => removed += 1,
+                _ => {}
+            }
+        }
+        return Some((added, removed));
+    }
+    if response.get("type").and_then(Value::as_str) == Some("create") {
+        let content = hook.get("tool_input")?.get("content")?.as_str()?;
+        return Some((content.lines().count() as u64, 0));
+    }
+    // An edit that changed nothing comes with an empty patch.
+    patch.map(|_| (0, 0))
 }
 
 /// `file` relative to the project with forward slashes (`src/App.tsx`), or the whole path with
@@ -182,7 +223,8 @@ mod tests {
         let file = format!("{}\\src\\App.tsx", cwd.replace('/', "\\").to_lowercase());
         let start = json!({"session_id": "abc", "cwd": cwd, "hook_event_name": "SessionStart", "source": "startup"});
         let edit = json!({"session_id": "abc", "cwd": cwd, "hook_event_name": "PostToolUse", "tool_name": "Edit",
-            "tool_input": {"file_path": file}, "tool_response": {"originalFile": "SECRET CONTENTS"}});
+            "tool_input": {"file_path": file}, "tool_response": {"originalFile": "SECRET CONTENTS",
+            "structuredPatch": [{"oldStart": 1, "lines": [" keep", "-old SECRET", "+new", "+newer"]}]}});
         let end = json!({"session_id": "abc", "cwd": cwd, "hook_event_name": "SessionEnd", "reason": "other"});
         for (i, hook) in [start, edit, end].iter().enumerate() {
             assert!(handle(&hook.to_string(), None, at(1_796_572_179 + i as u64)).is_some());
@@ -191,7 +233,7 @@ mod tests {
             log(&dir),
             concat!(
                 r#"{"ts":"2026-12-06T15:49:39.868Z","source":"claude","type":"session_start","sessionId":"abc","how":"startup"}"#, "\n",
-                r#"{"ts":"2026-12-06T15:49:40.868Z","source":"claude","type":"file_changed","sessionId":"abc","path":"src/App.tsx"}"#, "\n",
+                r#"{"ts":"2026-12-06T15:49:40.868Z","source":"claude","type":"file_changed","sessionId":"abc","path":"src/App.tsx","added":2,"removed":1}"#, "\n",
                 r#"{"ts":"2026-12-06T15:49:41.868Z","source":"claude","type":"session_end","sessionId":"abc","how":"other"}"#, "\n",
             )
         );
@@ -249,5 +291,20 @@ mod tests {
         ignore_claude_log(dir.to_string_lossy().to_string()).unwrap();
         assert_eq!(fs::read_to_string(dir.join(HORIZON_DIR).join(GITIGNORE)).unwrap(), "mine\n");
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn counts_lines_of_edits_and_new_files() {
+        let hook = |input: Value, response: Value| json!({"tool_input": input, "tool_response": response});
+        let patch = json!([{"lines": [" a", "-b", "+c"]}, {"lines": ["+d", "\\ No newline at end of file"]}]);
+        assert_eq!(line_counts(&hook(json!({}), json!({"structuredPatch": patch}))), Some((2, 1)));
+        let created = hook(json!({"content": "one
+two
+three
+"}), json!({"type": "create", "structuredPatch": []}));
+        assert_eq!(line_counts(&created), Some((3, 0)));
+        assert_eq!(line_counts(&hook(json!({}), json!({"type": "update", "structuredPatch": []}))), Some((0, 0)));
+        assert_eq!(line_counts(&hook(json!({}), json!({}))), None);
+        assert_eq!(line_counts(&json!({})), None);
     }
 }

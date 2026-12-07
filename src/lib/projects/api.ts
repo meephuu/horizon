@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { ClaudeApp, Config, ProjectFiles } from "./model";
 import type { WriteOutcome } from "./save";
+import type { Commit } from "./timeline";
 
 export { isTauri };
 
@@ -46,6 +47,28 @@ export const onProjectLogChanged = (fn: (path: string) => void) => listen<string
 export const appendLog = (path: string, lines: string[]) => invoke<void>("append_log", { path, lines });
 /** The last `maxBytes` of `.horizon/log.jsonl` (whole lines), or "" when there's no log. */
 export const readLog = (path: string, maxBytes: number) => invoke<string>("read_log", { path, maxBytes });
+
+// Git, read-only (src-tauri/src/git.rs)
+export interface GitLog {
+  isRepo: boolean;
+  branch: string | null;
+  commits: Commit[];
+}
+/** Commits on the current branch since `sinceMs` (all when null), newest first. Never fails: "not a repo" is an answer. */
+export const gitLog = (path: string, sinceMs: number | null, max: number) => invoke<GitLog>("git_log", { path, sinceMs, max });
+export interface GitStatus {
+  isRepo: boolean;
+  /** null when HEAD is detached. */
+  branch: string | null;
+  /** The branch it tracks, e.g. "origin/main". */
+  upstream: string | null;
+  /** Commits not pushed / not pulled yet (as of the last fetch; Horizon never fetches). */
+  ahead: number;
+  behind: number;
+  /** Changed, staged, untracked and conflicted files. */
+  changes: number;
+}
+export const gitStatus = (path: string) => invoke<GitStatus>("git_status", { path });
 
 /** Native folder picker. `null` when cancelled. */
 export async function pickFolder(): Promise<string | null> {

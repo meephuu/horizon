@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useNow } from "@/hooks/useNow";
 import { FolderPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { greeting, longDate, timeAgo, toISODate } from "@/lib/dates";
@@ -9,16 +10,6 @@ import { ProjectsCard } from "./ProjectsCard";
 import { DueSoonCard } from "./DueSoonCard";
 import { ActivityCard } from "./ActivityCard";
 import { CompletedCard } from "./CompletedCard";
-
-/** The current time, updated every minute (for "14 min ago" and the date line). */
-function useNow(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(id);
-  }, []);
-  return now;
-}
 
 /** A card with nothing to show yet. */
 function WaitingCard({ title, icon, children, className }: { title: string; icon: ReactNode; children: ReactNode; className?: string }) {

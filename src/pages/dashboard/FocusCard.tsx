@@ -1,66 +1,15 @@
-import type { CSSProperties } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HorizonLine, ProgressLine, daysLeftText } from "@/components/horizon-line";
 import { ProjectFolderIcon } from "@/components/project-icons";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@/lib/dates";
 import { problemText, type Project } from "@/lib/projects/model";
-import {
-  focusMilestone,
-  milestoneProgress,
-  milestoneTimeline,
-  nextTasks,
-  paceText,
-  type Timeline,
-} from "@/lib/projects/summary";
+import { focusMilestone, milestoneProgress, milestoneTimeline, nextTasks } from "@/lib/projects/summary";
 import { taskPriority, type Task } from "@/lib/roadmap";
 import { useNav } from "@/store/nav";
 
-function daysLeftText(days: number): string {
-  if (days > 1) return `${days} days left`;
-  if (days === 1) return "1 day left";
-  if (days === 0) return "due today";
-  return `${-days} day${days === -1 ? "" : "s"} overdue`;
-}
-
 const PRIORITY_LABEL = { high: "High", medium: "Medium", low: "Low" } as const;
-
-function HorizonLine({ t, percentDone }: { t: Timeline; percentDone: number }) {
-  const p = `${(t.elapsed * 100).toFixed(1)}%`;
-  // The "today" label would collide with the start and end dates near the edges.
-  const showToday = t.elapsed > 0.14 && t.elapsed < 0.86;
-  const todayDay = t.elapsed * t.spanDays;
-  return (
-    <>
-      <div
-        className="horizon"
-        style={{ "--p": p } as CSSProperties}
-        role="img"
-        aria-label={`Milestone timeline: today is ${Math.round(t.elapsed * 100)} percent of the way from ${shortDate(t.start)} to ${shortDate(t.due)}; ${percentDone} percent of tasks are done`}
-      >
-        <div className="track" />
-        <div className="pace" />
-        <div className="fill" />
-        <div className="tip" />
-        <div className="ticks">
-          {t.weekTicks.map((d) => (
-            <i key={d} className={cn(d <= todayDay && "past")} style={{ left: `${(d / t.spanDays) * 100}%` }} />
-          ))}
-        </div>
-      </div>
-      <div className="relative h-4 font-mono text-2xs text-subtle">
-        <span className="absolute left-0">{shortDate(t.start)}</span>
-        {showToday && (
-          <span className="absolute -translate-x-1/2" style={{ left: p }}>
-            today
-          </span>
-        )}
-        <span className="absolute right-0">{shortDate(t.due)}</span>
-      </div>
-      <p className="mt-1 text-2xs text-subtle">{t.daysLeft < 0 ? `Past the due date by ${-t.daysLeft} days` : paceText(t.aheadBy)}</p>
-    </>
-  );
-}
 
 function NextTask({ task }: { task: Task }) {
   const doing = task.status === "in_progress";
@@ -123,17 +72,7 @@ export function FocusCard({ project, today }: { project: Project; today: string 
           {timeline ? (
             <HorizonLine t={timeline} percentDone={progress.percent} />
           ) : (
-            // No due date (fine for projects done for fun): the same eclipse line and sun, at the share of tasks done.
-            <div
-              className="horizon progress-only mt-1"
-              style={{ "--p": `${progress.percent}%` } as CSSProperties}
-              role="img"
-              aria-label={`${progress.percent} percent of tasks done`}
-            >
-              <div className="track" />
-              <div className="fill" />
-              <div className="tip" />
-            </div>
+            <ProgressLine percent={progress.percent} />
           )}
           <ul className="mt-3 space-y-1.5 border-t border-border pt-3">
             {next.length ? (

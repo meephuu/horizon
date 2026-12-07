@@ -18,6 +18,8 @@ import { openTaskCount } from "@/lib/projects/summary";
 import { openClaude, openInEditor, setClaudeApp, setClaudeHooks, setClaudeRules, useClaudeApp } from "@/store/claude";
 import { useEditor } from "@/store/editor";
 import { useProjectView, useRoadmapView, type ProjectTab } from "@/store/roadmapView";
+import { ActivityTab } from "./ActivityTab";
+import { OverviewTab } from "./OverviewTab";
 import { RoadmapTab } from "./RoadmapTab";
 import { TaskDrawer } from "./TaskDrawer";
 
@@ -203,7 +205,7 @@ function Placeholder({ tab }: { tab: ProjectTab }) {
     <div className="max-w-[1640px] px-6 pt-4">
       <section className="card p-4">
         <p className="text-sm font-semibold">{TAB_LABEL[tab]} comes later</p>
-        <p className="mt-1 text-xs text-muted-foreground">This tab is built in Step 4. The Roadmap tab works now.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Project settings come in a later step. For now, the Start Claude menu holds the Claude switches.</p>
       </section>
     </div>
   );
@@ -214,7 +216,9 @@ export function ProjectPage({ project }: { project: Project }) {
   const update = useRoadmapView((s) => s.update);
 
   let body;
-  if (tab !== "roadmap") body = <Placeholder tab={tab} />;
+  if (tab === "overview") body = <OverviewTab project={project} />;
+  else if (tab === "activity") body = <ActivityTab project={project} />;
+  else if (tab !== "roadmap") body = <Placeholder tab={tab} />;
   else if (!project.roadmap) body = <ProblemCard project={project} />;
   else body = <RoadmapTab project={project} />;
 

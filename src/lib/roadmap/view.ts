@@ -103,6 +103,19 @@ export function resolveTask(r: Roadmap, ref: TaskRef): { task: Task; milestone: 
   return item?.kind === "task" ? { task: item, milestone, milestoneIndex: ref.milestone } : undefined;
 }
 
+/** Where a task named in the activity log is now: by `{#id}`, else (for events logged before it had one) by title. */
+export function findTaskRef(r: Roadmap | null, task: { id?: string; title: string }): TaskRef | undefined {
+  if (!r) return undefined;
+  const title = task.title.trim();
+  for (const [m, milestone] of r.milestones.entries()) {
+    for (const [i, item] of milestone.items.entries()) {
+      if (item.kind !== "task") continue;
+      if (task.id ? item.id === task.id : item.title.trim() === title) return { id: item.id, milestone: m, item: i };
+    }
+  }
+  return undefined;
+}
+
 /**
  * Runs an edit helper that needs a task ID. A task without one gets it first (assignIds keeps
  * every position, so the reference still points at the same task).

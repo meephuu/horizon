@@ -1,14 +1,17 @@
 # Horizon — Next steps
 
-> Last session: 2026-12-07. **Step 3 is done**: 3a, 3b-1 (hooks → log.jsonl), 3b-2a (live updates, who changed it) and
-> **3b-2b** (Dashboard Recent activity + Tasks completed, drawer History). Next is **Step 4** (the remaining MVP pages).
+> Last session: 2026-12-07. Step 3 is done. Step 4: the project **Activity** and **Overview** tabs are built (Overview
+> not checked by hand yet), and projects open on Overview. Nothing of Step 4 is committed yet.
 
-## Start here next time (Step 4)
-Pick the first page with the user (ask first: memory "ask before building"). Candidates, in the order of the list below:
-Project Overview, Activity tab (the timeline mockup exists: design/project-activity.html; it can reuse
-`src/lib/projects/activity.ts`), Add Project modal, Welcome, Settings, empty states.
-Small leftovers from Step 3 worth doing on the way: "You left off in…" and the project cards' "8 min ago" still use
-roadmap.md's save time, not the log; git commits aren't in Recent activity (SPEC: read from `git log` when needed).
+## Start here next time (Step 4: check, then the next page)
+1. **Check by hand** in a `HORIZON_CONFIG_DIR` test copy ("How to run"): the Overview tab (all four cards, the
+   milestone picker, "Work on it", Git card numbers against `git status`), and the Activity tab's Claude session rows,
+   live banner and side panel (see "Not checked yet" below). Ask the user before using computer use: on 2026-12-07
+   they asked not to have their PC controlled while they were busy.
+2. Commit Step 4 so far when the user asks.
+3. Then the next Step 4 page (Add Project modal, Welcome, Settings, empty states). Ask before building.
+Small leftovers: "You left off in…" and the project cards' "8 min ago" still use roadmap.md's save time, not the log;
+git commits aren't in the Dashboard's Recent activity.
 
 **3b-1: hooks write `log.jsonl`** (done 2026-12-06)
 1. ~~Decide first: committed or ignored?~~ **Decided 2026-12-06: ignored.** Horizon writes `.horizon/.gitignore`
@@ -329,8 +332,52 @@ Decided 2026-12-06: `.horizon/log.jsonl` is **ignored** by git (via `.horizon/.g
       tasks done, and no "add a due date" hint.
 
 ### Step 4: Design and build the remaining MVP pages
-- [ ] Project Overview
-- [ ] Activity (per project)
+**Decisions** (2026-12-07): git is read **read-only** (`git log` now, `git status` with Overview); the hook logs **line
+counts** (`added` / `removed`, never the lines); projects will **open on Overview**; this session builds Activity,
+Overview comes next.
+
+- [x] **Project Overview** (2026-12-07; built without a hand check: the user was busy), `src/pages/project/OverviewTab.tsx`:
+  - Projects now open on Overview (`freshView()` in src/store/roadmapView.ts).
+  - `src/lib/projects/overview.ts` (7 tests): `overviewMilestone()` (picked one, else focus, else first not done),
+    `statusCounts()`, `finishForecast()` (done per day since the milestone's start → finish date; only with a due
+    date), `nextUp()`, `sessionCard()` (live session, else the one that ended last; tasks it completed),
+    `claudeOnIt()` (tasks a live session started / ticked / edited and didn't finish).
+  - `nextTasks()` / `compareNext()` in summary.ts: in progress, then priority, then due date (none last), then file
+    order. The Dashboard focus card uses the same order now.
+  - `git_status(path)` in git.rs (2 more tests): `status --porcelain=v2 --branch` → branch, upstream, ahead / behind,
+    changed files. Read-only, no fetch, so "behind" is only as fresh as your last fetch.
+  - The horizon line moved to `src/components/horizon-line.tsx` (shared with FocusCard); at 100% it says "Every task
+    is done" instead of the pace.
+  - Cards: milestone (title · status, due + days left only when there's a due date, "All milestones" picker kept per
+    project for this run, Done / In progress / Todo, horizon line + "at this rate you finish around …", or the
+    progress-only line with no hint); Claude session ("Live now" or "Last Claude session", focus task opens the
+    drawer, Time / Tasks done / Files, "See it in Activity"; tells you to turn on logging when hooks are off); Next up
+    (3 rows, row opens the drawer, "Claude on it" or "Work on it" which opens Claude and copies the prompt, "N more to
+    do"); Git (branch pill, uncommitted changes in gold, not pushed / to pull, last 5 commits; refresh 30 s + focus;
+    hidden when not a repo, then Next up spans the row).
+  - **Session logging on by default** (2026-12-07, after Claude's change in project-a showed as "You": its hooks were
+    off, so no live session): AddProjectDialog turns on the hooks for new projects (`setClaudeHooks`); projects
+    without them get a **Turn on** button (`TurnOnLogging.tsx`) in the Overview's Claude card and Activity's side
+    panel. Not chosen: guessing from Claude Code's own `~/.claude/projects/<folder>/*.jsonl` write times.
+  - Left out: SPEC's separate "Milestones" list (the picker shows every milestone with its %); "Tasks ticked" in the
+    mockup became "Tasks done" (tasks completed in the session).
+- [x] **Activity (per project)** (2026-12-07), `src/pages/project/ActivityTab.tsx`:
+  - `src/lib/projects/timeline.ts` (6 tests): `timeline()` groups log events and commits by local day; a Claude session
+    is one row holding its task changes and files (+/− lines, or "3×" for older logs); repeated edits fold into one;
+    `weekStats()` for the side panel; `liveSessionRow()` for the banner.
+  - `src-tauri/src/git.rs` (3 tests): `git_log(path, since, max)` → branch + commits with files / insertions / deletions.
+    Runs `git -C … rev-parse` / `log` with `GIT_OPTIONAL_LOCKS=0` and no console window. Not a repo → no Git filter.
+  - `hook.rs`: `file_changed` gets `added` / `removed` from `tool_response.structuredPatch` (or a new file's line count).
+  - UI: live banner; Timeline with All / Claude / You / Git, Expand all, 14 days + "Load older activity" (only when
+    there is older log or git history); click a task line to open it in the drawer; commits refresh every 30 s and on
+    focus. Side panel: This week (Claude time, sessions, tasks done Claude / you, files, Claude minutes per day), Most
+    changed files, and whether sessions are logged.
+  - Checked in the dev app on the real horizon repo: commits grouped Today / Yesterday / Sat, Dec 5…, branch and file
+    counts right, empty week panel. **Not checked yet:** Claude session rows, the live banner and the side panel with
+    data (the test copy with made-up sessions was built, but computer-use access to it timed out). The seed script is
+    in the session scratchpad; a quick way is the `HORIZON_CONFIG_DIR` copy from "How to run".
+  - Left out for now: the "All events" type filter, clicking a file to open it, branch per commit (the current branch
+    is shown for all).
 - [ ] Add Project modal
 - [ ] Welcome / first launch
 - [ ] Project Settings and global Settings
