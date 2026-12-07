@@ -1,14 +1,14 @@
 # Horizon — Next steps
 
 > Last session: 2026-12-07. Step 3 is done. Step 4: the project **Activity** and **Overview** tabs are built (Overview
-> not checked by hand yet), and projects open on Overview. Nothing of Step 4 is committed yet.
+> not checked by hand yet), and projects open on Overview. Committed in 344d187.
 
 ## Start here next time (Step 4: check, then the next page)
 1. **Check by hand** in a `HORIZON_CONFIG_DIR` test copy ("How to run"): the Overview tab (all four cards, the
    milestone picker, "Work on it", Git card numbers against `git status`), and the Activity tab's Claude session rows,
    live banner and side panel (see "Not checked yet" below). Ask the user before using computer use: on 2026-12-07
    they asked not to have their PC controlled while they were busy.
-2. Commit Step 4 so far when the user asks.
+2. (Done: Step 4 so far is committed in 344d187.)
 3. Then the next Step 4 page (Add Project modal, Welcome, Settings, empty states). Ask before building.
 Small leftovers: "You left off in…" and the project cards' "8 min ago" still use roadmap.md's save time, not the log;
 git commits aren't in the Dashboard's Recent activity.
