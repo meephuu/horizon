@@ -61,6 +61,18 @@ export const writeClaudeSettings = (path: string, text: string | null, expected:
   invoke<void>("write_claude_settings", { path, text, expected });
 /** This running horizon.exe, with forward slashes. */
 export const horizonExe = () => invoke<string>("horizon_exe");
+/** The Welcome page's Claude check (src-tauri/src/check.rs). Never fails. */
+export interface ClaudeCheck {
+  /** Code.exe, when found. */
+  vscode: string | null;
+  /** The newest Claude Code extension in ~/.vscode/extensions, e.g. "2.1.346". */
+  extension: string | null;
+  /** Where the `claude` command is. */
+  cli: string | null;
+  /** What `claude --version` printed first; null when it didn't answer. */
+  cliVersion: string | null;
+}
+export const claudeCheck = () => invoke<ClaudeCheck>("claude_check");
 /** Where VS Code's Code.exe was found, or null (shown in Settings). */
 export const vscodePath = () => invoke<string | null>("vscode_path");
 /** Creates `.horizon/.gitignore` listing log.jsonl, unless there already is one (src-tauri/src/hook.rs). */

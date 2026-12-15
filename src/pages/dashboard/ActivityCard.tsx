@@ -19,9 +19,86 @@ import { COLOR_HEX, type Project } from "@/lib/projects/model";
 import { findTaskRef } from "@/lib/roadmap";
 import { useActivity } from "@/store/activity";
 import { useNav } from "@/store/nav";
-import { useRoadmapView } from "@/store/roadmapView";
+import { showRoadmap, useRoadmapView } from "@/store/roadmapView";
+import { openClaude } from "@/store/claude";
+import { focusProject } from "@/lib/projects/summary";
+import { Button } from "@/components/ui/button";
+import { TurnOnLogging } from "@/pages/project/TurnOnLogging";
+import { EmptyBox } from "./EmptyBox";
 
 const MAX_ROWS = 8;
+
+/** The project an empty card's button acts on: the Focus card's, else the first active one that can be edited. */
+function targetProject(projects: Project[]): Project | undefined {
+  return focusProject(projects) ?? projects.find((p) => p.meta.status === "active" && !p.problem);
+}
+
+/**
+ * Nothing to list yet (decided 2026-12-15: one line and one action). Claude's tab offers to log its sessions where that's
+ * off, else to start Claude; the others open a roadmap, where task changes happen.
+ */
+function EmptyActivity({ projects, filter }: { projects: Project[]; filter: Filter }) {
+  const openProject = useNav((s) => s.openProject);
+  const target = targetProject(projects);
+  const [opening, setOpening] = useState(false);
+
+  if (filter === "claude") {
+    const unlogged = projects.find((p) => p.meta.status === "active" && !p.meta.claude.hooks && p.problem?.kind !== "missing-folder");
+    if (unlogged) {
+      return (
+        <EmptyBox action={<TurnOnLogging project={unlogged} />}>
+          Claude's sessions aren't logged in <span className="text-muted-foreground">{unlogged.meta.name}</span>, so its
+          changes show up as yours.
+        </EmptyBox>
+      );
+    }
+    return (
+      <EmptyBox
+        action={
+          target && (
+            <Button
+              size="sm"
+              disabled={opening}
+              onClick={async () => {
+                setOpening(true);
+                // A problem shows as the project page's banner, so go there to show it.
+                if (await openClaude(target.path)) openProject(target.path);
+                setOpening(false);
+              }}
+            >
+              <SquareTerminal strokeWidth={1.75} />
+              Start Claude in {target.meta.name}
+            </Button>
+          )
+        }
+      >
+        Nothing from Claude yet. Its sessions and the tasks it ticks off show up here.
+      </EmptyBox>
+    );
+  }
+
+  return (
+    <EmptyBox
+      action={
+        target && (
+          <Button
+            size="sm"
+            onClick={() => {
+              showRoadmap(target.path);
+              openProject(target.path);
+            }}
+          >
+            Open {target.meta.name}'s roadmap
+          </Button>
+        )
+      }
+    >
+      {filter === "user"
+        ? "Nothing from you yet. Tasks you add, start or finish show up here."
+        : "No activity yet. Tasks you and Claude add, start or finish show up here."}
+    </EmptyBox>
+  );
+}
 const COLS = "grid-cols-[minmax(0,1fr)_22%_14%_84px]";
 
 const ICON: Record<ActivityKind, LucideIcon> = {
@@ -143,15 +220,7 @@ export function ActivityCard({ projects, now }: { projects: Project[]; now: numb
           </ul>
         </>
       ) : (
-        <p className="mt-2 rounded-sm bg-muted px-3 py-6 text-center text-xs text-subtle">
-          {!loaded
-            ? " "
-            : filter === "claude"
-              ? "Nothing from Claude yet. Turn on “Log Claude's sessions” in a project's Start Claude menu."
-              : filter === "user"
-                ? "Nothing from you yet. Changes you make to tasks show up here."
-                : "No activity yet. Task changes from you and Claude show up here."}
-        </p>
+        loaded && <EmptyActivity projects={projects} filter={filter} />
       )}
     </section>
   );

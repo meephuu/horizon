@@ -272,7 +272,9 @@ Selecting a project opens it with tabs: **Overview · Roadmap · Activity · Set
 ### 5.1 Welcome / Onboarding
 Shown when no projects have been added.
 - Centered logo with a soft glow, plus "Welcome to Horizon" and one line about what it does.
-- **Claude Code check**: runs `claude --version`. Shows ✓ with the version, or "Not found" with a link to install it and a field to set a custom path.
+- **Claude Code check** (decided 2026-12-15): checks what Horizon opens, since the VS Code extension brings its own
+  Claude Code: VS Code, the Claude Code extension (version) and the `claude` command (`claude --version`). Only what
+  the chosen app needs counts as missing; links to Settings. A custom path field comes later.
 - Primary button: **Add your first project** (gradient) → opens the Add Project modal.
 
 ### 5.2 Dashboard
@@ -291,7 +293,8 @@ The overview across all projects. **Chosen design: [design/dashboard-v4.html](..
   One row per task change; a whole Claude session is one row ("Session · 41 min, 12 files"); edits and single file
   changes aren't rows; empty sessions are hidden. Clicking a task row opens it in the Task drawer.
 - **Due soon** (4 cols): tasks and milestones due in the next 7 days, with a date block on each row.
-- Empty states for each section (still to design).
+- Empty states for each section (2026-12-15): one line and at most one action (Add a task, Open roadmap, Turn on
+  logging, Start Claude); the empty chart stays faint behind its line. No due-date nudges.
 
 ### 5.3 Project → Overview
 - **Header**: project name, folder path (click to open in Explorer), detected stack tags, status pill.

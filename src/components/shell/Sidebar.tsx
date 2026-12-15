@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from "react";
+import { useMemo, type ComponentType, type ReactNode } from "react";
 import { ContextMenu } from "radix-ui";
 import {
   Activity,
@@ -18,6 +18,11 @@ import { useNav, type Page } from "@/store/nav";
 import { useProjects } from "@/store/projects";
 import { problemText, type Project } from "@/lib/projects/model";
 import { openTaskCount } from "@/lib/projects/summary";
+import { liveSessionRow } from "@/lib/projects/timeline";
+import { CLAUDE_APP_MENU_LABEL } from "@/lib/projects/model";
+import { useNow } from "@/hooks/useNow";
+import { useActivity } from "@/store/activity";
+import { useClaudeApp } from "@/store/claude";
 import { ProjectFolderIcon } from "@/components/project-icons";
 import logo from "@/assets/horizon-logo-glow.svg";
 
@@ -103,6 +108,51 @@ function ProjectLink({ project }: { project: Project }) {
   );
 }
 
+/**
+ * The box at the bottom (decided 2026-12-15): while a Claude session is live, which project it's in (click opens it);
+ * otherwise where Claude opens (click opens Settings).
+ */
+function ClaudeStatus({ projects }: { projects: Project[] }) {
+  const logs = useActivity((s) => s.logs);
+  const app = useClaudeApp();
+  const now = useNow().getTime();
+  const openProject = useNav((s) => s.openProject);
+  const go = useNav((s) => s.go);
+  const live = useMemo(() => projects.filter((p) => liveSessionRow(logs[p.path] ?? [], now)), [projects, logs, now]);
+  const first = live[0];
+
+  return (
+    <button
+      type="button"
+      className="w-full rounded-md border border-border bg-card p-3 text-left transition-colors duration-150 ease-out hover:bg-muted"
+      onClick={() => (first ? openProject(first.path) : go("settings"))}
+      title={first ? `Open ${first.meta.name}` : "Change where Claude opens in Settings"}
+    >
+      <div className="flex items-center gap-2">
+        <span className="grid size-7 flex-none place-items-center rounded-sm border border-border-strong bg-muted">
+          <Terminal className="size-3.5 text-foreground" strokeWidth={1.75} />
+        </span>
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-sm font-medium">
+            {first ? "Claude is working" : "Claude Code"}
+            {first && <span className="live" aria-label="Session live" />}
+          </p>
+          <p className="truncate text-2xs text-subtle">
+            {first ? (
+              <>
+                in <span className="text-muted-foreground">{first.meta.name}</span>
+                {live.length > 1 && ` and ${live.length - 1} more`}
+              </>
+            ) : (
+              `Opens in ${CLAUDE_APP_MENU_LABEL[app]}`
+            )}
+          </p>
+        </div>
+      </div>
+    </button>
+  );
+}
+
 export function Sidebar() {
   const projects = useProjects((s) => s.projects);
   const status = useProjects((s) => s.status);
@@ -172,17 +222,7 @@ export function Sidebar() {
       </div>
 
       <div className="mt-auto space-y-2">
-        <div className="rounded-md border border-border bg-card p-3">
-          <div className="flex items-center gap-2">
-            <span className="grid size-7 place-items-center rounded-sm border border-border-strong bg-muted">
-              <Terminal className="size-3.5 text-foreground" strokeWidth={1.75} />
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-medium">Claude Code</p>
-              <p className="text-2xs text-subtle">Not connected yet</p>
-            </div>
-          </div>
-        </div>
+        <ClaudeStatus projects={listed} />
         <NavLink page="settings" icon={Settings}>
           Settings
         </NavLink>

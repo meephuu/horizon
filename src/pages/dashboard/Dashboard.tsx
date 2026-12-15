@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { useNow } from "@/hooks/useNow";
 import { FolderPlus } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { greeting, longDate, timeAgo, toISODate } from "@/lib/dates";
 import { focusProject } from "@/lib/projects/summary";
 import { useProjects } from "@/store/projects";
@@ -20,26 +19,6 @@ function WaitingCard({ title, icon, children, className }: { title: string; icon
         <span className="grid size-8 place-items-center rounded-md border border-border-strong bg-muted text-muted-foreground">{icon}</span>
         <p className="max-w-[300px] text-xs text-subtle">{children}</p>
       </div>
-    </section>
-  );
-}
-
-function Welcome() {
-  const addFromPicker = useProjects((s) => s.addFromPicker);
-  return (
-    <section className="card flex flex-col items-center px-6 py-14 text-center">
-      <span className="grid size-10 place-items-center rounded-md border border-border-strong bg-muted">
-        <FolderPlus className="size-5 text-muted-foreground" strokeWidth={1.75} />
-      </span>
-      <h2 className="mt-4 text-sm font-semibold">Add your first project</h2>
-      <p className="mt-1 max-w-[380px] text-xs text-muted-foreground">
-        Pick any folder: code, uni work or a creative project. Horizon keeps its roadmap in a{" "}
-        <span className="font-mono text-foreground">.horizon</span> folder inside it, so you and Claude can both edit it.
-      </p>
-      <Button variant="sunset" className="mt-5" onClick={addFromPicker}>
-        <FolderPlus strokeWidth={1.75} />
-        Add project
-      </Button>
     </section>
   );
 }
@@ -67,8 +46,6 @@ export function Dashboard() {
                 You left off in <span className="text-foreground">{lastTouched.meta.name}</span>{" "}
                 {timeAgo(lastTouched.roadmapModified!, now.getTime())}.
               </>
-            ) : status === "ready" && projects.length === 0 ? (
-              "Let's set up your first project."
             ) : (
               " "
             )}
@@ -83,8 +60,6 @@ export function Dashboard() {
           <p className="mt-1 text-xs text-muted-foreground">{error}</p>
         </section>
       )}
-
-      {status === "ready" && projects.length === 0 && <Welcome />}
 
       {status === "ready" && projects.length > 0 && (
         <>

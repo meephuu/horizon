@@ -61,3 +61,21 @@ const FALLBACK = freshView();
 
 /** Key for a task in `expanded`: its ID, or its position while it has none. */
 export const refKey = (ref: TaskRef): string => ref.id ?? `@${ref.milestone}:${ref.item}`;
+
+/**
+ * Opens a project's Roadmap list with the "add task" field open at the bottom of a milestone (the Dashboard's empty
+ * Focus card). The caller opens the project itself.
+ */
+export function showAddTask(path: string, milestone: number): void {
+  useRoadmapView.getState().update(path, (v) => ({
+    tab: "roadmap",
+    mode: "list",
+    open: { ...v.open, [milestone]: true },
+    addTask: { milestone, n: (v.addTask?.n ?? 0) + 1 },
+  }));
+}
+
+/** Opens a project's Roadmap tab. The caller opens the project itself. */
+export function showRoadmap(path: string): void {
+  useRoadmapView.getState().update(path, () => ({ tab: "roadmap" }));
+}

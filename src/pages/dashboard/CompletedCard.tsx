@@ -51,7 +51,8 @@ function useSize<T extends HTMLElement>() {
   return [ref, size] as const;
 }
 
-function Chart({ weeks }: { weeks: WeekCount[] }) {
+/** `quiet`: nothing done yet, so no crosshair, dots or tooltip (the card shows a line over the faint chart instead). */
+function Chart({ weeks, quiet = false }: { weeks: WeekCount[]; quiet?: boolean }) {
   const [ref, { w: W, h: H }] = useSize<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const fillId = `fill-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
@@ -111,25 +112,31 @@ function Chart({ weeks }: { weeks: WeekCount[] }) {
             <path d={area} fill={`url(#${fillId})`} />
             <path d={roundedLine(you)} fill="none" stroke="var(--muted-foreground)" strokeWidth="1.5" strokeDasharray="4 4" strokeLinejoin="round" />
             <path d={claudeLine} fill="none" stroke="var(--ember)" strokeWidth="2" strokeLinejoin="round" />
-            <line x1={x(shown)} x2={x(shown)} y1={T} y2={y(0)} stroke="var(--muted-foreground)" strokeDasharray="2 3" />
-            <circle cx={x(shown)} cy={y(cur.user)} r="3.5" fill="var(--background)" stroke="var(--muted-foreground)" strokeWidth="1.5" />
-            <circle cx={x(shown)} cy={y(cur.claude)} r="4" fill="var(--background)" stroke="var(--ember)" strokeWidth="2" />
-            <rect x={L} y={0} width={Math.max(0, W - L - R)} height={H} fill="transparent" onMouseMove={onMove} onMouseLeave={() => setHover(null)} />
+            {!quiet && (
+              <>
+                <line x1={x(shown)} x2={x(shown)} y1={T} y2={y(0)} stroke="var(--muted-foreground)" strokeDasharray="2 3" />
+                <circle cx={x(shown)} cy={y(cur.user)} r="3.5" fill="var(--background)" stroke="var(--muted-foreground)" strokeWidth="1.5" />
+                <circle cx={x(shown)} cy={y(cur.claude)} r="4" fill="var(--background)" stroke="var(--ember)" strokeWidth="2" />
+                <rect x={L} y={0} width={Math.max(0, W - L - R)} height={H} fill="transparent" onMouseMove={onMove} onMouseLeave={() => setHover(null)} />
+              </>
+            )}
           </svg>
-          <div
-            className="pointer-events-none absolute -translate-x-1/2 rounded-sm border border-border-strong bg-popover px-2.5 py-1.5 text-2xs whitespace-nowrap"
-            style={{
-              left: Math.min(Math.max(x(shown), 70), W - 70),
-              top: Math.max(y(Math.max(cur.claude, cur.user)) - 52, -6),
-            }}
-          >
-            <p className="text-subtle">{weekName(cur, shown === lastIndex)}</p>
-            <p className="mt-0.5">
-              <span className="text-ember">Claude</span> <span className="tnum">{cur.claude}</span>
-              <span className="mx-1.5 text-subtle">·</span>
-              <span className="text-muted-foreground">You</span> <span className="tnum">{cur.user}</span>
-            </p>
-          </div>
+          {!quiet && (
+            <div
+              className="pointer-events-none absolute -translate-x-1/2 rounded-sm border border-border-strong bg-popover px-2.5 py-1.5 text-2xs whitespace-nowrap"
+              style={{
+                left: Math.min(Math.max(x(shown), 70), W - 70),
+                top: Math.max(y(Math.max(cur.claude, cur.user)) - 52, -6),
+              }}
+            >
+              <p className="text-subtle">{weekName(cur, shown === lastIndex)}</p>
+              <p className="mt-0.5">
+                <span className="text-ember">Claude</span> <span className="tnum">{cur.claude}</span>
+                <span className="mx-1.5 text-subtle">·</span>
+                <span className="text-muted-foreground">You</span> <span className="tnum">{cur.user}</span>
+              </p>
+            </div>
+          )}
         </>
       )}
     </div>
@@ -160,7 +167,7 @@ export function CompletedCard({ projects, now }: { projects: Project[]; now: num
                 <span className="tnum">{total}</span> task{total === 1 ? "" : "s"} across all projects in {WEEKS} weeks
               </>
             ) : (
-              `None yet in the last ${WEEKS} weeks. Tasks marked done show up here.`
+              `None yet in the last ${WEEKS} weeks`
             )}
           </p>
         </div>
@@ -178,7 +185,19 @@ export function CompletedCard({ projects, now }: { projects: Project[]; now: num
           <span className="text-2xs text-subtle">Last {WEEKS} weeks</span>
         </div>
       </div>
-      <Chart weeks={weeks} />
+      {total ? (
+        <Chart weeks={weeks} />
+      ) : (
+        // Nothing done yet: the empty chart stays (faint), so the card keeps its shape, with one line over it.
+        <div className="relative flex flex-1 flex-col">
+          <div className="flex flex-1 flex-col opacity-35">
+            <Chart weeks={weeks} quiet />
+          </div>
+          <p className="absolute inset-0 grid place-items-center px-6 text-center text-xs text-subtle">
+            Each week's finished tasks show up here, yours and Claude's.
+          </p>
+        </div>
+      )}
       <table className="sr-only">
         <caption>
           Tasks completed per week, last {WEEKS} weeks: {totalClaude} by Claude, {total - totalClaude} by you

@@ -1,12 +1,13 @@
 # Horizon — Next steps
 
-> Last session: 2026-12-15. Step 3 is done. Step 4: the project **Activity**, **Overview** and **Settings** tabs, the
-> global **Settings** page and the **Add Project modal** are built and checked by hand; projects open on Overview.
+> Last session: 2026-12-15. Step 3 is done. **Step 4 is done**: the project Activity, Overview and Settings tabs, the
+> global Settings page, the Add Project modal, Welcome and the Dashboard empty states are built and checked by hand.
 
 ## Start here next time (Step 4: the next page)
-1. The next Step 4 page: **Welcome / first launch + Dashboard empty states** (one session; ask before building).
-   Add Project modal is done (2026-12-15). Global Settings is done (2026-12-07); its later bits: choosing another
-   editor, a custom claude path / version check, and the N and Ctrl+1…9 shortcuts from SPEC 8.
+1. Step 4 (the MVP pages) is done. Next: decide what comes before the v0.1 release (SPEC 9): e.g. the leftovers below,
+   the sidebar's per-project live dot (SPEC 5), the N and Ctrl+1…9 shortcuts (SPEC 8), "My tasks" / "Activity" /
+   "Search" in the sidebar (still placeholders), a release build. Ask before building. Later bits of global Settings:
+   choosing another editor, a custom claude path.
 Small leftovers: "You left off in…" and the project cards' "8 min ago" still use roadmap.md's save time, not the log;
 git commits aren't in the Dashboard's Recent activity; a **planned** milestone picked on the Overview shows a bare 0%
 line with the sun at the start and an empty space under it (maybe say "Not started yet").
@@ -471,7 +472,23 @@ Overview comes next.
   - **Not checked:** the real Windows folder picker (same `open()` call as before); a folder that can't be read.
   - Note: `pnpm test` also runs the tests in old `.claude/worktrees/*` copies (477 tests); `pnpm vitest run --exclude
     ".claude/**"` runs only this checkout's.
-- [ ] Welcome / first launch
+- [x] **Welcome / first launch** (2026-12-15), `src/pages/welcome/Welcome.tsx`:
+  - Decided first (all the recommended options): its **own centred page** in place of the Dashboard while no projects
+    are listed (no page bar, greeting or empty cards); the **Claude check looks at what Horizon opens**, not only
+    `claude --version` (the VS Code extension brings its own Claude Code, so the CLI can be missing while all works);
+    no custom path field yet.
+  - Glow logo, "Welcome to Horizon", one line, **Add your first project** (sunset), a note on `.horizon/`, and the
+    **Claude Code** card: "Ready. Claude opens in VS Code." (or what's missing) + "Change in Settings" + Check again,
+    then one row each for VS Code, the Claude Code extension (version) and the `claude` command (version). What counts
+    as missing depends on where Claude opens: VS Code needs VS Code + the extension (gold icon and a hint when missing),
+    Terminal needs the command; the rest show grey "not needed". The desktop app can't be checked (said so).
+  - `src-tauri/src/check.rs` (2 tests): `claude_check` (async, off the main thread): Code.exe (`find_vscode`), the
+    newest `anthropic.claude-code-<version>` folder in `~/.vscode/extensions`, `claude` on PATH or in `~/.local/bin`
+    (the native installer's folder), `claude --version` without a window, 5 s limit. `src/lib/projects/claudeCheck.ts`
+    (3 tests): `checkRows()`, `checkReady()`.
+  - **Sidebar box** (was the "Not connected yet" placeholder): "Claude is working" + live dot + "in <project>" (and
+    "and N more") while a session is live, click opens that project; otherwise "Claude Code · Opens in VS Code", click
+    opens Settings.
 - [x] **Global Settings** (2026-12-07), `src/pages/settings/SettingsPage.tsx`, opened from the sidebar or **Ctrl+,**:
   - Decided first (all the recommended options): Claude Code gets **where Claude opens + the prompt template** only
     (no custom claude path or version check yet); a **broken template is saved but warned about**, and the default is
@@ -504,7 +521,28 @@ Overview comes next.
     the link from project Settings; the project Settings tab looks and scrolls as before. `cargo test`: 25. Vitest: 159.
   - **Not checked:** Start Claude / Work on it actually opening an app (same code as before); a machine without VS Code
     (the red notes).
-- [ ] Empty states for every Dashboard card
+- [x] **Empty states for every Dashboard card** (2026-12-15). Decided: the same compact grey box, clearer words, and
+  **one action** where it helps (`EmptyBox.tsx`); no due-date nudges.
+  - Focus card, milestone without tasks: **Add a task** opens the project's Roadmap list with the add field open at the
+    bottom of that milestone (`showAddTask()` in store/roadmapView.ts).
+  - Tasks completed, nothing done in 13 weeks: the chart stays, faint (35%), without crosshair or tooltip, with "Each
+    week's finished tasks show up here, yours and Claude's." over it.
+  - Recent activity: All / You → "Open <project>'s roadmap" (the Focus project, else the first active one); Claude →
+    **Turn on** when an active project doesn't log sessions (same button as Overview), else **Start Claude in
+    <project>** (a problem opens the project so its banner shows).
+  - Due soon and Your projects keep their lines.
+  - The old "Add your first project" card in Dashboard.tsx is gone (Welcome replaces it).
+- [x] **Checked in the real app** (test copy, `HORIZON_CONFIG_DIR`, `VITE_PICK_FOLDER`): Welcome with the check all
+  green on this PC (VS Code, extension v2.1.346, `claude` v2.1.319); Add your first project → modal → added; Dashboard
+  with one empty project: every empty state as above; Claude tab showed Turn on (logging off), and after it Start
+  Claude (not clicked: it opens VS Code); Add a task opened the Roadmap with the field open; a session appended to
+  log.jsonl turned the sidebar box into "Claude is working in fresh" without a click, clicking it opened the project,
+  and a session_end put it back. Fixed during the check: the faint chart still showed its tooltip ("This week · Claude
+  0 · You 0") under the line. `cargo test`: 29. Vitest: 168.
+  - **Not checked:** the check's "missing" rows on a PC without VS Code / the extension / the CLI (covered by tests);
+    Terminal or desktop as the chosen app on Welcome.
+  - Note: the dev test window opens in front, which pauses background automation; bring another window forward first
+    (`(New-Object -ComObject WScript.Shell).AppActivate('Claude')`).
 
 ## How to run
 - `pnpm tauri dev`: the desktop app. `pnpm dev`: the UI only, in a browser at http://localhost:1420.

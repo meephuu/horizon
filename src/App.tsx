@@ -5,6 +5,7 @@ import { Sidebar } from "@/components/shell/Sidebar";
 import { PageBar } from "@/components/shell/PageBar";
 import { Button } from "@/components/ui/button";
 import { AddProjectDialog } from "@/components/AddProjectDialog";
+import { Welcome } from "@/pages/welcome/Welcome";
 import { ProjectFolderIcon } from "@/components/project-icons";
 import { Dashboard } from "@/pages/dashboard/Dashboard";
 import { ProjectPage, TAB_LABEL } from "@/pages/project/ProjectPage";
@@ -55,6 +56,8 @@ export default function App() {
   const project = useProjects((s) => s.projects.find((p) => p.path === projectPath));
   const load = useProjects((s) => s.load);
   const canAdd = useProjects((s) => s.status === "ready");
+  // First launch: the Welcome page takes the Dashboard's place, without the page bar (docs/SPEC.md → 5.1).
+  const noProjects = useProjects((s) => s.status === "ready" && s.projects.length === 0);
   const addFromPicker = useProjects((s) => s.addFromPicker);
   const projectTab = useRoadmapView((s) => (projectPath ? (s.views[projectPath]?.tab ?? "overview") : null));
 
@@ -121,6 +124,7 @@ export default function App() {
     );
     body = page === "dashboard" ? <Dashboard /> : page === "settings" ? <SettingsPage /> : <Placeholder title={pageTitles[page]} />;
   }
+  const welcome = page === "dashboard" && noProjects;
 
   return (
     <div className="flex h-full flex-col">
@@ -128,19 +132,21 @@ export default function App() {
       <div className="flex min-h-0 flex-1">
         <Sidebar />
         <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto">
-          <PageBar
-            crumbs={crumbs}
-            actions={
-              page === "dashboard" && (
-                <Button disabled={!canAdd} onClick={addFromPicker}>
-                  <FolderPlus strokeWidth={1.75} />
-                  Add project
-                </Button>
-              )
-            }
-          />
+          {!welcome && (
+            <PageBar
+              crumbs={crumbs}
+              actions={
+                page === "dashboard" && (
+                  <Button disabled={!canAdd} onClick={addFromPicker}>
+                    <FolderPlus strokeWidth={1.75} />
+                    Add project
+                  </Button>
+                )
+              }
+            />
+          )}
           <ErrorBanner />
-          {body}
+          {welcome ? <Welcome /> : body}
         </main>
       </div>
       <AddProjectDialog />

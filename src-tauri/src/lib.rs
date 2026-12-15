@@ -1,3 +1,4 @@
+mod check;
 mod claude;
 mod files;
 mod git;
@@ -31,6 +32,7 @@ pub fn run() {
             claude::write_claude_settings,
             claude::horizon_exe,
             claude::vscode_path,
+            check::claude_check,
             hook::ignore_claude_log,
             watch::watch_projects,
             watch::append_log,

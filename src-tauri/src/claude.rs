@@ -102,7 +102,7 @@ pub fn horizon_exe() -> Result<String, String> {
 // ── Opening Claude ─────────────────────────────────────────────────────────
 
 /// VS Code's `Code.exe`: next to the `code` command on PATH, or in its usual install folders.
-fn find_vscode() -> Option<PathBuf> {
+pub(crate) fn find_vscode() -> Option<PathBuf> {
     find_vscode_in(std::env::var_os("PATH"), |var| std::env::var_os(var))
 }
 

@@ -8,6 +8,8 @@ import { problemText, type Project } from "@/lib/projects/model";
 import { focusMilestone, milestoneProgress, milestoneTimeline, nextTasks } from "@/lib/projects/summary";
 import { taskPriority, type Task } from "@/lib/roadmap";
 import { useNav } from "@/store/nav";
+import { showAddTask } from "@/store/roadmapView";
+import { Plus } from "lucide-react";
 
 const PRIORITY_LABEL = { high: "High", medium: "Medium", low: "Low" } as const;
 
@@ -78,8 +80,21 @@ export function FocusCard({ project, today }: { project: Project; today: string 
             {next.length ? (
               next.map((t, i) => <NextTask key={`${t.id}-${i}`} task={t} />)
             ) : (
-              <li className="px-1 py-1 text-xs text-subtle">
+              <li className="flex items-center justify-between gap-3 px-1 py-1 text-xs text-subtle">
                 {progress.total ? "Every task in this milestone is done." : "No tasks in this milestone yet."}
+                {roadmap && !project.problem && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      showAddTask(project.path, roadmap.milestones.indexOf(milestone));
+                      openProject(project.path);
+                    }}
+                  >
+                    <Plus strokeWidth={1.75} />
+                    Add a task
+                  </Button>
+                )}
               </li>
             )}
           </ul>
