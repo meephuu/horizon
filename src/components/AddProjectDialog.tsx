@@ -10,9 +10,10 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { Switch } from "@/components/ui/switch";
 import { ProjectFolderArt } from "@/components/project-icons";
 import { cn } from "@/lib/utils";
+import { ColorChoice } from "@/components/color-choice";
 import { todayISO } from "@/lib/dates";
 import { guessType, importedRoadmapText, importSummary, readTodo, type ImportPlan } from "@/lib/projects/importTodo";
-import { COLOR_HEX, PROJECT_COLORS, TYPE_LABEL, newRoadmapText, type ProjectColor, type ProjectType } from "@/lib/projects/model";
+import { TYPE_LABEL, newRoadmapText, type ProjectColor, type ProjectType } from "@/lib/projects/model";
 import { setClaudeHooks, setClaudeRules } from "@/store/claude";
 import { useProjects } from "@/store/projects";
 
@@ -247,29 +248,11 @@ export function AddProjectDialog() {
                 </div>
               </div>
 
-              <div role="radiogroup" aria-labelledby="project-color-label">
+              <div>
                 <span id="project-color-label" className={label}>
                   Colour
                 </span>
-                <div className="flex h-8 items-center gap-1">
-                  {PROJECT_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      role="radio"
-                      aria-checked={color === c}
-                      aria-label={c}
-                      title={c}
-                      onClick={() => setColor(c)}
-                      className={cn(
-                        "grid size-7 place-items-center rounded-full border transition-colors",
-                        color === c ? "border-foreground/70" : "border-transparent hover:border-border-strong",
-                      )}
-                    >
-                      <span className="size-4 rounded-full" style={{ background: COLOR_HEX[c] }} />
-                    </button>
-                  ))}
-                </div>
+                <ColorChoice value={color} onChange={setColor} labelledBy="project-color-label" />
               </div>
             </div>
           </div>

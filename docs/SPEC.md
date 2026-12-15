@@ -71,7 +71,7 @@ when the hooks are turned on (or the first event is logged), Horizon writes `.ho
   "claude": { "rule": true, "hooks": true }
 }
 ```
-- `color`: one of `gold | ember | crimson | wine | core`.
+- `color`: one of `gold | ember | crimson | wine | core`, or a custom colour from the colour picker as `#RRGGBB` (added 2026-12-15).
 - `type`: one of `code | uni | creative`. Picked when the project is added; changeable in project Settings → General.
 - `status`: `active | paused | done | archived`.
 - The stack (React, Python, …) is **detected** each time the project loads. It isn't stored.

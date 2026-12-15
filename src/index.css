@@ -199,11 +199,16 @@
     position: absolute; left: var(--p); top: 6px; height: 25px;
     border-left: 1px dashed var(--muted-foreground);
   }
-  .horizon .tip {
+  /* The sun (.tip) and its glow (.glow) move together. The glow sits in .halo, which is clipped to the line's width,
+     so it never spills past either end of the bar (asked 2026-12-15); the sun itself isn't clipped. */
+  .horizon .halo {
+    position: absolute; inset: 0; overflow-x: clip; pointer-events: none;
+  }
+  .horizon .tip, .horizon .glow {
     position: absolute; left: var(--p); top: 18px; width: 0; height: 0;
     animation: horizon-tip 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
-  .horizon .tip::before {
+  .horizon .glow::before {
     content: ""; position: absolute; left: -80px; top: -9px; width: 160px; height: 18px;
     background: radial-gradient(50% 50% at 50% 50%, rgb(255 246 234 / 0.95) 0%, rgb(255 193 116 / 0.55) 18%,
       rgb(225 98 53 / 0.22) 45%, rgb(225 98 53 / 0) 72%);
@@ -216,7 +221,7 @@
   .horizon.progress-only { height: 24px; }
   .horizon.progress-only .track { top: 11px; }
   .horizon.progress-only .fill { top: 10px; }
-  .horizon.progress-only .tip { top: 11px; }
+  .horizon.progress-only .tip, .horizon.progress-only .glow { top: 11px; }
   .horizon .ticks { position: absolute; left: 0; right: 0; top: 24px; height: 6px; }
   .horizon .ticks i { position: absolute; top: 0; width: 1px; height: 6px; background: var(--border-strong); }
   .horizon .ticks i.past { background: rgb(255 246 234 / 0.4); }

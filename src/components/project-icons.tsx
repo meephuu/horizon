@@ -1,6 +1,6 @@
 import { Folder } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { COLOR_FILL, COLOR_HEX, type ProjectColor } from "@/lib/projects/model";
+import { colorFill, colorHex, type ProjectColor } from "@/lib/projects/model";
 
 /** Small folder icon in the project colour (sidebar, focus card). Paused projects are grey. */
 export function ProjectFolderIcon({ color, muted, className }: { color: ProjectColor; muted?: boolean; className?: string }) {
@@ -8,7 +8,7 @@ export function ProjectFolderIcon({ color, muted, className }: { color: ProjectC
     <Folder
       className={cn("size-4 flex-none", className)}
       strokeWidth={1.75}
-      style={muted ? undefined : { color: COLOR_HEX[color], fill: COLOR_FILL[color] }}
+      style={muted ? undefined : { color: colorHex(color), fill: colorFill(color) }}
       aria-hidden
     />
   );
@@ -28,7 +28,7 @@ export function ProjectFolderArt({ color, className }: { color: ProjectColor; cl
         fill="#1E1B20"
         stroke="#3A343C"
       />
-      <rect x="62.5" y="52.5" width="16" height="2.3" rx="1.15" fill={COLOR_HEX[color]} />
+      <rect x="62.5" y="52.5" width="16" height="2.3" rx="1.15" fill={colorHex(color)} />
     </svg>
   );
 }

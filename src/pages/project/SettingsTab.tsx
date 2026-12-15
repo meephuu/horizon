@@ -29,8 +29,6 @@ import { withHooks } from "@/lib/projects/claudeHooks";
 import { RULES_LINES } from "@/lib/projects/claudeRules";
 import {
   CLAUDE_APP_MENU_LABEL,
-  COLOR_HEX,
-  PROJECT_COLORS,
   PROJECT_STATUSES,
   TYPE_LABEL,
   type MetaChanges,
@@ -38,6 +36,7 @@ import {
   type ProjectStatus,
   type ProjectType,
 } from "@/lib/projects/model";
+import { ColorChoice } from "@/components/color-choice";
 import { ProjectFolderIcon } from "@/components/project-icons";
 import { Card, Row, Segmented, SettingsLayout, SettingsMenu, TextSetting, useSavedNote, type SettingsSection } from "@/components/settings";
 import { Button } from "@/components/ui/button";
@@ -138,25 +137,7 @@ function General({ project, save, canEdit }: { project: Project; save: (c: MetaC
       </Row>
       <Row title="Colour" hint="The folder icon and dot for this project.">
         <div className="flex items-center gap-4">
-          <div role="radiogroup" aria-label="Colour" className="flex items-center gap-2.5">
-            {PROJECT_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={meta.color === c}
-                aria-label={c}
-                title={c}
-                disabled={!canEdit}
-                onClick={() => meta.color !== c && save({ color: c })}
-                className={cn(
-                  "size-[22px] rounded-full outline-offset-2 transition-[outline-color] disabled:opacity-50",
-                  meta.color === c ? "outline-2 outline-foreground" : "outline-2 outline-transparent hover:outline-border-strong",
-                )}
-                style={{ background: COLOR_HEX[c] }}
-              />
-            ))}
-          </div>
+          <ColorChoice size="md" value={meta.color} disabled={!canEdit} onChange={(c) => save({ color: c })} />
           <span className="flex items-center gap-2 rounded-sm border border-border px-2 py-1 text-2xs text-muted-foreground">
             <ProjectFolderIcon color={meta.color} />
             {meta.name}

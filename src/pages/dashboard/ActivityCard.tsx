@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { shortAgo } from "@/lib/dates";
 import { recentActivity, type ActivityItem, type ActivityKind } from "@/lib/projects/activity";
 import type { Source } from "@/lib/projects/changes";
-import { COLOR_HEX, type Project } from "@/lib/projects/model";
+import { colorHex, type Project } from "@/lib/projects/model";
 import { findTaskRef } from "@/lib/roadmap";
 import { useActivity } from "@/store/activity";
 import { useNav } from "@/store/nav";
@@ -152,7 +152,7 @@ function Row({ item, project, now }: { item: ActivityItem; project: Project; now
           </span>
         </span>
         <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-          <span className="size-1.5 flex-none rounded-full" style={{ background: COLOR_HEX[project.meta.color] }} />
+          <span className="size-1.5 flex-none rounded-full" style={{ background: colorHex(project.meta.color) }} />
           <span className="truncate">{project.meta.name}</span>
         </span>
         <span className={cn("flex items-center gap-1.5", item.source === "claude" ? "text-ember" : "text-muted-foreground")}>

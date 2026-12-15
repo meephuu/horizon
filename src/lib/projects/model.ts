@@ -1,14 +1,19 @@
 // Projects: `.horizon/project.json` (docs/SPEC.md → 3.1) and the global config (3.2).
 import { parseRoadmap, type Issue, type Roadmap } from "@/lib/roadmap";
 
+/** The five named colours offered first. */
 export const PROJECT_COLORS = ["ember", "crimson", "gold", "core", "wine"] as const;
-export type ProjectColor = (typeof PROJECT_COLORS)[number];
+export type PresetColor = (typeof PROJECT_COLORS)[number];
+/** A colour from the custom picker, saved as `#RRGGBB` (added 2026-12-15). */
+export type HexColor = `#${string}`;
+/** A named colour or a custom one. */
+export type ProjectColor = PresetColor | HexColor;
 export const PROJECT_TYPES = ["code", "uni", "creative"] as const;
 export type ProjectType = (typeof PROJECT_TYPES)[number];
 export const PROJECT_STATUSES = ["active", "paused", "done", "archived"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
-export const COLOR_HEX: Record<ProjectColor, string> = {
+export const COLOR_HEX: Record<PresetColor, string> = {
   gold: "#FFC174",
   ember: "#E16235",
   crimson: "#A12032",
@@ -17,13 +22,29 @@ export const COLOR_HEX: Record<ProjectColor, string> = {
 };
 
 /** Folder-icon fill: the project colour, faint. */
-export const COLOR_FILL: Record<ProjectColor, string> = {
+export const COLOR_FILL: Record<PresetColor, string> = {
   gold: "rgba(255,193,116,.25)",
   ember: "rgba(225,98,53,.25)",
   crimson: "rgba(161,32,50,.3)",
   wine: "rgba(122,18,64,.4)",
   core: "rgba(255,246,234,.18)",
 };
+
+export const isPresetColor = (c: string): c is PresetColor => (PROJECT_COLORS as readonly string[]).includes(c);
+export const isHexColor = (c: unknown): c is HexColor => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c);
+
+/** The colour to draw: a named colour's hex, or the custom one as `#RRGGBB` (upper case). */
+export const colorHex = (c: ProjectColor): string => (isPresetColor(c) ? COLOR_HEX[c] : c.toUpperCase());
+
+/** The faint folder-icon fill for a colour: the named ones are hand-tuned; a custom colour gets 25%. */
+export function colorFill(c: ProjectColor): string {
+  if (isPresetColor(c)) return COLOR_FILL[c];
+  const n = parseInt(c.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},.25)`;
+}
+
+/** A readable name: the named colour, or the hex value. */
+export const colorName = (c: ProjectColor): string => (isPresetColor(c) ? c : c.toUpperCase());
 
 export const TYPE_LABEL: Record<ProjectType, string> = { code: "Code", uni: "Uni", creative: "Creative" };
 
@@ -129,7 +150,7 @@ export function parseProjectMeta(text: string, path: string): ProjectMeta {
     id: str(o.id) ?? path,
     name: str(o.name) ?? folderName(path),
     description: str(o.description),
-    color: pick(PROJECT_COLORS, o.color, "ember"),
+    color: isHexColor(o.color) ? (o.color.toUpperCase() as HexColor) : pick(PROJECT_COLORS, o.color, "ember"),
     type: pick(PROJECT_TYPES, o.type, "code"),
     status: pick(PROJECT_STATUSES, o.status, "active"),
     deadline: str(o.deadline),
@@ -217,7 +238,8 @@ export function problemText(p: ProjectProblem): string {
 // ── New projects ───────────────────────────────────────────────────────────
 
 /** The first colour no other project uses yet (then they repeat). */
-export function nextFreeColor(used: ProjectColor[]): ProjectColor {
+/** The first named colour no project uses yet (custom colours don't count). */
+export function nextFreeColor(used: ProjectColor[]): PresetColor {
   return PROJECT_COLORS.find((c) => !used.includes(c)) ?? PROJECT_COLORS[used.length % PROJECT_COLORS.length];
 }
 

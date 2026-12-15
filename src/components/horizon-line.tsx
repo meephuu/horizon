@@ -30,6 +30,9 @@ export function HorizonLine({ t, percentDone, note, className }: { t: Timeline; 
         <div className="track" />
         <div className="pace" />
         <div className="fill" />
+        <div className="halo">
+          <div className="glow" />
+        </div>
         <div className="tip" />
         <div className="ticks">
           {t.weekTicks.map((d) => (
@@ -60,6 +63,9 @@ export function ProgressLine({ percent }: { percent: number }) {
     <div className="horizon progress-only mt-1" style={{ "--p": `${percent}%` } as CSSProperties} role="img" aria-label={`${percent} percent of tasks done`}>
       <div className="track" />
       <div className="fill" />
+      <div className="halo">
+        <div className="glow" />
+      </div>
       <div className="tip" />
     </div>
   );

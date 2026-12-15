@@ -24,7 +24,6 @@ import { useNow } from "@/hooks/useNow";
 import { useActivity } from "@/store/activity";
 import { useClaudeApp } from "@/store/claude";
 import { ProjectFolderIcon } from "@/components/project-icons";
-import logo from "@/assets/horizon-logo-glow.svg";
 
 const navItem =
   "flex w-full items-center gap-2.5 rounded-sm border border-transparent px-2.5 py-1.5 text-left text-muted-foreground transition-colors duration-150 ease-out hover:bg-muted hover:text-foreground";
@@ -163,12 +162,6 @@ export function Sidebar() {
 
   return (
     <aside className="flex w-[220px] flex-none flex-col gap-3 border-r border-border p-3">
-      <button className="flex items-center gap-2.5 rounded-md border border-border bg-card px-2.5 py-2 text-left transition-colors duration-150 ease-out hover:bg-muted">
-        <img src={logo} alt="" className="h-[22px] w-[40px] flex-none object-cover" />
-        <span className="flex-1 text-sm font-semibold">Horizon</span>
-        <span className="font-mono text-2xs text-subtle">v0.1</span>
-      </button>
-
       <nav className="space-y-px">
         <button className={navItem}>
           <Search className="size-4" strokeWidth={1.75} />

@@ -1,7 +1,7 @@
 import { Flag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dateBadge } from "@/lib/dates";
-import { COLOR_HEX, type Project } from "@/lib/projects/model";
+import { colorHex, type Project } from "@/lib/projects/model";
 import { dueSoon } from "@/lib/projects/summary";
 import { useNav } from "@/store/nav";
 
@@ -48,7 +48,7 @@ export function DueSoonCard({ projects, today }: { projects: Project[]; today: s
                       <span className="truncate">{item.title}</span>
                     </p>
                     <p className="mt-0.5 flex items-center gap-1.5 text-2xs text-subtle">
-                      <span className="size-1.5 flex-none rounded-full" style={{ background: COLOR_HEX[item.project.meta.color] }} />
+                      <span className="size-1.5 flex-none rounded-full" style={{ background: colorHex(item.project.meta.color) }} />
                       <span className="truncate">{item.project.meta.name}</span>
                       {when && <span className={cn("flex-none", item.inDays < 0 && "text-ember")}>· {when}</span>}
                     </p>
