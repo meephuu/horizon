@@ -1,6 +1,6 @@
 // Project → Activity (design/project-activity.html): a timeline of Claude sessions, task changes and git commits,
 // grouped by day, with this week's numbers beside it. Reads log.jsonl (store/activity.ts) and `git log` (git.rs).
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Check,
   ChevronRight,
@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { shortDate, toISODate, addDays } from "@/lib/dates";
 import { durationText } from "@/lib/projects/activity";
 import * as api from "@/lib/projects/api";
+import { refreshGit } from "@/lib/projects/refreshGit";
 import type { Project } from "@/lib/projects/model";
 import {
   liveSessionRow,
@@ -45,7 +46,6 @@ import { TurnOnLogging } from "./TurnOnLogging";
 const PAGE_DAYS = 14;
 /** Files listed per session before "+ N more files". */
 const FILES_SHOWN = 6;
-const GIT_REFRESH_MS = 30_000;
 const ROW = "grid grid-cols-[92px_16px_minmax(0,1fr)_auto] items-center gap-x-2.5";
 const DIFF_ADD = "text-[#8FBF8A]";
 const DIFF_DEL = "text-[#D27A7A]";
@@ -239,30 +239,21 @@ function CommitItem({ commit, branch }: { commit: Commit; branch: string | null 
 }
 
 /**
- * Commits since the start of the range, and whether there are older ones (one more commit without the date
- * limit), refreshed every 30 s and when the window gets focus.
+ * Commits since the start of the range (with files / lines), and whether there are older ones, refreshed every
+ * 30 s and when the window gets focus.
  */
 function useGitLog(path: string, since: number) {
-  const [log, setLog] = useState<(api.GitLog & { hasOlder: boolean }) | null>(null);
-  const load = useCallback(async () => {
-    if (!api.isTauri()) return;
-    try {
-      const recent = await api.gitLog(path, since, 500);
-      const older = recent.isRepo ? (await api.gitLog(path, null, recent.commits.length + 1)).commits.length > recent.commits.length : false;
-      setLog({ ...recent, hasOlder: older });
-    } catch (e) {
-      console.warn(`Couldn't read git for ${path}:`, e);
-    }
-  }, [path, since]);
+  const [log, setLog] = useState<api.GitLog | null>(null);
   useEffect(() => {
-    load();
-    const id = setInterval(load, GIT_REFRESH_MS);
-    window.addEventListener("focus", load);
-    return () => {
-      clearInterval(id);
-      window.removeEventListener("focus", load);
-    };
-  }, [load]);
+    // Another project's commits must not stay up while this one's are read.
+    setLog(null);
+    if (!api.isTauri()) return;
+    return refreshGit(
+      () => api.gitLog(path, since, 500, true),
+      setLog,
+      (e) => console.warn(`Couldn't read git for ${path}:`, e),
+    );
+  }, [path, since]);
   return log;
 }
 
@@ -470,6 +461,9 @@ export function ActivityTab({ project }: { project: Project }) {
 
           {events === undefined ? (
             <p className="mt-4 text-xs text-subtle">Reading the log…</p>
+          ) : list.length === 0 && git === null && api.isTauri() ? (
+            // Counting the files in each commit can take a few seconds the first time in a big repo.
+            <p className="mt-4 text-xs text-subtle">Reading git…</p>
           ) : list.length === 0 ? (
             <p className="mt-4 rounded-sm bg-muted px-3 py-6 text-center text-xs text-subtle">
               Nothing {filter === "git" ? "committed" : "logged"} in the last {days} days.

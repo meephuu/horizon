@@ -94,9 +94,15 @@ export interface GitLog {
   isRepo: boolean;
   branch: string | null;
   commits: Commit[];
+  /** With `sinceMs`: whether there are commits before it. Without: whether there are more than `max`. */
+  hasOlder: boolean;
 }
-/** Commits on the current branch since `sinceMs` (all when null), newest first. Never fails: "not a repo" is an answer. */
-export const gitLog = (path: string, sinceMs: number | null, max: number) => invoke<GitLog>("git_log", { path, sinceMs, max });
+/**
+ * Commits on the current branch since `sinceMs` (all when null), newest first. Never fails: "not a repo" is an answer.
+ * `stats` fills in files / added / removed (slow the first time in a big repo; cached after); without it they're 0.
+ */
+export const gitLog = (path: string, sinceMs: number | null, max: number, stats = false) =>
+  invoke<GitLog>("git_log", { path, sinceMs, max, stats });
 export interface GitStatus {
   isRepo: boolean;
   /** null when HEAD is detached. */

@@ -89,7 +89,7 @@ pub struct ProjectFiles {
     roadmap_modified: Option<u64>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn read_project(path: String) -> Result<ProjectFiles, String> {
     let folder = PathBuf::from(&path);
     if !folder.is_dir() {
@@ -173,7 +173,7 @@ pub struct HorizonFile {
 }
 
 /// Horizon's files in the project and their sizes.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn horizon_files(path: String) -> Vec<HorizonFile> {
     let dir = PathBuf::from(&path).join(HORIZON_DIR);
     HORIZON_FILES
@@ -183,7 +183,7 @@ pub fn horizon_files(path: String) -> Vec<HorizonFile> {
 }
 
 /// Opens the project folder in File Explorer.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn show_folder(path: String) -> Result<(), String> {
     let folder = PathBuf::from(path.replace('/', std::path::MAIN_SEPARATOR_STR));
     if !folder.is_dir() {
@@ -194,7 +194,7 @@ pub fn show_folder(path: String) -> Result<(), String> {
 
 /// "Delete Horizon data": moves the project's `.horizon/` folder to the Recycle Bin, so it can be put back.
 /// (The UI takes the CLAUDE.md block and the hooks out first.)
-#[tauri::command]
+#[tauri::command(async)]
 pub fn trash_horizon_data(path: String) -> Result<(), String> {
     let dir = PathBuf::from(path.replace('/', std::path::MAIN_SEPARATOR_STR)).join(HORIZON_DIR);
     if !dir.is_dir() {

@@ -30,7 +30,7 @@ fn read_optional(path: &Path) -> Result<Option<String>, String> {
 // ── CLAUDE.md ──────────────────────────────────────────────────────────────
 
 /// The project's CLAUDE.md, or `None` when there isn't one.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn read_claude_md(path: String) -> Result<Option<String>, String> {
     read_optional(&project_folder(&path)?.join(CLAUDE_MD))
 }
@@ -62,7 +62,7 @@ fn settings_file(path: &str) -> Result<PathBuf, String> {
 }
 
 /// The project's `.claude/settings.local.json`, or `None` when there isn't one.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn read_claude_settings(path: String) -> Result<Option<String>, String> {
     read_optional(&settings_file(&path)?)
 }
@@ -90,7 +90,7 @@ pub fn write_claude_settings(path: String, text: Option<String>, expected: Optio
 }
 
 /// This running `horizon.exe`, with forward slashes (hooks run through Git Bash on Windows).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn horizon_exe() -> Result<String, String> {
     let exe = std::env::current_exe().map_err(|e| format!("Can't find horizon.exe: {e}"))?;
     let exe = exe.canonicalize().unwrap_or(exe);
@@ -128,7 +128,7 @@ fn vscode() -> Result<PathBuf, String> {
 }
 
 /// Where VS Code was found (shown in Settings), or `None`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vscode_path() -> Option<String> {
     find_vscode().map(|exe| exe.to_string_lossy().to_string())
 }
@@ -138,14 +138,14 @@ fn spawn(cmd: &mut Command, what: &str) -> Result<(), String> {
 }
 
 /// Opens the project folder in VS Code (or brings its window to the front).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_in_vscode(path: String) -> Result<(), String> {
     let folder = project_folder(&path)?;
     spawn(Command::new(vscode()?).arg(&folder), "VS Code")
 }
 
 /// Opens one of Horizon's files (`project.json`, `roadmap.md`, `log.jsonl`) in VS Code.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_horizon_file(path: String, name: String) -> Result<(), String> {
     if !crate::files::HORIZON_FILES.contains(&name.as_str()) {
         return Err(format!("{name} isn't one of Horizon's files."));
@@ -161,7 +161,7 @@ pub fn open_horizon_file(path: String, name: String) -> Result<(), String> {
 /// - `vscode`: the folder in VS Code, then a new Claude tab in that window (the extension's link).
 /// - `desktop`: the Claude desktop app's new-session page (it can't be told the folder).
 /// - `terminal`: Windows Terminal (or PowerShell) running `claude` in the folder.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_claude(path: String, app: String) -> Result<(), String> {
     let folder = project_folder(&path)?;
     match app.as_str() {

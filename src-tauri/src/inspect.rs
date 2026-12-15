@@ -154,7 +154,7 @@ pub fn inspect(folder: &Path) -> FolderInfo {
 
 /// What the Add Project modal needs to know about a picked folder. Never fails: a folder that can't be read just has
 /// nothing detected.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn inspect_folder(path: String) -> FolderInfo {
     inspect(Path::new(&path))
 }

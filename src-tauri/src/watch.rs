@@ -129,7 +129,7 @@ pub fn append_log(path: String, lines: Vec<String>) -> Result<(), String> {
 }
 
 /// The end of the project's log (at most `max_bytes`, whole lines only), or "" when there's none.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn read_log(path: String, max_bytes: u64) -> Result<String, String> {
     let file = PathBuf::from(&path).join(HORIZON_DIR).join("log.jsonl");
     read_tail(&file, max_bytes).map_err(|e| format!("Can't read .horizon/log.jsonl: {e}"))

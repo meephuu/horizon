@@ -1,6 +1,6 @@
 // Project → Overview (design/project-overview.html, docs/SPEC.md → 5.3): the milestone with its horizon line,
 // the Claude session (live or the last one), what to do next, and git (read-only, hidden outside a repo).
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowRight, Check, ChevronDown, GitBranch, Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HorizonLine, ProgressLine, daysLeftText } from "@/components/horizon-line";
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/menu";
 import { addDays, shortAgo, shortDate, timeAgo, toISODate } from "@/lib/dates";
 import * as api from "@/lib/projects/api";
+import { refreshGit } from "@/lib/projects/refreshGit";
 import { problemText, type Project } from "@/lib/projects/model";
 import { claudeOnIt, finishForecast, nextUp, overviewMilestone, sessionCard, statusCounts } from "@/lib/projects/overview";
 import { milestoneProgress, milestoneTimeline } from "@/lib/projects/summary";
@@ -27,7 +28,6 @@ import { TurnOnLogging } from "./TurnOnLogging";
 
 const NEXT_COUNT = 3;
 const COMMITS_SHOWN = 5;
-const GIT_REFRESH_MS = 30_000;
 const NEXT_ROW = "grid grid-cols-[minmax(0,1fr)_56px_64px_64px_96px] items-center gap-x-2";
 
 const MILESTONE_WORD = { active: "Active milestone", planned: "Planned", done: "Done" } as const;
@@ -392,29 +392,22 @@ interface GitInfo {
 /** Status and the last commits, refreshed every 30 s and when the window gets focus. Read-only. */
 function useGit(path: string): GitInfo | null {
   const [info, setInfo] = useState<GitInfo | null>(null);
-  const load = useCallback(async () => {
+  useEffect(() => {
+    setInfo(null);
     if (!api.isTauri()) {
       setInfo({ status: { isRepo: false, branch: null, upstream: null, ahead: 0, behind: 0, changes: 0 }, commits: [] });
       return;
     }
-    try {
-      const status = await api.gitStatus(path);
-      const commits = status.isRepo ? (await api.gitLog(path, null, COMMITS_SHOWN)).commits : [];
-      setInfo({ status, commits });
-    } catch (e) {
-      console.warn(`Couldn't read git for ${path}:`, e);
-    }
+    return refreshGit(
+      async () => {
+        const status = await api.gitStatus(path);
+        const commits = status.isRepo ? (await api.gitLog(path, null, COMMITS_SHOWN)).commits : [];
+        return { status, commits };
+      },
+      setInfo,
+      (e) => console.warn(`Couldn't read git for ${path}:`, e),
+    );
   }, [path]);
-  useEffect(() => {
-    setInfo(null);
-    load();
-    const id = setInterval(load, GIT_REFRESH_MS);
-    window.addEventListener("focus", load);
-    return () => {
-      clearInterval(id);
-      window.removeEventListener("focus", load);
-    };
-  }, [load]);
   return info;
 }
 
