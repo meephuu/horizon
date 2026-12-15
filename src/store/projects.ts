@@ -6,7 +6,6 @@ import {
   folderName,
   loadProject,
   newProjectMeta,
-  newRoadmapText,
   nextFreeColor,
   normalizePath,
   parseProjectMeta,
@@ -17,14 +16,24 @@ import {
   type ProjectColor,
   type ProjectType,
 } from "@/lib/projects/model";
-import { todayISO } from "@/lib/dates";
 import { useNav } from "./nav";
 
-/** A picked folder that has no `.horizon/` yet, waiting for the Add project dialog. */
+/** A picked folder that has no `.horizon/` yet, waiting for the Add Project modal. */
 export interface PendingFolder {
   path: string;
   name: string;
   color: ProjectColor;
+  /** What was found in it: git, stack, TODO.md / ROADMAP.md (src-tauri/src/inspect.rs). */
+  info: api.FolderInfo;
+}
+
+/** What the Add Project modal hands over. */
+export interface NewProjectDetails {
+  name: string;
+  type: ProjectType;
+  color: ProjectColor;
+  /** The text of the new roadmap.md (empty with one v0.1 milestone, or imported). */
+  roadmap: string;
 }
 
 type ProjectsState = {
@@ -43,10 +52,13 @@ type ProjectsState = {
   refresh: (path: string) => Promise<void>;
   /** Puts a project in after a save (or a reload during one). A load already running is ignored. */
   replaceProject: (project: Project) => void;
-  /** Opens the folder picker and adds the folder, or asks for details first if it's new to Horizon. */
+  /**
+   * Opens the folder picker and adds the folder, or asks for details first if it's new to Horizon. With the modal
+   * already open ("Change folder"), a cancelled pick keeps the folder it had.
+   */
   addFromPicker: () => Promise<void>;
-  /** Finishes adding the pending folder: creates `.horizon/` and lists it. */
-  confirmPending: (details: { name: string; type: ProjectType; color: ProjectColor }) => Promise<void>;
+  /** Finishes adding the pending folder: creates `.horizon/`, lists the project and opens it. Throws. */
+  confirmPending: (details: NewProjectDetails) => Promise<void>;
   cancelPending: () => void;
   /** Takes a project off the list. Its folder and files are left alone. */
   remove: (path: string) => Promise<void>;
@@ -143,26 +155,29 @@ export const useProjects = create<ProjectsState>((set, get) => {
         const path = normalizePath(picked);
         const existing = get().projects.find((p) => samePath(p.path, path));
         if (existing) {
+          set({ pending: null });
           useNav.getState().openProject(existing.path);
           return;
         }
-        const files = await api.readProject(path);
-        if (files.projectJson !== null) {
+        const info = await api.inspectFolder(path);
+        if (!info.exists) throw new Error(`The folder ${path} doesn't exist.`);
+        if (info.hasHorizon) {
+          set({ pending: null });
           await addToList(path);
           return;
         }
         const used = get().projects.map((p) => p.meta.color);
-        set({ pending: { path, name: folderName(path), color: nextFreeColor(used) } });
+        set({ pending: { path, name: folderName(path), color: nextFreeColor(used), info } });
       } catch (e) {
         set({ actionError: `Couldn't add the project: ${message(e)}` });
       }
     },
 
-    confirmPending: async ({ name, type, color }) => {
+    confirmPending: async ({ name, type, color, roadmap }) => {
       const pending = get().pending;
       if (!pending) return;
       const meta = newProjectMeta({ name, type, color }, crypto.randomUUID(), new Date());
-      await api.createProject(pending.path, JSON.stringify(meta, null, 2) + "\n", newRoadmapText(todayISO()));
+      await api.createProject(pending.path, JSON.stringify(meta, null, 2) + "\n", roadmap);
       await addToList(pending.path);
       set({ pending: null });
     },

@@ -17,6 +17,19 @@ export const writeRoadmap = (path: string, text: string, expected: string) =>
 export const createProject = (path: string, projectJson: string, roadmap: string) =>
   invoke<void>("create_project", { path, projectJson, roadmap });
 
+/** What the Add Project modal shows about a picked folder (src-tauri/src/inspect.rs). */
+export interface FolderInfo {
+  exists: boolean;
+  /** `.horizon/project.json` is already there. */
+  hasHorizon: boolean;
+  isGit: boolean;
+  /** e.g. ["Node", "Rust"], each once. */
+  stack: string[];
+  /** TODO.md / ROADMAP.md in the folder itself, with their text. */
+  importFiles: { name: string; text: string }[];
+}
+export const inspectFolder = (path: string) => invoke<FolderInfo>("inspect_folder", { path });
+
 /** Saves project.json only if it still has the text `expected`. */
 export const writeProjectJson = (path: string, text: string, expected: string) =>
   invoke<void>("write_project_json", { path, text, expected });
@@ -88,8 +101,16 @@ export const gitStatus = (path: string) => invoke<GitStatus>("git_status", { pat
 /** Whether git ignores `file` (relative to the project); null when it isn't a repo. Tracked files count as not ignored. */
 export const gitIgnores = (path: string, file: string) => invoke<boolean | null>("git_ignores", { path, file });
 
+/**
+ * For checking the app by automation, which can't drive the Windows folder picker: in `pnpm tauri dev` only,
+ * `VITE_PICK_FOLDER=C:/a|C:/b` answers the picker with these folders in turn (a release build ignores it).
+ */
+const devPicks: string[] = import.meta.env.DEV ? String(import.meta.env.VITE_PICK_FOLDER ?? "").split("|").filter(Boolean) : [];
+let devPickNext = 0;
+
 /** Native folder picker. `null` when cancelled. */
 export async function pickFolder(title = "Add a project folder"): Promise<string | null> {
+  if (devPicks.length) return devPicks[devPickNext++ % devPicks.length];
   const picked = await open({ directory: true, multiple: false, title });
   return typeof picked === "string" ? picked : null;
 }

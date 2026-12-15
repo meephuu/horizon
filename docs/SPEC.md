@@ -390,12 +390,13 @@ doesn't know are kept.
 #### Add Project modal
 1. **Pick folder** (native folder dialog).
 2. **Detect**: git repo? stack (package.json, pyproject.toml, Cargo.toml, go.mod, …)? existing `.horizon/`?
-   existing `TODO.md` / `ROADMAP.md`?
+   existing `TODO.md` / `ROADMAP.md`? The stack shows as tags and picks the starting type; it isn't saved.
    - If `.horizon/` already exists, the project is just added (shows "Existing Horizon project found").
 3. **Details**: name (defaults to the folder name) and color.
 4. **Roadmap start**: *Empty roadmap* (with one "v0.1" milestone) or *Import from TODO.md / ROADMAP.md*
    (turns existing checkboxes into tasks).
-5. **Claude integration**: the two toggles (both on by default, each with a "what this writes" note).
+5. **Claude integration**: the two toggles, each with a "what this writes" note. Session logging starts on, the
+   CLAUDE.md rule off (CLAUDE.md is often committed; decided 2026-12-15).
 6. **Add project** → creates the files and opens the project's Overview.
 
 ---

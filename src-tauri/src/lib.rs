@@ -2,6 +2,7 @@ mod claude;
 mod files;
 mod git;
 pub mod hook;
+mod inspect;
 mod watch;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -16,6 +17,7 @@ pub fn run() {
             files::read_project,
             files::write_roadmap,
             files::create_project,
+            inspect::inspect_folder,
             files::write_project_json,
             files::horizon_files,
             files::show_folder,

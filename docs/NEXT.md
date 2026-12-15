@@ -1,12 +1,12 @@
 # Horizon — Next steps
 
-> Last session: 2026-12-07. Step 3 is done. Step 4: the project **Activity**, **Overview** and **Settings** tabs and
-> the global **Settings** page are built and checked by hand; projects open on Overview.
+> Last session: 2026-12-15. Step 3 is done. Step 4: the project **Activity**, **Overview** and **Settings** tabs, the
+> global **Settings** page and the **Add Project modal** are built and checked by hand; projects open on Overview.
 
 ## Start here next time (Step 4: the next page)
-1. The next Step 4 page (Add Project modal, Welcome, empty states). Ask before building. Global Settings is done
-   (2026-12-07); its later bits: choosing another editor, a custom claude path / version check, and the N and Ctrl+1…9
-   shortcuts from SPEC 8.
+1. The next Step 4 page: **Welcome / first launch + Dashboard empty states** (one session; ask before building).
+   Add Project modal is done (2026-12-15). Global Settings is done (2026-12-07); its later bits: choosing another
+   editor, a custom claude path / version check, and the N and Ctrl+1…9 shortcuts from SPEC 8.
 Small leftovers: "You left off in…" and the project cards' "8 min ago" still use roadmap.md's save time, not the log;
 git commits aren't in the Dashboard's Recent activity; a **planned** milestone picked on the Overview shows a bare 0%
 line with the sun at the start and an empty space under it (maybe say "Not started yet").
@@ -433,7 +433,44 @@ Overview comes next.
   Checked with `pnpm tauri dev` + `HORIZON_CONFIG_DIR` (two scratch projects): `mv Alpha Alpha-moved` worked while the app
   ran; a hand edit to Beta's roadmap.md was reloaded and logged to its log.jsonl in under a second with no click; idle
   CPU ~0 ms over 10 s. Not checked: Relink on the moved folder (the Windows folder picker can't be automated).
-- [ ] Add Project modal
+- [x] **Add Project modal** (2026-12-15), `src/components/AddProjectDialog.tsx`:
+  - Decided first (all the recommended options): **one page**, no steps, no mockup; **import** TODO.md / ROADMAP.md;
+    **stack tags** shown in the modal and used to guess the type (nothing extra saved); Claude switches start with
+    **logging on, CLAUDE.md rules off** (CLAUDE.md is often committed). A folder that already has `.horizon/` is still
+    added at once without the modal.
+  - `src-tauri/src/inspect.rs` (2 tests): `inspect_folder(path)` → exists, has `.horizon/project.json`, git (`.git`
+    folder or file), stack from marker files (package.json → Node, Cargo.toml → Rust, pyproject.toml → Python, …) and
+    extensions in the folder and its direct subfolders (.tex → LaTeX, .blend → Blender, .kra → Krita, …; skips
+    node_modules, target, .git…, at most 2000 entries), and TODO.md / ROADMAP.md (any case, up to 1 MB) with their text.
+  - `src/lib/projects/importTodo.ts` (6 tests): `readTodo()` → `- [ ]` lines are tasks (`*`, `+`, `1.` too), indented
+    checkboxes their subtasks (deeper ones flattened), other indented lines the description; headings with tasks become
+    milestones, tasks before any heading or under a heading that only names the file ("# TODO", "# Roadmap") go in
+    "v0.1", groups with the same name merge; code blocks and HTML comments are skipped; `[x]` done, `[/]` in progress,
+    `[-]` / `[~]` cancelled; a trailing `{…}` that would read as attributes becomes `(…)`. `importedRoadmapText()` →
+    the usual format note + milestones (all done → done, the first other one active from today, the rest planned) with
+    IDs; it parses back without issues. `guessType()`: a code stack → Code, else LaTeX / Jupyter → Uni, else art or
+    music files → Creative, else Code.
+  - Modal: folder art + path (cut off at the start so the folder name shows) + **Change folder**; git / stack pills
+    ("No git repo or known project files found" otherwise); name, type, colour; **Roadmap**: Empty roadmap, or Import
+    from each file found (summary "6 tasks (1 done) and 2 subtasks in 3 milestones", the milestones listed when picked;
+    a file without checkboxes is shown greyed out); preselects the first file with tasks; **Claude Code** switches with
+    what each writes. Add project → creates `.horizon/`, lists and opens the project on Overview, then writes the hooks
+    / CLAUDE.md block if on (problems show as the page banner).
+  - The store's `addFromPicker` uses `inspect_folder`; `confirmPending` takes the roadmap text. While the modal fades
+    out it keeps showing the last folder.
+  - **Dev-only picker switch:** `VITE_PICK_FOLDER=C:/a|C:/b pnpm tauri dev` answers the folder picker with those
+    folders in turn (`pickFolder()` in api.ts; ignored in a release build), so automation can add projects.
+  - **Checked in the real app** (test copy, `HORIZON_CONFIG_DIR`, scratch folders): alpha-app (git + package.json +
+    Cargo.toml + TODO.md + a ROADMAP.md without checkboxes) showed git · Rust · Node, Code, Import from TODO.md
+    preselected, ROADMAP.md greyed out; Change folder → thesis (.tex) showed LaTeX, Uni, only Empty roadmap; → an empty
+    folder showed the "nothing found" line, Code; → a folder with `.horizon/` was added at once and opened. Adding
+    alpha-app renamed, crimson, rules on: roadmap.md imported exactly as planned, project.json `rule`/`hooks` true,
+    CLAUDE.md block + 3 hooks + `.horizon/.gitignore` written, TODO.md byte for byte unchanged. Thesis: empty v0.1,
+    type uni, hooks only. Fixed during the check: the path was cut off at the end (every folder looked the same), and
+    the path and tags went blank while the modal faded out. `cargo test`: 27. Vitest: 165.
+  - **Not checked:** the real Windows folder picker (same `open()` call as before); a folder that can't be read.
+  - Note: `pnpm test` also runs the tests in old `.claude/worktrees/*` copies (477 tests); `pnpm vitest run --exclude
+    ".claude/**"` runs only this checkout's.
 - [ ] Welcome / first launch
 - [x] **Global Settings** (2026-12-07), `src/pages/settings/SettingsPage.tsx`, opened from the sidebar or **Ctrl+,**:
   - Decided first (all the recommended options): Claude Code gets **where Claude opens + the prompt template** only
@@ -476,6 +513,8 @@ Overview comes next.
 - **Trying things without touching your real project list:** set `HORIZON_CONFIG_DIR` to another folder and Horizon
   reads/writes `config.json` there. To run a second copy next to an open `pnpm tauri dev`, also give it its own port and
   build folder: `CARGO_TARGET_DIR=<folder> HORIZON_CONFIG_DIR=<folder> pnpm tauri dev --config '{"build":{"devUrl":"http://localhost:1430","beforeDevCommand":"pnpm vite --port 1430 --strictPort --bypass-lock"}}'`.
+- **Adding projects by automation:** the Windows folder picker can't be driven, so start the dev app with
+  `VITE_PICK_FOLDER=C:/a|C:/b` (dev only) and each Add project / Change folder gets the next folder in the list.
 - **Vitest 5 needs Node 22+.** nvm is on Node 20.19 here, so `pnpm test` fails with `Map.groupBy is not a function`
   until you run `nvm use 22.14.0`.
 
