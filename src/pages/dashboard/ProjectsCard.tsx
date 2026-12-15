@@ -10,13 +10,13 @@ import { useNav } from "@/store/nav";
 
 const STATUS_NOTE = { paused: "Paused", done: "Done", archived: "Archived" } as const;
 
-function ProjectCard({ project, now }: { project: Project; now: number }) {
+function ProjectCard({ project, now, activeAt }: { project: Project; now: number; activeAt: number | null }) {
   const openProject = useNav((s) => s.openProject);
   const { meta } = project;
   const milestone = focusMilestone(project.roadmap);
   const progress = milestone && milestoneProgress(milestone);
   const subtitle = [meta.description, TYPE_LABEL[meta.type]].filter(Boolean).join(" · ");
-  const note = meta.status !== "active" ? STATUS_NOTE[meta.status] : project.roadmapModified ? timeAgo(project.roadmapModified, now) : null;
+  const note = meta.status !== "active" ? STATUS_NOTE[meta.status] : activeAt ? timeAgo(activeAt, now) : null;
 
   return (
     <article className="flex flex-col rounded-lg border border-border bg-background p-3 transition-colors duration-150 ease-out hover:border-border-strong">
@@ -55,7 +55,8 @@ function ProjectCard({ project, now }: { project: Project; now: number }) {
   );
 }
 
-export function ProjectsCard({ projects, now }: { projects: Project[]; now: number }) {
+/** `activeAt`: when each project last saw work (roadmap, log or commit), for the "8 min ago" line. */
+export function ProjectsCard({ projects, now, activeAt }: { projects: Project[]; now: number; activeAt: (p: Project) => number | null }) {
   const [tab, setTab] = useState<"active" | "all">("active");
   const [query, setQuery] = useState("");
   const active = projects.filter((p) => p.meta.status === "active");
@@ -104,7 +105,7 @@ export function ProjectsCard({ projects, now }: { projects: Project[]; now: numb
       {shown.length ? (
         <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
           {shown.map((p) => (
-            <ProjectCard key={p.path} project={p} now={now} />
+            <ProjectCard key={p.path} project={p} now={now} activeAt={activeAt(p)} />
           ))}
         </div>
       ) : (

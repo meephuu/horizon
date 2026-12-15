@@ -8,9 +8,13 @@
    the sidebar's per-project live dot (SPEC 5), the N and Ctrl+1…9 shortcuts (SPEC 8), "My tasks" / "Activity" /
    "Search" in the sidebar (still placeholders), a release build. Ask before building. Later bits of global Settings:
    choosing another editor, a custom claude path.
-Small leftovers: "You left off in…" and the project cards' "8 min ago" still use roadmap.md's save time, not the log;
-git commits aren't in the Dashboard's Recent activity; a **planned** milestone picked on the Overview shows a bare 0%
-line with the sun at the start and an empty space under it (maybe say "Not started yet").
+Small leftovers fixed 2026-12-15: "You left off in…", the project cards' times and the Focus card's pick use the
+latest of roadmap save, log event and commit (`lastActiveAt`, `useLastActive`, store/commits.ts reads 10 commits per
+project while the Dashboard is open, without stats); Recent activity lists commits (All and a new **Git** tab, author
+in "By", click opens the project's Activity tab); a planned milestone with nothing done says "Not started yet" on the
+Overview (· starts <date> · N tasks planned) instead of a 0% line. Also 2026-12-15: git and file reads are async
+(they froze the window: 4.6 s `git log --shortstat` in pvz), commit stats cached per hash. Not checked by hand: the
+Overview's "Not started yet" (the milestone menu needs a real mouse press).
 
 **3b-1: hooks write `log.jsonl`** (done 2026-12-06)
 1. ~~Decide first: committed or ignored?~~ **Decided 2026-12-06: ignored.** Horizon writes `.horizon/.gitignore`

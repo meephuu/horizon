@@ -111,7 +111,9 @@ function MilestoneCard({ project, roadmap, index, today }: { project: Project; r
   const status = milestoneStatus(m);
   const progress = milestoneProgress(m);
   const counts = statusCounts(m);
-  const timeline = milestoneTimeline(roadmap, m, project.meta.createdAt, today);
+  // A planned milestone with nothing done hasn't started: no line, pace or forecast yet (a sun at 0% read as "behind").
+  const notStarted = status === "planned" && progress.done === 0;
+  const timeline = notStarted ? null : milestoneTimeline(roadmap, m, project.meta.createdAt, today);
   const forecast = status !== "done" && timeline ? finishForecast(roadmap, m, project.meta.createdAt, today) : null;
 
   return (
@@ -154,7 +156,16 @@ function MilestoneCard({ project, roadmap, index, today }: { project: Project; r
         </div>
       </div>
 
-      {timeline ? (
+      {notStarted ? (
+        <div className="mt-auto pt-3">
+          <div className="h-px bg-border-strong" aria-hidden />
+          <p className="mt-2 text-2xs text-subtle">
+            Not started yet
+            {m.start && m.start > today ? ` · starts ${dateText(m.start, today)}` : ""}
+            {progress.total > 0 && ` · ${progress.total} task${progress.total === 1 ? "" : "s"} planned`}
+          </p>
+        </div>
+      ) : timeline ? (
         <HorizonLine
           t={timeline}
           percentDone={progress.percent}

@@ -17,6 +17,7 @@ import {
   dueSoon,
   focusMilestone,
   focusProject,
+  lastActiveAt,
   milestoneProgress,
   milestoneStart,
   milestoneTimeline,
@@ -173,6 +174,20 @@ describe("dashboard numbers", () => {
     const other = { ...loadProject("D:/p/b", files({ roadmap: "## A {#m1}\n" })), roadmapModified: 5000 };
     const paused = { ...project, path: "D:/p/c", roadmapModified: 9000, meta: { ...project.meta, status: "paused" as const } };
     expect(focusProject([project, other, paused])?.path).toBe("D:/p/horizon");
+  });
+
+  it("knows when a project last saw work: roadmap, log or commit", () => {
+    const p = { ...project, roadmapModified: 1000 };
+    expect(lastActiveAt(p)).toBe(1000);
+    expect(lastActiveAt(p, [{ t: 500 }, { t: 3000 }], [{ time: 2000 }])).toBe(3000);
+    expect(lastActiveAt(p, [{ t: 500 }], [{ time: 4000 }, { time: 100 }])).toBe(4000);
+    expect(lastActiveAt({ ...p, roadmapModified: null }, [], [])).toBeNull();
+  });
+
+  it("picks the focus project by when it last saw work, if told", () => {
+    const other = { ...loadProject("D:/p/b", files({ roadmap: "## A {#m1 status:active}\n- [ ] T\n" })), roadmapModified: 1 };
+    const recent = (p: { path: string }) => (p.path === "D:/p/b" ? 99_999_999_999_999 : 1);
+    expect(focusProject([project, other], recent)?.path).toBe("D:/p/b");
   });
 });
 

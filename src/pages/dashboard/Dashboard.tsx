@@ -4,6 +4,8 @@ import { FolderPlus } from "lucide-react";
 import { greeting, longDate, timeAgo, toISODate } from "@/lib/dates";
 import { focusProject } from "@/lib/projects/summary";
 import { useProjects } from "@/store/projects";
+import { useRecentCommits } from "@/store/commits";
+import { useLastActive } from "@/hooks/useLastActive";
 import { FocusCard } from "./FocusCard";
 import { ProjectsCard } from "./ProjectsCard";
 import { DueSoonCard } from "./DueSoonCard";
@@ -30,10 +32,13 @@ export function Dashboard() {
   const error = useProjects((s) => s.error);
   const projects = useProjects((s) => s.projects);
 
-  const lastTouched = [...projects]
-    .filter((p) => p.roadmapModified)
-    .sort((a, b) => (b.roadmapModified ?? 0) - (a.roadmapModified ?? 0))[0];
-  const focus = focusProject(projects);
+  useRecentCommits(projects);
+  const activeAt = useLastActive(projects);
+  // "You left off in…": the project with work most recently (roadmap, log or a commit), archived ones left out.
+  const lastTouched = projects
+    .filter((p) => p.meta.status !== "archived" && activeAt(p))
+    .sort((a, b) => (activeAt(b) ?? 0) - (activeAt(a) ?? 0))[0];
+  const focus = focusProject(projects, activeAt);
 
   return (
     <div className="max-w-[1640px] space-y-3 px-6 pt-5 pb-10">
@@ -44,7 +49,7 @@ export function Dashboard() {
             {lastTouched ? (
               <>
                 You left off in <span className="text-foreground">{lastTouched.meta.name}</span>{" "}
-                {timeAgo(lastTouched.roadmapModified!, now.getTime())}.
+                {timeAgo(activeAt(lastTouched)!, now.getTime())}.
               </>
             ) : (
               " "
@@ -74,10 +79,10 @@ export function Dashboard() {
             <CompletedCard projects={projects} now={now.getTime()} />
           </div>
 
-          <ProjectsCard projects={projects} now={now.getTime()} />
+          <ProjectsCard projects={projects} now={now.getTime()} activeAt={activeAt} />
 
           <div className="grid grid-cols-1 gap-3 min-[1180px]:grid-cols-12">
-            <ActivityCard projects={projects} now={now.getTime()} />
+            <ActivityCard projects={projects} focus={focus} now={now.getTime()} />
             <DueSoonCard projects={projects} today={today} />
           </div>
         </>

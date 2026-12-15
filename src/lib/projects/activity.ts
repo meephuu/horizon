@@ -67,7 +67,17 @@ export function parseLog(text: string): LogEvent[] {
 
 // ── Recent activity ────────────────────────────────────────────────────────
 
-export type ActivityKind = "ticked" | "started" | "completed" | "reopened" | "cancelled" | "added" | "deleted" | "milestone" | "session";
+export type ActivityKind =
+  | "ticked"
+  | "started"
+  | "completed"
+  | "reopened"
+  | "cancelled"
+  | "added"
+  | "deleted"
+  | "milestone"
+  | "session"
+  | "commit";
 
 export interface ActivityItem {
   kind: ActivityKind;
@@ -86,6 +96,19 @@ export interface ActivityItem {
   task?: { id?: string; title: string };
   /** A Claude session that hasn't ended yet. */
   live?: boolean;
+  /** A commit's author, shown in place of "You" / "Claude". */
+  by?: string;
+}
+
+/** What the Dashboard's activity list can show: everything, one side of the log, or only commits. */
+export type ActivityFilter = Source | "all" | "git";
+
+/** The fields of a git commit that the activity list needs (see api.Commit). */
+export interface CommitLike {
+  short: string;
+  time: number;
+  author: string;
+  subject: string;
 }
 
 const STATUS_VERB: Record<TaskStatus, [ActivityKind, string]> = {
@@ -203,12 +226,22 @@ export function activityItems(events: LogEvent[], path: string, now: number): Ac
 }
 
 /** The newest `limit` rows across projects, optionally only Claude's or only yours. */
-export function recentActivity(logs: { path: string; events: LogEvent[] }[], now: number, filter: Source | "all", limit: number): ActivityItem[] {
-  return logs
-    .flatMap((l) => activityItems(l.events, l.path, now))
-    .filter((i) => filter === "all" || i.source === filter)
-    .sort((a, b) => b.t - a.t)
-    .slice(0, limit);
+export function recentActivity(
+  logs: { path: string; events: LogEvent[] }[],
+  now: number,
+  filter: ActivityFilter,
+  limit: number,
+  commits: { path: string; commits: readonly CommitLike[] }[] = [],
+): ActivityItem[] {
+  const fromLogs = filter === "git" ? [] : logs.flatMap((l) => activityItems(l.events, l.path, now)).filter((i) => filter === "all" || i.source === filter);
+  const fromGit = filter === "all" || filter === "git" ? commits.flatMap((c) => c.commits.map((x) => commitItem(x, c.path))) : [];
+  return [...fromLogs, ...fromGit].sort((a, b) => b.t - a.t).slice(0, limit);
+}
+
+/** A commit as an activity row: "Commit <subject> · <short hash>", by its author. Commits aren't in the log. */
+function commitItem(c: CommitLike, path: string): ActivityItem {
+  // Git may know the author, not whether Claude wrote it, so it counts as the person's.
+  return { kind: "commit", t: c.time, source: "user", path, verb: "Commit", subject: c.subject, context: c.short, by: c.author };
 }
 
 // ── Tasks completed ────────────────────────────────────────────────────────

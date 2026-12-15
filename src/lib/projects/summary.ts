@@ -89,14 +89,24 @@ export function nextTasks(m: Milestone, count: number): Task[] {
 }
 
 /**
- * The project to put in the focus card: the active project you changed most recently that has an
- * active milestone; if none has one, the most recently changed active project. Projects with a
- * problem (e.g. a roadmap.md with errors) are left out.
+ * When a project last saw work (ms), or null: the latest of roadmap.md's save, its log's newest event (you or
+ * Claude) and its newest commit. Logs are oldest first; commits newest first.
  */
-export function focusProject(projects: Project[]): Project | null {
+export function lastActiveAt(project: Project, events?: readonly { t: number }[], commits?: readonly { time: number }[]): number | null {
+  const times = [project.roadmapModified ?? 0, events?.length ? events[events.length - 1].t : 0, commits?.[0]?.time ?? 0];
+  const latest = Math.max(...times);
+  return latest > 0 ? latest : null;
+}
+
+/**
+ * The project to put in the focus card: the active project with work most recently (`activeAt`, by default
+ * roadmap.md's save time) that has an active milestone; if none has one, the most recent active project.
+ * Projects with a problem (e.g. a roadmap.md with errors) are left out.
+ */
+export function focusProject(projects: Project[], activeAt: (p: Project) => number | null = (p) => p.roadmapModified): Project | null {
   const active = projects
     .filter((p) => p.meta.status === "active" && p.roadmap && !p.problem)
-    .sort((a, b) => (b.roadmapModified ?? 0) - (a.roadmapModified ?? 0));
+    .sort((a, b) => (activeAt(b) ?? 0) - (activeAt(a) ?? 0));
   return active.find((p) => focusMilestone(p.roadmap)) ?? active[0] ?? null;
 }
 

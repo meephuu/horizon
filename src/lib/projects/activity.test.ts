@@ -110,6 +110,17 @@ describe("recentActivity", () => {
     expect(recentActivity(logs, at(8), "user", 8).map((r) => `${r.path}:${r.subject}`)).toEqual(["b:C", "a:A"]);
     expect(recentActivity(logs, at(8), "claude", 8).map((r) => r.subject)).toEqual(["B"]);
   });
+
+  it("puts commits in All and Git, not in You or Claude", () => {
+    const logs = [{ path: "a", events: parseLog(line({ ts: iso(at(7, 9)), source: "user", type: "task_added", title: "A" })) }];
+    const commits = [{ path: "b", commits: [{ short: "abc1234", time: at(7, 12), author: "Phu", subject: "Fix the sun" }] }];
+    const all = recentActivity(logs, at(8), "all", 8, commits);
+    expect(all.map((r) => r.subject)).toEqual(["Fix the sun", "A"]);
+    expect(all[0]).toMatchObject({ kind: "commit", verb: "Commit", context: "abc1234", by: "Phu", path: "b" });
+    expect(recentActivity(logs, at(8), "git", 8, commits).map((r) => r.subject)).toEqual(["Fix the sun"]);
+    expect(recentActivity(logs, at(8), "user", 8, commits).map((r) => r.subject)).toEqual(["A"]);
+    expect(recentActivity(logs, at(8), "claude", 8, commits)).toEqual([]);
+  });
 });
 
 describe("completedPerWeek", () => {

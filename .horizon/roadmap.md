@@ -45,6 +45,8 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] Add Project modal with stack detection and TODO.md import {#t21}
 - [x] Welcome page, Claude check and Dashboard empty states {#t22 tags:dashboard}
 - [x] Keep the sun's glow inside the progress line {#t23 tags:design}
+- [x] Custom colour picker for projects {#t47 tags:design}
+  A sixth swatch opens Horizon's own picker (square, hue bar, hex); in Add Project and project Settings.
 
 ## v0.1 {#m1 status:active start:2026-12-04}
 
@@ -56,10 +58,10 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [ ] Claude desktop app and Terminal as where Claude opens
   - [ ] Start Claude from the Dashboard's empty Claude tab
   - [ ] A PC without VS Code: the red notes and the Claude check
-- [ ] "You left off in…" and project card times from log.jsonl {#t26 tags:dashboard}
+- [x] "You left off in…" and project card times from log.jsonl {#t26 tags:dashboard}
   They still use roadmap.md's save time.
-- [ ] Git commits in the Dashboard's Recent activity {#t27 tags:dashboard}
-- [ ] A planned milestone on Overview says "Not started yet" {#t28}
+- [x] Git commits in the Dashboard's Recent activity {#t27 tags:dashboard}
+- [x] A planned milestone on Overview says "Not started yet" {#t28}
   Today it shows a bare 0% line with the sun at the start.
 - [ ] Live dot per project in the sidebar {#t29 tags:claude}
   SPEC 5: pulsing while a Claude session is live in that project.

@@ -4,6 +4,7 @@ import {
   CircleCheck,
   CircleSlash,
   Flag,
+  GitCommitHorizontal,
   Play,
   Plus,
   RotateCcw,
@@ -13,15 +14,14 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { shortAgo } from "@/lib/dates";
-import { recentActivity, type ActivityItem, type ActivityKind } from "@/lib/projects/activity";
-import type { Source } from "@/lib/projects/changes";
+import { recentActivity, type ActivityFilter, type ActivityItem, type ActivityKind } from "@/lib/projects/activity";
 import { colorHex, type Project } from "@/lib/projects/model";
 import { findTaskRef } from "@/lib/roadmap";
 import { useActivity } from "@/store/activity";
+import { useCommits } from "@/store/commits";
 import { useNav } from "@/store/nav";
 import { showRoadmap, useRoadmapView } from "@/store/roadmapView";
 import { openClaude } from "@/store/claude";
-import { focusProject } from "@/lib/projects/summary";
 import { Button } from "@/components/ui/button";
 import { TurnOnLogging } from "@/pages/project/TurnOnLogging";
 import { EmptyBox } from "./EmptyBox";
@@ -29,18 +29,22 @@ import { EmptyBox } from "./EmptyBox";
 const MAX_ROWS = 8;
 
 /** The project an empty card's button acts on: the Focus card's, else the first active one that can be edited. */
-function targetProject(projects: Project[]): Project | undefined {
-  return focusProject(projects) ?? projects.find((p) => p.meta.status === "active" && !p.problem);
+function targetProject(projects: Project[], focus: Project | null): Project | undefined {
+  return focus ?? projects.find((p) => p.meta.status === "active" && !p.problem);
 }
 
 /**
  * Nothing to list yet (decided 2026-12-15: one line and one action). Claude's tab offers to log its sessions where that's
  * off, else to start Claude; the others open a roadmap, where task changes happen.
  */
-function EmptyActivity({ projects, filter }: { projects: Project[]; filter: Filter }) {
+function EmptyActivity({ projects, focus, filter }: { projects: Project[]; focus: Project | null; filter: Filter }) {
   const openProject = useNav((s) => s.openProject);
-  const target = targetProject(projects);
+  const target = targetProject(projects, focus);
   const [opening, setOpening] = useState(false);
+
+  if (filter === "git") {
+    return <EmptyBox>No commits yet. Commits in your projects' git repos show up here.</EmptyBox>;
+  }
 
   if (filter === "claude") {
     const unlogged = projects.find((p) => p.meta.status === "active" && !p.meta.claude.hooks && p.problem?.kind !== "missing-folder");
@@ -111,13 +115,15 @@ const ICON: Record<ActivityKind, LucideIcon> = {
   deleted: Trash2,
   milestone: Flag,
   session: SquareTerminal,
+  commit: GitCommitHorizontal,
 };
 
-type Filter = Source | "all";
+type Filter = ActivityFilter;
 const FILTERS: [Filter, string][] = [
   ["all", "All"],
   ["claude", "Claude"],
   ["user", "You"],
+  ["git", "Git"],
 ];
 
 function Row({ item, project, now }: { item: ActivityItem; project: Project; now: number }) {
@@ -126,6 +132,8 @@ function Row({ item, project, now }: { item: ActivityItem; project: Project; now
 
   const open = () => {
     openProject(project.path);
+    // A commit opens the project's Activity tab, where its commits are listed with their files.
+    if (item.kind === "commit") return useRoadmapView.getState().update(project.path, () => ({ tab: "activity" }));
     const ref = item.task && findTaskRef(project.roadmap, item.task);
     if (!ref) return;
     const view = useRoadmapView.getState();
@@ -148,15 +156,15 @@ function Row({ item, project, now }: { item: ActivityItem; project: Project; now
             {item.verb}
             {item.kind === "session" ? " · " : " "}
             <span className="text-foreground">{item.subject}</span>
-            {item.context && <span className="text-subtle"> · {item.context}</span>}
+            {item.context && <span className={cn("text-subtle", item.kind === "commit" && "font-mono")}> · {item.context}</span>}
           </span>
         </span>
         <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
           <span className="size-1.5 flex-none rounded-full" style={{ background: colorHex(project.meta.color) }} />
           <span className="truncate">{project.meta.name}</span>
         </span>
-        <span className={cn("flex items-center gap-1.5", item.source === "claude" ? "text-ember" : "text-muted-foreground")}>
-          {item.source === "claude" ? "Claude" : "You"}
+        <span className={cn("flex min-w-0 items-center gap-1.5", item.source === "claude" ? "text-ember" : "text-muted-foreground")}>
+          <span className="truncate">{item.by ?? (item.source === "claude" ? "Claude" : "You")}</span>
           {item.live && <span className="live" aria-label="Session live" />}
         </span>
         <span className="text-right text-2xs text-subtle">{shortAgo(item.t, now)}</span>
@@ -165,9 +173,11 @@ function Row({ item, project, now }: { item: ActivityItem; project: Project; now
   );
 }
 
-export function ActivityCard({ projects, now }: { projects: Project[]; now: number }) {
+/** `focus`: the Focus card's project, which the empty state's button acts on. */
+export function ActivityCard({ projects, focus, now }: { projects: Project[]; focus: Project | null; now: number }) {
   const [filter, setFilter] = useState<Filter>("all");
   const logs = useActivity((s) => s.logs);
+  const commits = useCommits((s) => s.commits);
   const byPath = useMemo(() => new Map(projects.map((p) => [p.path, p])), [projects]);
   const items = useMemo(
     () =>
@@ -176,10 +186,11 @@ export function ActivityCard({ projects, now }: { projects: Project[]; now: numb
         now,
         filter,
         MAX_ROWS,
+        projects.flatMap((p) => (commits[p.path]?.length ? [{ path: p.path, commits: commits[p.path]! }] : [])),
       ),
-    [projects, logs, now, filter],
+    [projects, logs, commits, now, filter],
   );
-  const loaded = projects.some((p) => logs[p.path]);
+  const loaded = projects.some((p) => logs[p.path] || commits[p.path]);
 
   return (
     <section className="card p-4 min-[1180px]:col-span-8" aria-labelledby="activity-title">
@@ -220,7 +231,7 @@ export function ActivityCard({ projects, now }: { projects: Project[]; now: numb
           </ul>
         </>
       ) : (
-        loaded && <EmptyActivity projects={projects} filter={filter} />
+        loaded && <EmptyActivity projects={projects} focus={focus} filter={filter} />
       )}
     </section>
   );
