@@ -50,7 +50,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 
 ## v0.1 {#m1 status:active start:2026-12-04}
 
-- [ ] Release build: installer and app icon {#t24 priority:high tags:release}
+- [x] Release build: installer and app icon {#t24 priority:high tags:release}
   `pnpm tauri build`; check the installed app finds VS Code and fixes the hook paths.
 - [ ] Hand check before release {#t25 priority:high tags:release}
   Things only a person can try (see docs/NEXT.md, "Not checked").
@@ -63,21 +63,20 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] Git commits in the Dashboard's Recent activity {#t27 tags:dashboard}
 - [x] A planned milestone on Overview says "Not started yet" {#t28}
   Today it shows a bare 0% line with the sun at the start.
-- [ ] Live dot per project in the sidebar {#t29 tags:claude}
+- [x] Live dot per project in the sidebar {#t29 tags:claude}
   SPEC 5: pulsing while a Claude session is live in that project.
-- [ ] Shortcuts: N for a new task, Ctrl+1…9 to open a project {#t30}
+- [x] Shortcuts: N for a new task, Ctrl+1…9 to open a project {#t30}
   SPEC 8.
-- [ ] My tasks page {#t31}
-  Still a placeholder in the sidebar.
-- [ ] Activity page across all projects {#t32}
-  Still a placeholder in the sidebar.
+- [x] My tasks page {#t31}
+- [x] Activity page across all projects {#t32}
+- [x] Search: a Ctrl+K popup for projects and tasks {#t48}
 - [ ] A new Claude tab can land in the wrong VS Code window {#t33 tags:claude}
   The vscode:// link goes to the VS Code window in front.
 - [ ] Turning hooks off leaves an empty .claude folder {#t34 priority:low tags:claude}
-- [ ] Settings: choose another editor, custom claude path {#t35 priority:low tags:settings}
 
 ## v0.2 {#m6 status:planned}
 
+- [ ] Settings: choose another editor, custom claude path {#t35 priority:low tags:settings}
 - [ ] Timeline view in the Roadmap {#t36}
   Milestones on a time axis, with a "today" line.
 - [ ] Notes tab per project {#t37}
@@ -85,7 +84,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [ ] Claude panel {#t38 tags:claude}
   Chat about the current project ("break this task down", "what's left?").
 - [ ] Command palette (Ctrl+K) {#t39}
-  Also takes over the sidebar's Search placeholder.
+  Grows from v0.1's Ctrl+K search popup (commands as well as projects and tasks).
 - [ ] Draft a roadmap with Claude {#t40 tags:claude}
   From a README or a rough idea.
 
