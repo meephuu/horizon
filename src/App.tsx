@@ -84,14 +84,24 @@ export default function App() {
     mainRef.current?.scrollTo({ top: 0 });
   }, [page, projectPath]);
 
-  // Ctrl+, opens Settings (docs/SPEC.md → 8), from anywhere.
+  // Ctrl+, opens Settings and Ctrl+1…9 jumps to the sidebar's projects 1–9 (docs/SPEC.md → 8), from anywhere.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "," && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      // e.code, so it works whatever the keyboard layout (e.g. Thai) types for these keys.
+      const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
+      if (e.key === ",") {
         e.preventDefault();
         // Leave a field first, so what you typed there saves.
         (document.activeElement as HTMLElement | null)?.blur();
         useNav.getState().go("settings");
+      } else if (digit) {
+        e.preventDefault();
+        // The same list, in the same order, as the sidebar's Projects.
+        const target = useProjects.getState().projects.filter((p) => p.meta.status !== "archived")[Number(digit) - 1];
+        if (!target) return;
+        (document.activeElement as HTMLElement | null)?.blur();
+        useNav.getState().openProject(target.path);
       }
     };
     window.addEventListener("keydown", onKey);

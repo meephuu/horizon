@@ -491,7 +491,7 @@ and `horizon-logo-glow.svg` on the Welcome page. The logo's horizontal line insp
 | `Ctrl+,` | Settings |
 
 Built so far (2026-12-07): `Esc`, `Ctrl+,`, and in the Roadmap `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y` and `Alt+arrows`
-to move the focused task. `N` and `Ctrl+1…9` come later.
+to move the focused task. `N` and `Ctrl+1…9` built 2026-12-16.
 
 ---
 

@@ -56,7 +56,11 @@ function NavLink({
   );
 }
 
-function ProjectLink({ project }: { project: Project }) {
+function ProjectLink({ project, index }: { project: Project; index: number }) {
+  const logs = useActivity((s) => s.logs[project.path]);
+  const now = useNow().getTime();
+  // A Claude session is live in this project (docs/SPEC.md → 5): a small pulsing dot beside the name.
+  const live = useMemo(() => liveSessionRow(logs ?? [], now) !== null, [logs, now]);
   const active = useNav((s) => s.page === "project" && s.projectPath === project.path);
   const openProject = useNav((s) => s.openProject);
   const remove = useProjects((s) => s.remove);
@@ -82,11 +86,12 @@ function ProjectLink({ project }: { project: Project }) {
           <button
             className={cn(navItem, (paused || done) && "text-subtle", active && navItemActive)}
             aria-current={active ? "page" : undefined}
-            title={project.problem ? problemText(project.problem) : project.path}
+            title={project.problem ? problemText(project.problem) : index < 9 ? `${project.path}  (Ctrl+${index + 1})` : project.path}
             onClick={() => openProject(project.path)}
           >
             <ProjectFolderIcon color={project.meta.color} muted={paused || done} />
             <span className="flex-1 truncate">{project.meta.name}</span>
+            {live && <span className="live" aria-label="Claude session live" />}
             {trailing}
           </button>
         </ContextMenu.Trigger>
@@ -197,8 +202,8 @@ export function Sidebar() {
         </div>
         {listed.length > 0 ? (
           <ul className="space-y-px">
-            {listed.map((p) => (
-              <ProjectLink key={p.path} project={p} />
+            {listed.map((p, i) => (
+              <ProjectLink key={p.path} project={p} index={i} />
             ))}
           </ul>
         ) : (

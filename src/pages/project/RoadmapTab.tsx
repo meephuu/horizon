@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ChevronDown, Columns3, Flag, List, Plus, Redo2, Search, Undo2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { todayISO } from "@/lib/dates";
@@ -84,6 +84,22 @@ export function RoadmapTab({ project }: { project: Project }) {
 
   useUndoKeys(path, !readOnly);
 
+  // N: new task (docs/SPEC.md → 8). Not while typing, and not while a drawer, menu or dialog is open.
+  const canAddTask = !readOnly && roadmap.milestones.length > 0;
+  useEffect(() => {
+    if (!canAddTask) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "KeyN" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || t.closest("input, textarea, select"))) return;
+      if (document.querySelector('[role="dialog"], [role="menu"], [role="alertdialog"]')) return;
+      e.preventDefault();
+      newTaskRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canAddTask]);
+
   const focus = focusMilestone(roadmap);
   const focusIndex = focus ? roadmap.milestones.indexOf(focus) : 0;
   const boardIndex =
@@ -95,6 +111,9 @@ export function RoadmapTab({ project }: { project: Project }) {
     const index = view.mode === "board" ? boardIndex : focusIndex;
     update(path, (v) => ({ open: { ...v.open, [index]: true }, addTask: { milestone: index, n: (v.addTask?.n ?? 0) + 1 } }));
   };
+
+  const newTaskRef = useRef(newTask);
+  newTaskRef.current = newTask;
 
   const toggle = (list: string[], value: string) => (list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
 
@@ -292,7 +311,7 @@ export function RoadmapTab({ project }: { project: Project }) {
               <Flag strokeWidth={1.75} />
               Milestone
             </Button>
-            <Button onClick={newTask} disabled={roadmap.milestones.length === 0}>
+            <Button onClick={newTask} disabled={roadmap.milestones.length === 0} title="New task (N)">
               <Plus strokeWidth={1.75} />
               Task
             </Button>

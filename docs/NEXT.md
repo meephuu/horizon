@@ -3,11 +3,19 @@
 > Last session: 2026-12-15. Step 3 is done. **Step 4 is done**: the project Activity, Overview and Settings tabs, the
 > global Settings page, the Add Project modal, Welcome and the Dashboard empty states are built and checked by hand.
 
-## Start here next time (Step 4: the next page)
-1. Step 4 (the MVP pages) is done. Next: decide what comes before the v0.1 release (SPEC 9): e.g. the leftovers below,
-   the sidebar's per-project live dot (SPEC 5), the N and Ctrl+1…9 shortcuts (SPEC 8), "My tasks" / "Activity" /
-   "Search" in the sidebar (still placeholders), a release build. Ask before building. Later bits of global Settings:
-   choosing another editor, a custom claude path.
+## Start here next time (Step 5: before the v0.1 release)
+Decided 2026-12-16, in this order:
+1. [x] **Small polish** (built and checked by hand 2026-12-16): the sidebar's per-project live dot (SPEC 5),
+   `N` in the Roadmap (skipped while typing or while a drawer/menu/dialog is open) and `Ctrl+1…9` (sidebar order,
+   archived left out; uses `e.code`, so it works on a Thai layout too; the project link's tooltip shows its key).
+   Checked with two scratch projects (`HORIZON_CONFIG_DIR`): a live session in Beta's log showed the dot (an empty
+   session shows nothing, like the Claude box); Ctrl+2 / Ctrl+1 opened Beta / Alpha, Ctrl+9 did nothing; N opened and
+   focused the add field in List and Board, and did nothing with the Task drawer open. Not seen: the tooltip (a native
+   one, outside what the check can capture).
+2. [ ] **Sidebar pages, simple versions**: **My tasks** (in-progress + todo tasks across projects, grouped by project),
+   **Activity** (Recent activity as a full page with filters), **Search** (find tasks and projects by name).
+3. [ ] **Release build**: a Windows installer (Tauri bundle), check it runs outside dev (hooks' `horizon.exe` path etc.).
+Later (v0.2 or after): global Settings' other editor choice and custom claude path.
 Small leftovers fixed 2026-12-15: "You left off in…", the project cards' times and the Focus card's pick use the
 latest of roadmap save, log event and commit (`lastActiveAt`, `useLastActive`, store/commits.ts reads 10 commits per
 project while the Dashboard is open, without stats); Recent activity lists commits (All and a new **Git** tab, author
