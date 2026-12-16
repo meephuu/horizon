@@ -52,6 +52,9 @@ Decided 2026-12-16, in this order:
    `%LOCALAPPDATA%\Microsoft\Windows\Explorer\iconcache_*.db`, and starting Explorer again (run it from the user's
    own terminal, not Claude's shell, which sees a private AppData).
 Later (v0.2 or after): global Settings' other editor choice and custom claude path.
+**Claude skill (2026-12-16):** a personal skill at `C:\Users\phu_a\.claude\skills\horizon\SKILL.md` (outside the repo)
+tells every Claude session what `.horizon/` holds, the roadmap format, how to update tasks and how to draft a roadmap
+for an existing project. Keep it in step with SPEC 3 when the format changes. v0.2 task #t49: Horizon installs it.
 Small leftovers fixed 2026-12-15: "You left off in…", the project cards' times and the Focus card's pick use the
 latest of roadmap save, log event and commit (`lastActiveAt`, `useLastActive`, store/commits.ts reads 10 commits per
 project while the Dashboard is open, without stats); Recent activity lists commits (All and a new **Git** tab, author
