@@ -52,6 +52,13 @@ Decided 2026-12-16, in this order:
    `%LOCALAPPDATA%\Microsoft\Windows\Explorer\iconcache_*.db`, and starting Explorer again (run it from the user's
    own terminal, not Claude's shell, which sees a private AppData).
 Later (v0.2 or after): global Settings' other editor choice and custom claude path.
+**Fixed 2026-12-16 (after the v0.1 install):** when a save gave Claude's new milestones their IDs, every task in them
+was logged as "moved to another milestone" (41 fake rows in pvz's Activity). `taskChanges` now treats a milestone that
+only gained its ID (same title) as the same one, like `milestoneChanges` already did; test added. The 41 lines were
+removed from pvz's `log.jsonl` (backup in the session scratchpad). The installed v0.1 still has the bug until rebuilt.
+Also seen: Horizon's own saves are always logged as "You" (right for ticks made in the app), and the Horizon repo
+has Log Claude's sessions off, so Claude's work here counts as the user's.
+
 **Claude skill (2026-12-16):** a personal skill at `C:\Users\phu_a\.claude\skills\horizon\SKILL.md` (outside the repo)
 tells every Claude session what `.horizon/` holds, the roadmap format, how to update tasks and how to draft a roadmap
 for an existing project. Keep it in step with SPEC 3 when the format changes. v0.2 task #t49: Horizon installs it.

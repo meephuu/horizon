@@ -25,6 +25,9 @@ const tasksOf = (r: Roadmap): Placed[] =>
 const subtasksOf = (t: Task) => t.body.flatMap((b) => (b.kind === "subtask" ? [b] : []));
 const descriptionOf = (t: Task) => t.body.flatMap((b) => (b.kind === "desc" ? [b.text] : [])).join("\n");
 const milestoneKey = (m: Milestone) => m.id ?? `title:${m.title}`;
+/** The same milestone: same ID, or the same title while one side has no ID yet (Horizon just gave it one). */
+const sameMilestone = (b: Milestone, a: Milestone) =>
+  milestoneKey(b) === milestoneKey(a) || ((!b.id || !a.id) && b.title.trim() === a.title.trim());
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /**
@@ -66,7 +69,7 @@ function taskChanges([b, a]: [Placed, Placed]): RoadmapChange[] {
   if (taskPriority(b.task) !== taskPriority(a.task)) fields.push("priority");
   if ((b.task.due ?? "") !== (a.task.due ?? "")) fields.push("due");
   if (!sameList(b.task.tags, a.task.tags)) fields.push("tags");
-  if (milestoneKey(b.milestone) !== milestoneKey(a.milestone)) fields.push("milestone");
+  if (!sameMilestone(b.milestone, a.milestone)) fields.push("milestone");
   if (descriptionOf(b.task) !== descriptionOf(a.task)) fields.push("description");
 
   // Ticking a subtask gets its own event; any other subtask change (added, renamed, unticked…) is an edit.

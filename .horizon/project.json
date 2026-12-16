@@ -1,13 +1,13 @@
 {
   "version": 1,
   "id": "956e8d44-243c-4105-acc7-779f719ba480",
-  "name": "horizon",
+  "name": "Horizon",
   "color": "crimson",
   "type": "code",
   "status": "active",
   "createdAt": "2026-12-04T13:55:47Z",
   "claude": {
     "rule": false,
-    "hooks": false
+    "hooks": true
   }
 }

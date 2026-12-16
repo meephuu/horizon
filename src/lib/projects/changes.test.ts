@@ -62,6 +62,13 @@ describe("roadmapChanges", () => {
     expect(changes(claude, saved)).toEqual([{ type: "task_status", taskId: "t5", title: "Added by Claude", from: "todo", to: "done" }]);
   });
 
+  it("doesn't count a milestone getting its ID as its tasks moving", () => {
+    // Claude adds a milestone without an ID; Horizon's next save gives it and its tasks IDs (seen in pvz 2026-12-16).
+    const claude = BASE + "\n## Zombies {status:done}\n- [x] Conehead\n- [ ] Buckethead\n";
+    const saved = BASE + "\n## Zombies {#m3 status:done}\n- [x] Conehead {#t5}\n- [x] Buckethead {#t6}\n";
+    expect(changes(claude, saved)).toEqual([{ type: "task_status", taskId: "t6", title: "Buckethead", from: "todo", to: "done" }]);
+  });
+
   it("reports milestone changes", () => {
     const after = BASE.replace("## v0.1 {#m1 status:active due:2026-12-20}", "## v0.1 MVP {#m1 status:done due:2026-12-20}")
       .replace("## v0.2 {#m2}\n- [ ] Chat panel {#t4}\n", "")
