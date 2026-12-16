@@ -43,7 +43,7 @@ import { useRoadmapView } from "@/store/roadmapView";
 import { TurnOnLogging } from "./TurnOnLogging";
 
 /** Days shown at first, and added by "Load older activity". */
-const PAGE_DAYS = 14;
+export const PAGE_DAYS = 14;
 /** Files listed per session before "+ N more files". */
 const FILES_SHOWN = 6;
 const ROW = "grid grid-cols-[92px_16px_minmax(0,1fr)_auto] items-center gap-x-2.5";
@@ -63,7 +63,7 @@ const hoursText = (ms: number) => {
 };
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-function dayHeading(day: string, today: string): ReactNode {
+export function dayHeading(day: string, today: string): ReactNode {
   const [y, m, d] = day.split("-").map(Number);
   const date = new Date(y, m - 1, d);
   const long = `${WEEKDAYS[date.getDay()]}, ${shortDate(day)}${y !== Number(today.slice(0, 4)) ? `, ${y}` : ""}`;
@@ -176,7 +176,20 @@ function SessionDetails({ session, openTask }: { session: SessionRow; openTask: 
   );
 }
 
-function SessionItem({ session, open, onToggle, openTask }: { session: SessionRow; open: boolean; onToggle: () => void; openTask: (line: TaskLine) => void }) {
+/** `tag`: which project the row is from, on the Activity page. */
+export function SessionItem({
+  session,
+  open,
+  onToggle,
+  openTask,
+  tag,
+}: {
+  session: SessionRow;
+  open: boolean;
+  onToggle: () => void;
+  openTask: (line: TaskLine) => void;
+  tag?: ReactNode;
+}) {
   return (
     <li className="rounded-sm bg-muted">
       <button type="button" aria-expanded={open} onClick={onToggle} className={cn(ROW, "w-full rounded-sm px-2.5 py-2 text-left hover:bg-border")}>
@@ -185,6 +198,7 @@ function SessionItem({ session, open, onToggle, openTask }: { session: SessionRo
         </span>
         <Terminal className="size-4 text-ember" strokeWidth={1.75} />
         <span className="flex min-w-0 items-center gap-2">
+          {tag}
           <span className="flex-none text-ember">Claude session</span>
           {session.live && (
             <span className="flex flex-none items-center gap-1.5 rounded-full border border-border-strong px-1.5 text-2xs text-muted-foreground">
@@ -206,14 +220,15 @@ function SessionItem({ session, open, onToggle, openTask }: { session: SessionRo
   );
 }
 
-function EventItem({ line, onOpen }: { line: TaskLine; onOpen: () => void }) {
+export function EventItem({ line, onOpen, tag }: { line: TaskLine; onOpen: () => void; tag?: ReactNode }) {
   const Icon = LINE_ICON[line.icon];
   return (
     <li>
       <button type="button" disabled={!line.task} onClick={onOpen} className={cn(ROW, "w-full rounded-sm bg-muted px-2.5 py-2 text-left enabled:hover:bg-border")}>
         <span className="font-mono text-2xs text-subtle">{clock(line.t)}</span>
         <Icon className="size-4 text-muted-foreground" strokeWidth={1.75} />
-        <span className="flex min-w-0 text-muted-foreground">
+        <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+          {tag}
           <LineText line={line} who />
         </span>
         <span className={cn("text-2xs", line.source === "claude" ? "text-ember" : "text-subtle")}>{line.source === "claude" ? "Claude" : "You"}</span>
@@ -222,13 +237,16 @@ function EventItem({ line, onOpen }: { line: TaskLine; onOpen: () => void }) {
   );
 }
 
-function CommitItem({ commit, branch }: { commit: Commit; branch: string | null }) {
+export function CommitItem({ commit, branch, tag }: { commit: Commit; branch: string | null; tag?: ReactNode }) {
   return (
     <li className={cn(ROW, "rounded-sm bg-muted px-2.5 py-2")} title={`${commit.hash}\n${commit.author}`}>
       <span className="font-mono text-2xs text-subtle">{clock(commit.time)}</span>
       <GitCommitHorizontal className="size-4 text-muted-foreground" strokeWidth={1.75} />
-      <span className="truncate">
-        Commit <span className="font-mono text-xs text-subtle">{commit.short}</span> {commit.subject}
+      <span className="flex min-w-0 items-center gap-2">
+        {tag}
+        <span className="truncate">
+          Commit <span className="font-mono text-xs text-subtle">{commit.short}</span> {commit.subject}
+        </span>
       </span>
       <span className="text-2xs text-subtle">
         {branch ? `${branch} · ` : ""}
@@ -257,7 +275,7 @@ function useGitLog(path: string, since: number) {
   return log;
 }
 
-const FILTERS: [TimelineFilter, string][] = [
+export const FILTERS: [TimelineFilter, string][] = [
   ["all", "All"],
   ["claude", "Claude"],
   ["user", "You"],

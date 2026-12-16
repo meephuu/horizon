@@ -5,11 +5,14 @@ import { Sidebar } from "@/components/shell/Sidebar";
 import { PageBar } from "@/components/shell/PageBar";
 import { Button } from "@/components/ui/button";
 import { AddProjectDialog } from "@/components/AddProjectDialog";
+import { SearchDialog, useSearch } from "@/components/SearchDialog";
 import { Welcome } from "@/pages/welcome/Welcome";
 import { ProjectFolderIcon } from "@/components/project-icons";
 import { Dashboard } from "@/pages/dashboard/Dashboard";
 import { ProjectPage, TAB_LABEL } from "@/pages/project/ProjectPage";
 import { SettingsPage } from "@/pages/settings/SettingsPage";
+import { MyTasksPage } from "@/pages/my-tasks/MyTasksPage";
+import { ActivityPage } from "@/pages/activity/ActivityPage";
 import { pageTitles, useNav, type Page } from "@/store/nav";
 import { fixHookPaths } from "@/store/claude";
 import { startLiveUpdates } from "@/store/live";
@@ -84,7 +87,7 @@ export default function App() {
     mainRef.current?.scrollTo({ top: 0 });
   }, [page, projectPath]);
 
-  // Ctrl+, opens Settings and Ctrl+1…9 jumps to the sidebar's projects 1–9 (docs/SPEC.md → 8), from anywhere.
+  // Ctrl+, opens Settings, Ctrl+K opens Search and Ctrl+1…9 jumps to the sidebar's projects 1–9 (docs/SPEC.md → 8).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
@@ -95,8 +98,14 @@ export default function App() {
         // Leave a field first, so what you typed there saves.
         (document.activeElement as HTMLElement | null)?.blur();
         useNav.getState().go("settings");
+      } else if (e.code === "KeyK") {
+        e.preventDefault();
+        (document.activeElement as HTMLElement | null)?.blur();
+        useSearch.getState().setOpen(true);
       } else if (digit) {
         e.preventDefault();
+        // Not from under an open drawer, dialog or the Search popup.
+        if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
         // The same list, in the same order, as the sidebar's Projects.
         const target = useProjects.getState().projects.filter((p) => p.meta.status !== "archived")[Number(digit) - 1];
         if (!target) return;
@@ -132,7 +141,16 @@ export default function App() {
         {pageTitles[page]}
       </>
     );
-    body = page === "dashboard" ? <Dashboard /> : page === "settings" ? <SettingsPage /> : <Placeholder title={pageTitles[page]} />;
+    body =
+      page === "dashboard" ? (
+        <Dashboard />
+      ) : page === "settings" ? (
+        <SettingsPage />
+      ) : page === "my-tasks" ? (
+        <MyTasksPage />
+      ) : (
+        <ActivityPage />
+      );
   }
   const welcome = page === "dashboard" && noProjects;
 
@@ -160,6 +178,7 @@ export default function App() {
         </main>
       </div>
       <AddProjectDialog />
+      <SearchDialog />
     </div>
   );
 }

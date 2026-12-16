@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseLog } from "./activity";
-import { liveSessionRow, rangeStart, sessions, taskLine, timeline, weekStats, type Commit } from "./timeline";
+import { liveSessionRow, projectsTimeline, rangeStart, sessions, taskLine, timeline, weekStats, type Commit } from "./timeline";
 
 /** Local time on a day in Dec 2026 (Dec 7 is a Monday). */
 const at = (day: number, h = 10, m = 0) => new Date(2026, 11, day, h, m).getTime();
@@ -63,6 +63,28 @@ describe("timeline", () => {
     expect(kinds("claude")).toEqual(["session"]);
     expect(kinds("git")).toEqual(["commit"]);
     expect(kinds("user")).toEqual(["event", "event", "event"]); // Dec 1 is outside the last 6 days
+  });
+});
+
+describe("projectsTimeline", () => {
+  it("merges projects by day, newest first, each row with its project", () => {
+    const a = log({ t: at(7, 9), source: "user", type: "task_added", taskId: "t1", title: "A1", milestone: "M" });
+    const b = log(
+      { t: at(7, 11), source: "user", type: "task_added", taskId: "t1", title: "B1", milestone: "M" },
+      { t: at(5, 11), source: "user", type: "task_added", taskId: "t2", title: "B2", milestone: "M" },
+    );
+    const commit: Commit = { hash: "c", short: "c", time: at(7, 10), author: "Me", subject: "Fix", files: 1, added: 1, removed: 0 };
+    const days = projectsTimeline(
+      [
+        { path: "A", events: a, commits: [commit] },
+        { path: "B", events: b, commits: [] },
+      ],
+      at(7, 15),
+      rangeStart(at(7, 15), 14),
+      "all",
+    );
+    expect(days.map((d) => d.day)).toEqual(["2026-12-07", "2026-12-05"]);
+    expect(days[0].rows.map((r) => `${r.path}:${r.row.kind}`)).toEqual(["B:event", "A:commit", "A:event"]);
   });
 });
 

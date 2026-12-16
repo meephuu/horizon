@@ -312,3 +312,33 @@ export function weekStats(events: LogEvent[], now: number): WeekStats {
       .slice(0, 5),
   };
 }
+
+// ── All projects (the Activity page) ───────────────────────────────────────
+
+/** A timeline row and the project it belongs to. */
+export interface ProjectRow {
+  path: string;
+  row: TimelineRow;
+}
+
+export interface ProjectTimelineDay {
+  day: string;
+  /** Newest first. */
+  rows: ProjectRow[];
+}
+
+/** Several projects' timelines (see `timeline`) as one, grouped by local day, newest first. */
+export function projectsTimeline(
+  sources: { path: string; events: LogEvent[]; commits: Commit[] }[],
+  now: number,
+  since: number,
+  filter: TimelineFilter,
+): ProjectTimelineDay[] {
+  const days = new Map<string, ProjectRow[]>();
+  for (const s of sources)
+    for (const d of timeline(s.events, s.commits, now, since, filter))
+      days.set(d.day, [...(days.get(d.day) ?? []), ...d.rows.map((row) => ({ path: s.path, row }))]);
+  return [...days.entries()]
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .map(([day, rows]) => ({ day, rows: rows.sort((a, b) => b.row.t - a.row.t) }));
+}

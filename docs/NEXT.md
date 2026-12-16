@@ -12,8 +12,23 @@ Decided 2026-12-16, in this order:
    session shows nothing, like the Claude box); Ctrl+2 / Ctrl+1 opened Beta / Alpha, Ctrl+9 did nothing; N opened and
    focused the add field in List and Board, and did nothing with the Task drawer open. Not seen: the tooltip (a native
    one, outside what the check can capture).
-2. [ ] **Sidebar pages, simple versions**: **My tasks** (in-progress + todo tasks across projects, grouped by project),
-   **Activity** (Recent activity as a full page with filters), **Search** (find tasks and projects by name).
+2. [x] **Sidebar pages, simple versions** (decided, built and checked by hand 2026-12-16, all the recommended options):
+   - **My tasks**: one card per active project (paused/done left out); in-progress tasks first, then todo, in roadmap
+     order. Clicking a task opens the Task drawer on this page.
+   - **Activity**: a timeline across projects like a project's Activity tab (sessions, task changes, commits, grouped
+     by day), with a project filter and All / Claude / You / Git.
+   - **Search**: a `Ctrl+K` popup over the page that finds projects and tasks; Enter opens one. The v0.2 command
+     palette grows from it.
+   Built: `lib/projects/myTasks.ts` (a task ticked on the page stays, struck through, until you leave it),
+   `projectsTimeline` in timeline.ts + `pages/activity/ActivityPage.tsx` (reuses the Activity tab's rows with a project
+   tag; git read per shown project like the tab), `lib/projects/search.ts` + `components/SearchDialog.tsx` (every word
+   must match; open tasks first; ↑/↓, Enter, Esc; a task opens in its Roadmap with the drawer open). `Ctrl+1…9` now does
+   nothing while a drawer or dialog is open.
+   Checked with the two scratch projects: My tasks listed both (in progress first, milestone per row), a tick stayed
+   struck through, a row opened the drawer; Activity merged both by day with project tags, Claude filter and the
+   Project menu worked (tags hidden for one project; no Git tab outside a repo); Ctrl+K "parse" found Beta's two
+   tasks, ↓ + Enter opened Parser docs in Beta's Roadmap with the drawer, "alp" + Enter opened Alpha, "zzz" said
+   nothing matches. Fixed during the check: the card's "N todo" counted a just-ticked task.
 3. [ ] **Release build**: a Windows installer (Tauri bundle), check it runs outside dev (hooks' `horizon.exe` path etc.).
 Later (v0.2 or after): global Settings' other editor choice and custom claude path.
 Small leftovers fixed 2026-12-15: "You left off in…", the project cards' times and the Focus card's pick use the
