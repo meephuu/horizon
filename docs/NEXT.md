@@ -29,7 +29,18 @@ Decided 2026-12-16, in this order:
    Project menu worked (tags hidden for one project; no Git tab outside a repo); Ctrl+K "parse" found Beta's two
    tasks, ↓ + Enter opened Parser docs in Beta's Roadmap with the drawer, "alp" + Enter opened Alpha, "zzz" said
    nothing matches. Fixed during the check: the card's "N todo" counted a just-ticked task.
-3. [ ] **Release build**: a Windows installer (Tauri bundle), check it runs outside dev (hooks' `horizon.exe` path etc.).
+3. [x] **Release build** (built, installed and checked 2026-12-16): `pnpm tauri build` → `src-tauri/target/release/bundle/nsis/Horizon_0.1.0_x64-setup.exe` (2 MB, ~5.5 min).
+   Decided 2026-12-16: a setup .exe (NSIS), per user (no admin, `AppData\Local\Programs`); built and installed on this
+   PC only, nothing uploaded. **No updater in v0.1**: add it when releases go public (it needs an https host; GitHub
+   Releases of the public repo is the likely one). When it comes, it asks first ("Install and restart" / "Later").
+   Installs to `%LOCALAPPDATA%\Horizon\horizon.exe` (Tauri's per-user default, not `Programs`); `/S` installs silently.
+   Install from your own terminal, not from Claude's shell: the desktop app keeps its own private copy of AppData, so
+   an install from there is invisible to you. Checked with the test projects (`HORIZON_CONFIG_DIR`): the installed app
+   opened and read them; `horizon.exe hook` from Git Bash wrote a session_end in 0.07 s with no window and the app
+   cleared the live dot at once; Turn on (logging) wrote `"C:/Users/phu_a/AppData/Local/Horizon/horizon.exe" hook`.
+   Note: the installed app and `pnpm tauri dev` each point hooks at themselves on start (fixHookPaths), so the last
+   one opened wins. Unsigned, so Windows SmartScreen may warn on a fresh download (not when built locally).
+   Later: `bundle.publisher` (Apps list shows "horizon"); the identifier `com.horizon.app` gets a macOS warning.
 Later (v0.2 or after): global Settings' other editor choice and custom claude path.
 Small leftovers fixed 2026-12-15: "You left off in…", the project cards' times and the Focus card's pick use the
 latest of roadmap save, log event and commit (`lastActiveAt`, `useLastActive`, store/commits.ts reads 10 commits per
