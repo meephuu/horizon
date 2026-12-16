@@ -47,7 +47,10 @@ Decided 2026-12-16, in this order:
    To change it: edit or replace `src-tauri/icons/source/app-icon.svg` (square, 1024), run
    `pnpm tauri icon src-tauri/icons/source/app-icon.svg`, delete the `android/` and `ios/` folders it makes, then
    `touch src-tauri/build.rs` (changed icons alone don't rebuild the exe, so it keeps the old one) and rebuild.
-   Windows caches taskbar icons: an old one can linger until the app is reopened or Explorer restarts.
+   Windows caches icons: after a reinstall the desktop shortcut kept Tauri's icon even after `ie4uinit.exe -show` and
+   F5. Fixed by stopping Explorer, deleting `%LOCALAPPDATA%\IconCache.db` and
+   `%LOCALAPPDATA%\Microsoft\Windows\Explorer\iconcache_*.db`, and starting Explorer again (run it from the user's
+   own terminal, not Claude's shell, which sees a private AppData).
 Later (v0.2 or after): global Settings' other editor choice and custom claude path.
 Small leftovers fixed 2026-12-15: "You left off in…", the project cards' times and the Focus card's pick use the
 latest of roadmap save, log event and commit (`lastActiveAt`, `useLastActive`, store/commits.ts reads 10 commits per
