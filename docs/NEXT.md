@@ -41,6 +41,13 @@ Decided 2026-12-16, in this order:
    Note: the installed app and `pnpm tauri dev` each point hooks at themselves on start (fixHookPaths), so the last
    one opened wins. Unsigned, so Windows SmartScreen may warn on a fresh download (not when built locally).
    Later: `bundle.publisher` (Apps list shows "horizon"); the identifier `com.horizon.app` gets a macOS warning.
+   **App icon (temporary, 2026-12-16):** the first build still had Tauri's default icon. Now it's the Glow logo
+   (`idea/horizon-logo/horizon-logo-glow.svg`), see-through, cropped to the ring so it fills the icon like other
+   taskbar icons (the side lines run off the edges). **The user may draw a new logo later; this one is a stand-in.**
+   To change it: edit or replace `src-tauri/icons/source/app-icon.svg` (square, 1024), run
+   `pnpm tauri icon src-tauri/icons/source/app-icon.svg`, delete the `android/` and `ios/` folders it makes, then
+   `touch src-tauri/build.rs` (changed icons alone don't rebuild the exe, so it keeps the old one) and rebuild.
+   Windows caches taskbar icons: an old one can linger until the app is reopened or Explorer restarts.
 Later (v0.2 or after): global Settings' other editor choice and custom claude path.
 Small leftovers fixed 2026-12-15: "You left off in…", the project cards' times and the Focus card's pick use the
 latest of roadmap save, log event and commit (`lastActiveAt`, `useLastActive`, store/commits.ts reads 10 commits per
