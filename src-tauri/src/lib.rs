@@ -17,6 +17,8 @@ pub fn run() {
             files::write_config,
             files::read_project,
             files::write_roadmap,
+            files::read_notes,
+            files::write_notes,
             files::create_project,
             inspect::inspect_folder,
             files::write_project_json,

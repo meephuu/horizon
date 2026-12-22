@@ -14,6 +14,8 @@ export const RULES_LINES = [
   "  (leave out the `{#id}`, Horizon assigns one).",
   "- Don't rewrite or reorder tasks you're not working on.",
   "- Follow the format described at the top of `.horizon/roadmap.md`.",
+  "- If `.horizon/notes.md` exists, read it for decisions and context. When a decision is made that later work",
+  "  should know about, add a note there: `## YYYY-MM-DD · Title`, newest first, then the reason in a few lines.",
   RULES_END,
 ];
 

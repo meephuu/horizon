@@ -48,6 +48,11 @@ export const openHorizonFile = (path: string, name: string) => invoke<void>("ope
 /** Moves the project's `.horizon/` folder to the Recycle Bin. */
 export const trashHorizonData = (path: string) => invoke<void>("trash_horizon_data", { path });
 
+/** `.horizon/notes.md`, or null when there's none. */
+export const readNotes = (path: string) => invoke<string | null>("read_notes", { path });
+/** Saves notes.md only if it still has the text `expected` (null: there's still no file). */
+export const writeNotes = (path: string, text: string, expected: string | null) => invoke<void>("write_notes", { path, text, expected });
+
 // Claude (src-tauri/src/claude.rs)
 export const readClaudeMd = (path: string) => invoke<string | null>("read_claude_md", { path });
 /** `text: null` deletes the file. Fails if the file no longer has the text `expected`. */
@@ -90,6 +95,8 @@ export const watchProjects = (paths: string[]) => invoke<void>("watch_projects",
 export const onProjectFilesChanged = (fn: (path: string) => void) => listen<string>("project-files-changed", (e) => fn(e.payload));
 /** Called with a project's path when its `.horizon/log.jsonl` changed (a hook or Horizon wrote to it). */
 export const onProjectLogChanged = (fn: (path: string) => void) => listen<string>("project-log-changed", (e) => fn(e.payload));
+/** Called with a project's path when its notes.md changed on disk. */
+export const onProjectNotesChanged = (fn: (path: string) => void) => listen<string>("project-notes-changed", (e) => fn(e.payload));
 export const appendLog = (path: string, lines: string[]) => invoke<void>("append_log", { path, lines });
 /** The last `maxBytes` of `.horizon/log.jsonl` (whole lines), or "" when there's no log. */
 export const readLog = (path: string, maxBytes: number) => invoke<string>("read_log", { path, maxBytes });

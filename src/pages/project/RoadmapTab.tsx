@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ChevronDown, Columns3, Flag, List, Plus, Redo2, Search, Terminal, Undo2, X } from "lucide-react";
+import { AlertTriangle, ChartNoAxesGantt, ChevronDown, Columns3, Flag, List, Plus, Redo2, Search, Terminal, Undo2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { todayISO } from "@/lib/dates";
 import { focusMilestone } from "@/lib/projects/summary";
@@ -23,6 +23,7 @@ import { AddMilestoneDialog } from "./AddMilestoneDialog";
 import { BoardView } from "./BoardView";
 import { TaskDnd } from "./dnd";
 import { MilestoneGroup } from "./MilestoneGroup";
+import { TimelineView } from "./TimelineView";
 import { PRIORITY_LABEL } from "./parts";
 
 const DUE_LABEL: Record<DueFilter, string> = { any: "Any", overdue: "Overdue", week: "This week", "has-due": "Has a due date" };
@@ -111,7 +112,8 @@ export function RoadmapTab({ project }: { project: Project }) {
   /** "+ Task": the add field of the focus milestone (List) or of the Board's Todo column, opened and focused. */
   const newTask = () => {
     const index = view.mode === "board" ? boardIndex : focusIndex;
-    update(path, (v) => ({ open: { ...v.open, [index]: true }, addTask: { milestone: index, n: (v.addTask?.n ?? 0) + 1 } }));
+    // The Timeline has nowhere to type a task, so it goes back to the list.
+    update(path, (v) => ({ mode: v.mode === "timeline" ? "list" : v.mode, open: { ...v.open, [index]: true }, addTask: { milestone: index, n: (v.addTask?.n ?? 0) + 1 } }));
   };
 
   const newTaskRef = useRef(newTask);
@@ -147,6 +149,7 @@ export function RoadmapTab({ project }: { project: Project }) {
             [
               ["list", "List", List],
               ["board", "Board", Columns3],
+              ["timeline", "Timeline", ChartNoAxesGantt],
             ] as const
           ).map(([mode, label, Icon]) => (
             <button
@@ -186,102 +189,107 @@ export function RoadmapTab({ project }: { project: Project }) {
           </DropdownMenu>
         )}
 
-        <label className="flex h-7 items-center gap-1.5 rounded-sm border border-border px-2 text-xs text-subtle focus-within:border-border-strong">
-          <Search className="size-3.5" strokeWidth={1.75} />
-          <input
-            className="w-40 bg-transparent text-foreground outline-none placeholder:text-subtle"
-            placeholder="Search tasks"
-            aria-label="Search tasks"
-            value={f.search}
-            onChange={(e) => setFilters({ search: e.target.value })}
-            onKeyDown={(e) => e.key === "Escape" && setFilters({ search: "" })}
-          />
-        </label>
+        {/* The Timeline shows whole milestones, so there are no tasks to filter. */}
+        {view.mode !== "timeline" && (
+          <>
+          <label className="flex h-7 items-center gap-1.5 rounded-sm border border-border px-2 text-xs text-subtle focus-within:border-border-strong">
+            <Search className="size-3.5" strokeWidth={1.75} />
+            <input
+              className="w-40 bg-transparent text-foreground outline-none placeholder:text-subtle"
+              placeholder="Search tasks"
+              aria-label="Search tasks"
+              value={f.search}
+              onChange={(e) => setFilters({ search: e.target.value })}
+              onKeyDown={(e) => e.key === "Escape" && setFilters({ search: "" })}
+            />
+          </label>
 
-        <button
-          type="button"
-          aria-pressed={f.hideDone}
-          className={cn(filterButton, f.hideDone && "border-border-strong bg-muted text-foreground")}
-          onClick={() => setFilters({ hideDone: !f.hideDone })}
-        >
-          Hide done
-        </button>
-        <button
-          type="button"
-          aria-pressed={f.showCancelled}
-          className={cn(filterButton, f.showCancelled && "border-border-strong bg-muted text-foreground")}
-          onClick={() => setFilters({ showCancelled: !f.showCancelled })}
-        >
-          Show cancelled
-        </button>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger className={filterButton}>
-            <span>
-              Priority
-              {f.priorities.length > 0 && <span className="text-foreground">: {f.priorities.map((p) => PRIORITY_LABEL[p]).join(", ")}</span>}
-            </span>
-            <ChevronDown className="size-3" strokeWidth={1.75} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            {(["high", "medium", "low"] as Priority[]).map((p) => (
-              <DropdownMenuCheckboxItem
-                key={p}
-                checked={f.priorities.includes(p)}
-                onCheckedChange={() => setFilters({ priorities: toggle(f.priorities, p) as Priority[] })}
-              >
-                {PRIORITY_LABEL[p]}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger className={filterButton}>
-            <span className="max-w-48 truncate">
-              Tag
-              {f.tags.length > 0 && <span className="text-foreground">: {f.tags.join(", ")}</span>}
-            </span>
-            <ChevronDown className="size-3" strokeWidth={1.75} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="max-h-72 overflow-y-auto">
-            {tags.length === 0 && <DropdownMenuLabel>No tags yet</DropdownMenuLabel>}
-            {tags.map((t) => (
-              <DropdownMenuCheckboxItem key={t} checked={f.tags.includes(t)} onCheckedChange={() => setFilters({ tags: toggle(f.tags, t) })}>
-                {t}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger className={filterButton}>
-            <span>
-              Due
-              {f.due !== "any" && <span className="text-foreground">: {DUE_LABEL[f.due]}</span>}
-            </span>
-            <ChevronDown className="size-3" strokeWidth={1.75} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuRadioGroup value={f.due} onValueChange={(v) => setFilters({ due: v as DueFilter })}>
-              {(Object.keys(DUE_LABEL) as DueFilter[]).map((d) => (
-                <DropdownMenuRadioItem key={d} value={d}>
-                  {DUE_LABEL[d]}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        {filtersActive(f) && (
           <button
             type="button"
-            className="inline-flex h-7 items-center gap-1 rounded-sm px-2 text-xs text-subtle hover:bg-muted hover:text-foreground"
-            onClick={() => setFilters({ ...DEFAULT_FILTERS, hideDone: f.hideDone, showCancelled: f.showCancelled })}
+            aria-pressed={f.hideDone}
+            className={cn(filterButton, f.hideDone && "border-border-strong bg-muted text-foreground")}
+            onClick={() => setFilters({ hideDone: !f.hideDone })}
           >
-            <X className="size-3" strokeWidth={1.75} />
-            Clear
+            Hide done
           </button>
+          <button
+            type="button"
+            aria-pressed={f.showCancelled}
+            className={cn(filterButton, f.showCancelled && "border-border-strong bg-muted text-foreground")}
+            onClick={() => setFilters({ showCancelled: !f.showCancelled })}
+          >
+            Show cancelled
+          </button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger className={filterButton}>
+              <span>
+                Priority
+                {f.priorities.length > 0 && <span className="text-foreground">: {f.priorities.map((p) => PRIORITY_LABEL[p]).join(", ")}</span>}
+              </span>
+              <ChevronDown className="size-3" strokeWidth={1.75} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              {(["high", "medium", "low"] as Priority[]).map((p) => (
+                <DropdownMenuCheckboxItem
+                  key={p}
+                  checked={f.priorities.includes(p)}
+                  onCheckedChange={() => setFilters({ priorities: toggle(f.priorities, p) as Priority[] })}
+                >
+                  {PRIORITY_LABEL[p]}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger className={filterButton}>
+              <span className="max-w-48 truncate">
+                Tag
+                {f.tags.length > 0 && <span className="text-foreground">: {f.tags.join(", ")}</span>}
+              </span>
+              <ChevronDown className="size-3" strokeWidth={1.75} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="max-h-72 overflow-y-auto">
+              {tags.length === 0 && <DropdownMenuLabel>No tags yet</DropdownMenuLabel>}
+              {tags.map((t) => (
+                <DropdownMenuCheckboxItem key={t} checked={f.tags.includes(t)} onCheckedChange={() => setFilters({ tags: toggle(f.tags, t) })}>
+                  {t}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger className={filterButton}>
+              <span>
+                Due
+                {f.due !== "any" && <span className="text-foreground">: {DUE_LABEL[f.due]}</span>}
+              </span>
+              <ChevronDown className="size-3" strokeWidth={1.75} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuRadioGroup value={f.due} onValueChange={(v) => setFilters({ due: v as DueFilter })}>
+                {(Object.keys(DUE_LABEL) as DueFilter[]).map((d) => (
+                  <DropdownMenuRadioItem key={d} value={d}>
+                    {DUE_LABEL[d]}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {filtersActive(f) && (
+            <button
+              type="button"
+              className="inline-flex h-7 items-center gap-1 rounded-sm px-2 text-xs text-subtle hover:bg-muted hover:text-foreground"
+              onClick={() => setFilters({ ...DEFAULT_FILTERS, hideDone: f.hideDone, showCancelled: f.showCancelled })}
+            >
+              <X className="size-3" strokeWidth={1.75} />
+              Clear
+            </button>
+          )}
+          </>
         )}
 
         {!readOnly && (
@@ -347,6 +355,8 @@ export function RoadmapTab({ project }: { project: Project }) {
             </Button>
           )}
         </section>
+      ) : view.mode === "timeline" ? (
+        <TimelineView project={project} roadmap={roadmap} today={today} />
       ) : (
         <TaskDnd actions={actions}>
           {view.mode === "board" ? (

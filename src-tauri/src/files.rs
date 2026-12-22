@@ -12,6 +12,7 @@ use tauri::{AppHandle, Manager};
 const HORIZON_DIR: &str = ".horizon";
 const PROJECT_FILE: &str = "project.json";
 const ROADMAP_FILE: &str = "roadmap.md";
+const NOTES_FILE: &str = "notes.md";
 
 fn err(context: &str, e: std::io::Error) -> String {
     format!("{context}: {e}")
@@ -139,6 +140,26 @@ pub fn write_project_json(path: String, text: String, expected: String) -> Resul
     write_atomic(&file, &text)
 }
 
+/// `.horizon/notes.md`, or `None` when there isn't one.
+#[tauri::command(async)]
+pub fn read_notes(path: String) -> Result<Option<String>, String> {
+    read_optional(&PathBuf::from(&path).join(HORIZON_DIR).join(NOTES_FILE))
+}
+
+/// Saves notes.md, but only if it still has the text Horizon just read (`expected`; `None`: no file yet).
+#[tauri::command]
+pub fn write_notes(path: String, text: String, expected: Option<String>) -> Result<(), String> {
+    let dir = PathBuf::from(&path).join(HORIZON_DIR);
+    if !dir.is_dir() {
+        return Err(format!("{path} has no .horizon folder."));
+    }
+    let file = dir.join(NOTES_FILE);
+    if read_optional(&file)? != expected {
+        return Err("notes.md changed while Horizon was saving it. Try again.".into());
+    }
+    write_atomic(&file, &text)
+}
+
 /// Creates `.horizon/` with project.json and roadmap.md. A file that already exists is left as it is.
 #[tauri::command]
 pub fn create_project(path: String, project_json: String, roadmap: String) -> Result<(), String> {
@@ -162,7 +183,7 @@ pub fn create_project(path: String, project_json: String, roadmap: String) -> Re
 // ── Project Settings ───────────────────────────────────────────────────────
 
 /// The files Horizon keeps in `.horizon/`, in the order Settings lists them.
-pub(crate) const HORIZON_FILES: [&str; 3] = [PROJECT_FILE, ROADMAP_FILE, "log.jsonl"];
+pub(crate) const HORIZON_FILES: [&str; 4] = [PROJECT_FILE, ROADMAP_FILE, NOTES_FILE, "log.jsonl"];
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -265,7 +286,22 @@ mod tests {
         create_project(path.clone(), "{}".into(), "12345".into()).unwrap();
         let files = horizon_files(path);
         let got: Vec<_> = files.iter().map(|f| (f.name.as_str(), f.bytes)).collect();
-        assert_eq!(got, vec![("project.json", Some(2)), ("roadmap.md", Some(5)), ("log.jsonl", None)]);
+        assert_eq!(got, vec![("project.json", Some(2)), ("roadmap.md", Some(5)), ("notes.md", None), ("log.jsonl", None)]);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn saves_notes_only_over_what_was_read() {
+        let dir = temp_dir("notes");
+        let path = dir.to_string_lossy().to_string();
+        assert!(write_notes(path.clone(), "a".into(), None).is_err(), "no .horizon folder");
+        create_project(path.clone(), "{}".into(), "r".into()).unwrap();
+        assert_eq!(read_notes(path.clone()).unwrap(), None);
+        write_notes(path.clone(), "a".into(), None).unwrap();
+        assert!(write_notes(path.clone(), "b".into(), None).is_err());
+        assert!(write_notes(path.clone(), "b".into(), Some("old".into())).is_err());
+        write_notes(path.clone(), "b".into(), Some("a".into())).unwrap();
+        assert_eq!(read_notes(path).unwrap().as_deref(), Some("b"));
         fs::remove_dir_all(dir).unwrap();
     }
 

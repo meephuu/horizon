@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import {
   Activity,
+  ChartNoAxesGantt,
   CodeXml,
   Columns3,
   FolderOpen,
@@ -14,6 +15,7 @@ import {
   ListChecks,
   PanelTop,
   Plus,
+  NotebookPen,
   Search,
   Settings,
   Sparkles,
@@ -51,6 +53,8 @@ const COMMAND_ICONS: Record<CommandId, LucideIcon> = {
   overview: PanelTop,
   list: List,
   board: Columns3,
+  timeline: ChartNoAxesGantt,
+  notes: NotebookPen,
   activity: Activity,
   "project-settings": Settings,
   draft: Sparkles,
@@ -100,6 +104,10 @@ function runCommand({ id, project }: Command) {
       return show({ tab: "roadmap", mode: "list" });
     case "board":
       return show({ tab: "roadmap", mode: "board" });
+    case "timeline":
+      return show({ tab: "roadmap", mode: "timeline" });
+    case "notes":
+      return show({ tab: "notes" });
     case "overview":
       return show({ tab: "overview" });
     case "activity":

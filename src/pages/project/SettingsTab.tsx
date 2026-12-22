@@ -17,6 +17,7 @@ import {
   GraduationCap,
   Link2,
   LogOut,
+  NotebookPen,
   Palette,
   SlidersHorizontal,
   Terminal,
@@ -61,7 +62,7 @@ const SECTIONS: SettingsSection[] = [
 
 const TYPE_ICONS: Record<ProjectType, LucideIcon> = { code: Code2, uni: GraduationCap, creative: Palette };
 const STATUS_LABEL: Record<ProjectStatus, string> = { active: "Active", paused: "Paused", done: "Done", archived: "Archived" };
-const FILE_ICONS: Record<string, LucideIcon> = { "project.json": FileJson, "roadmap.md": FileText, "log.jsonl": FileClock };
+const FILE_ICONS: Record<string, LucideIcon> = { "project.json": FileJson, "roadmap.md": FileText, "notes.md": NotebookPen, "log.jsonl": FileClock };
 
 function sizeText(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -420,7 +421,7 @@ function DeleteDialog({ project, open, onOpenChange }: { project: Project; open:
           <DialogDescription className="sr-only">Moves Horizon's files for this project to the Recycle Bin.</DialogDescription>
           <p className="mt-2 text-sm text-muted-foreground">This removes:</p>
           <ul className="mt-1.5 space-y-1 font-mono text-xs text-muted-foreground">
-            <li>· .horizon/ (roadmap, project info, activity log)</li>
+            <li>· .horizon/ (roadmap, notes, project info, activity log)</li>
             <li>· the Horizon block in CLAUDE.md</li>
             <li>· Horizon's hooks in .claude/settings.local.json</li>
           </ul>

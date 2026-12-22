@@ -21,6 +21,7 @@ import { openClaude, openInEditor, setClaudeApp, setClaudeHooks, setClaudeRules,
 import { useEditor } from "@/store/editor";
 import { useProjectView, useRoadmapView, type ProjectTab } from "@/store/roadmapView";
 import { ActivityTab } from "./ActivityTab";
+import { NotesTab } from "./NotesTab";
 import { OverviewTab } from "./OverviewTab";
 import { RoadmapTab } from "./RoadmapTab";
 import { SettingsTab } from "./SettingsTab";
@@ -29,6 +30,7 @@ import { TaskDrawer } from "./TaskDrawer";
 export const TAB_LABEL: Record<ProjectTab, string> = {
   overview: "Overview",
   roadmap: "Roadmap",
+  notes: "Notes",
   activity: "Activity",
   settings: "Settings",
 };
@@ -220,6 +222,7 @@ export function ProjectPage({ project }: { project: Project }) {
 
   let body;
   if (tab === "overview") body = <OverviewTab project={project} />;
+  else if (tab === "notes") body = <NotesTab project={project} />;
   else if (tab === "activity") body = <ActivityTab project={project} />;
   else if (tab === "settings") body = <SettingsTab project={project} />;
   else if (!project.roadmap) body = <ProblemCard project={project} onSettings={() => setTab("settings")} />;

@@ -82,7 +82,8 @@ export function MilestoneGroup({
   return (
     <section
       ref={drop.ref}
-      className={cn("card p-4 transition-colors duration-150", drop.active && "border-ember/60 bg-[#1a1719]")}
+      id={`milestone-${index}`}
+      className={cn("card scroll-mt-16 p-4 transition-colors duration-150", drop.active && "border-ember/60 bg-[#1a1719]")}
       aria-label={m.title}
     >
       <div className="flex items-center gap-3">

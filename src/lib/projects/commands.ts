@@ -8,6 +8,8 @@ export type CommandId =
   | "new-task"
   | "list"
   | "board"
+  | "timeline"
+  | "notes"
   | "overview"
   | "activity"
   | "project-settings"
@@ -38,6 +40,8 @@ const PROJECT_COMMANDS: Def[] = [
   { id: "overview", label: "Show Overview", words: "tab open go" },
   { id: "list", label: "Show Roadmap list", words: "tab view open go tasks milestones", needs: "roadmap" },
   { id: "board", label: "Show Board", words: "tab view open go roadmap kanban columns", needs: "roadmap" },
+  { id: "timeline", label: "Show Timeline", words: "tab view open go roadmap gantt dates milestones", needs: "roadmap" },
+  { id: "notes", label: "Show Notes", words: "tab open go new write note decision log" },
   { id: "activity", label: "Show project Activity", words: "tab open go timeline sessions commits" },
   { id: "project-settings", label: "Show project Settings", words: "tab open go rename colour color" },
   { id: "draft", label: "Draft a roadmap with Claude", words: "generate plan milestones prompt", needs: "tasks" },

@@ -50,6 +50,7 @@ Horizon creates this folder inside every project:
   .horizon/
     project.json   ← project metadata
     roadmap.md     ← milestones, tasks, subtasks (source of truth)
+    notes.md       ← dated notes: decisions, ideas, context (made with the first note, 5.9)
     log.jsonl      ← activity events, one JSON object per line
 ```
 
@@ -177,6 +178,8 @@ This project's roadmap lives in `.horizon/roadmap.md`. While you work:
   (leave out the `{#id}`, Horizon assigns one).
 - Don't rewrite or reorder tasks you're not working on.
 - Follow the format described at the top of `.horizon/roadmap.md`.
+- If `.horizon/notes.md` exists, read it for decisions and context. When a decision is made that later work
+  should know about, add a note there: `## YYYY-MM-DD · Title`, newest first, then the reason in a few lines.
 <!-- horizon:end -->
 ```
 
@@ -251,6 +254,21 @@ Horizon watches `roadmap.md`. When it changes:
 - Every project logs task changes this way, whether or not its Claude hooks are on (decided 2026-12-06).
 - Tasks Claude just changed get a short warm tint (about 3 s) in the List and Board.
 
+### 4.5 Horizon's Claude skill (v0.2, 2026-12-23)
+A personal skill, `~/.claude/skills/horizon/SKILL.md` (`CLAUDE_CONFIG_DIR` is followed), teaches every Claude session
+the `.horizon/` files and the roadmap format, even in projects without the CLAUDE.md rule.
+- The text ships with the app (`src/lib/projects/skill/SKILL.md`). Raise `SKILL_VERSION` in `skill.ts` when it changes.
+- Settings → Claude Code → **Horizon skill**: Install, Update, Replace or Remove.
+- Horizon's copy ends with a marker line: its version and a hash of the text. The hash tells an untouched copy from one
+  you edited. At start Horizon updates only an **untouched, older** copy. It never installs the skill by itself.
+- A copy you changed, or one Horizon didn't write, is left alone. **Replace** asks first and moves it to the Recycle Bin.
+
+### 4.6 Draft a roadmap with Claude (v0.2, 2026-12-23)
+A dialog that builds a prompt and, like Work on it, copies it and opens Claude; nothing is sent by itself. You can add a
+rough idea. The prompt asks Claude to read the project, **show the milestones and wait for your answer** before it writes
+`roadmap.md`, to keep the tasks already there, and to leave out IDs and due dates.
+Opened from the Start Claude menu, the palette, and a card in the Roadmap while it has no tasks.
+
 ---
 
 ## 5. Pages
@@ -269,7 +287,7 @@ The sidebar is always visible:
 ```
 Drag a project to move it, or use its right-click menu or `Alt+↑/↓` (2026-12-23). The order is saved in config.json
 and used everywhere projects are listed, and by `Ctrl+1…9`.
-Selecting a project opens it with tabs: **Overview · Roadmap · Activity · Settings**.
+Selecting a project opens it with tabs: **Overview · Roadmap · Notes · Activity · Settings**.
 
 ### 5.1 Welcome / Onboarding
 Shown when no projects have been added.
@@ -316,7 +334,7 @@ The overview across all projects. **Chosen design: [design/dashboard-v4.html](..
   commits. Read-only (`git status`, `git log`); Horizon never fetches. Hidden if the folder isn't a git repo.
 
 ### 5.4 Project → Roadmap
-- **Toolbar**: view switcher (**List** | **Board**), search, and filters (status, priority, milestone). Also **+ Task** and **+ Milestone** buttons.
+- **Toolbar**: view switcher (**List** | **Board** | **Timeline**), search, and filters (status, priority, milestone). Also **+ Task** and **+ Milestone** buttons.
 - **List view**:
   - Grouped by milestone. Groups can be collapsed, and the active milestone is marked with a small gradient dot.
   - Each row shows a checkbox (click to mark done, Shift+click to set in progress), title, subtask count `2/5`,
@@ -326,6 +344,13 @@ The overview across all projects. **Chosen design: [design/dashboard-v4.html](..
   - Clicking a row opens the Task drawer.
 - **Board view**: columns **Todo · In progress · Done**. Cancelled tasks are hidden behind a toggle.
   Drag a card between columns to change its status. Filter by milestone (defaults to the active one).
+- **Timeline view** (v0.2, 2026-12-23): one bar per milestone on a time axis, with a dashed "today" line. Done is grey,
+  active is gold with its share of tasks done filled in, planned is a dashed outline. Clicking one opens it in the List.
+  - It works without due dates and never asks for them. Missing dates come from the activity log: a done milestone
+    ends at its last finished task (or its due date, or the next one's start); an active one with no due date, or past
+    it, runs to today and fades out.
+  - Milestones with nothing to place them by are listed under the axis as "No dates".
+  - It shows whole milestones, so search and filters are hidden. **+ Task** switches to the List.
 - **Live updates**: when `roadmap.md` changes on disk, the view refreshes. Tasks Claude just changed
   briefly flash their status.
 - **Parse error**: a banner with the line number, an "Open file" button, and a read-only view.
@@ -375,6 +400,7 @@ doesn't know are kept.
     (`settings.promptTemplate`; no key = the default from 4.2). Line breaks become spaces, so the prompt stays one line.
     A template that is empty, has an unknown `{…}`, or has no `{id}` is still saved but shown with a red note, and
     the default prompt is copied until it's fixed. **Reset to default** removes the key. (Decided 2026-12-07.)
+  - **Horizon skill**: see 4.5.
   - Later: the detected `claude` path and version, and a custom path.
 - **Editor**: shows the VS Code that Horizon found (next to `code` on PATH, or its usual install folder). Choosing another
   editor command (default `code`) comes later.
@@ -404,6 +430,22 @@ doesn't know are kept.
 5. **Claude integration**: the two toggles, each with a "what this writes" note. Session logging starts on, the
    CLAUDE.md rule off (CLAUDE.md is often committed; decided 2026-12-15).
 6. **Add project** → creates the files and opens the project's Overview.
+
+#### Command palette (`Ctrl+K`, v0.2, 2026-12-23)
+v0.1's search popup, which now also runs commands. Groups in order: Projects, Commands, Tasks.
+- Nothing typed: the open project's commands (Start Claude, New task, each tab and Roadmap view, Draft a roadmap, Open in
+  VS Code, Open folder), then the app-wide ones (go to a page, Add project).
+- Typed: every word must match the label, the project's name or a related word ("kanban" finds Board). Up to 6
+  commands. Start Claude is offered for the other projects too ("claude cluery").
+- A command that can't work is left out, such as New task when `roadmap.md` is read-only.
+
+### 5.9 Project → Notes (v0.2, 2026-12-23)
+Decisions, ideas and context in `.horizon/notes.md`, which you and Claude both read and write.
+- A form at the top (title optional; `Ctrl+Enter` adds it), then the notes, newest first. Hover one to edit or delete it.
+- Format: `## YYYY-MM-DD · Title`, then any text until the next dated heading. Text is shown as typed, not rendered.
+- Every save reads the file first and changes only its own note; the rest stays byte for byte. If a note is changed
+  outside Horizon while you edit it, what you typed stays in the form and can be added as a new note.
+- The file is watched, so Claude's notes show up at once. It's meant to be committed, like the roadmap.
 
 ---
 
@@ -493,6 +535,8 @@ and `horizon-logo-glow.svg` on the Welcome page. The logo's horizontal line insp
 | `Ctrl+1…9` | Jump to project 1–9 |
 | `Ctrl+,` | Settings |
 | `Alt+↑/↓` | Move the focused project in the sidebar |
+| `Ctrl+K` | Search, or run a command (5.8) |
+| `Ctrl+Enter` | Add or save a note (in Notes) |
 
 Built so far (2026-12-07): `Esc`, `Ctrl+,`, and in the Roadmap `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y` and `Alt+arrows`
 to move the focused task. `N` and `Ctrl+1…9` built 2026-12-16.

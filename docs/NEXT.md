@@ -1,7 +1,32 @@
 # Horizon — Next steps
 
-> Last session: 2026-12-15. Step 3 is done. **Step 4 is done**: the project Activity, Overview and Settings tabs, the
+> Last session: 2026-12-23 (see the section right below). Before that, 2026-12-15: Step 3 is done. **Step 4 is done**: the project Activity, Overview and Settings tabs, the
 > global Settings page, the Add Project modal, Welcome and the Dashboard empty states are built and checked by hand.
+
+## Session 2026-12-23: v0.1 fixes and most of v0.2
+**On `main` (v0.1):** the focus card shows the project with the latest real work; projects can be reordered in the
+sidebar; the Claude tab opens in the project's own VS Code window; turning logging off removes an empty `.claude`.
+A new installer was built from it: `src-tauri/target/release/bundle/nsis/Horizon_0.1.0_x64-setup.exe`. **Not installed yet.**
+
+**On branch `v0.2`, not merged:** the Claude skill in Settings (SPEC 4.5), Draft a roadmap (4.6), the command palette
+(5.8), the Notes tab (5.9) and the Timeline view (5.4). v0.2 still has: another editor / custom claude path (#t35) and
+the Claude panel (#t38).
+
+Checked in a test copy with scratch projects and a scratch Claude folder: skill install, an edited copy left alone,
+Replace; the draft dialog and its copied prompt; palette commands; notes add / edit / delete, a note written from outside
+showing up, and typed text kept when that note changes meanwhile; the Timeline with dated, undated and start-only
+milestones, and its click through to the List.
+**Not checked by hand:** the skill's Remove button and its update at start (covered by tests), "Copy and open Claude" in
+the draft dialog, and whether Claude follows the new notes.md lines.
+
+**For you to do:**
+1. Install the new v0.1 installer, from your own terminal or File Explorer (not Claude's shell).
+2. The hand check before release (#t25).
+3. Try `v0.2` with `pnpm tauri dev`, then merge it. Nothing has been pushed to GitHub.
+4. In v0.2's Settings, press **Replace** on the Horizon skill once: the one on this PC was written by hand, so Horizon
+   leaves it alone until you do.
+
+Dev note: editing `SearchDialog.tsx` while the app runs can stop Ctrl+K until you press F5 (hot reload only, not a bug).
 
 ## Start here next time (Step 5: before the v0.1 release)
 Decided 2026-12-16, in this order:
@@ -314,8 +339,7 @@ Decided 2026-12-06: `.horizon/log.jsonl` is **ignored** by git (via `.horizon/.g
   - VS Code starts **two Claude sessions at once** when it opens the Claude tab (two `session_start`s with different
     IDs; only one does the work, both end). 3b-2 should treat a session with no activity as noise.
   - The **"new Claude tab" link goes to the VS Code window in front**. With another VS Code window open, the tab can
-    land in the wrong project (seen during the check). Worth fixing later (e.g. wait for the project's window, or tell
-    the user).
+    land in the wrong project (seen during the check). **Fixed 2026-12-23**: Horizon waits for the project's window.
   - Writing settings.local.json re-lays it out as 2-space JSON (one item per line); contents are unchanged.
   - Two Horizon copies (dev + a test copy with its own build folder) will keep pointing the hooks at themselves on start.
   - Not tried: the Claude desktop app, and the path fix after horizon.exe really moved (covered by tests only).
@@ -478,7 +502,7 @@ Overview comes next.
     in Settings, picker Cancel changes nothing). Fixed during the check: the menu jumped to Git after clicking Claude
     integration on a short page.
   - **Not checked:** picking a folder in Relink (automation can't type in the Windows picker); Open folder / Open file
-    (would open Explorer / VS Code). Turning hooks off leaves an empty `.claude/` folder if Horizon made it.
+    (would open Explorer / VS Code). Turning hooks off left an empty `.claude/` folder (**fixed 2026-12-23**).
 - [x] **Moving a project folder while Horizon runs** (fixed 2026-12-07). Found while checking Settings: Windows refused
   to rename a listed project's folder ("Permission denied" / "in use"), because the `notify` watcher
   (ReadDirectoryChangesW) held `.horizon/` open, and Windows won't rename a folder while anything inside it is open.

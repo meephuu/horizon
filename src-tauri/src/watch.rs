@@ -1,12 +1,13 @@
 // Live updates (docs/SPEC.md → 4.4): looks at each project's `.horizon/` files and tells the UI
 // when roadmap.md or project.json changed on disk, so the List / Board update while Claude works,
-// and when log.jsonl grew (a hook or Horizon wrote to it), so the activity cards follow along.
+// and when log.jsonl grew (a hook or Horizon wrote to it), so the activity cards follow along, and when
+// notes.md changed, for the Notes tab.
 // Also reads and appends `.horizon/log.jsonl` for the UI (who changed what).
 //
 // Why polling and not a file-system watcher: on Windows a watcher (ReadDirectoryChangesW, used by the
 // `notify` crate) keeps a handle open on `.horizon/`, and Windows refuses to rename or move a folder
 // while anything inside it is open. So the user couldn't move a project folder (and then Relink it)
-// while Horizon was running. Checking three files' size and change time twice a second holds nothing
+// while Horizon was running. Checking four files' size and change time twice a second holds nothing
 // open and costs next to nothing.
 
 use std::collections::HashSet;
@@ -24,12 +25,15 @@ use crate::hook::HORIZON_DIR;
 pub const CHANGED_EVENT: &str = "project-files-changed";
 /// Sent to the UI with the project's path when its log.jsonl changed.
 pub const LOG_EVENT: &str = "project-log-changed";
+/// Sent to the UI with the project's path when its notes.md changed.
+pub const NOTES_EVENT: &str = "project-notes-changed";
 /// Saves come as a burst of changes; wait this long for quiet before telling the UI.
 const SETTLE: Duration = Duration::from_millis(120);
 /// How often the watched files are looked at.
 const POLL: Duration = Duration::from_millis(500);
 /// The files in `.horizon/` that matter, and the event each one sends.
-const WATCHED: [(&str, &str); 3] = [("roadmap.md", CHANGED_EVENT), ("project.json", CHANGED_EVENT), ("log.jsonl", LOG_EVENT)];
+const WATCHED: [(&str, &str); 4] =
+    [("roadmap.md", CHANGED_EVENT), ("project.json", CHANGED_EVENT), ("log.jsonl", LOG_EVENT), ("notes.md", NOTES_EVENT)];
 
 /// The running poller. Dropping the sender stops its thread at once.
 #[derive(Default)]
@@ -178,15 +182,17 @@ mod tests {
         assert_eq!(next(), (name.clone(), CHANGED_EVENT));
         fs::write(horizon.join("log.jsonl"), "{}\n").unwrap();
         assert_eq!(next(), (name.clone(), LOG_EVENT));
+        fs::write(horizon.join("notes.md"), "# Notes\n").unwrap();
+        assert_eq!(next(), (name.clone(), NOTES_EVENT));
         fs::write(horizon.join("notes.txt"), "not watched").unwrap();
         assert!(rx.recv_timeout(POLL * 3).is_err());
 
         // The whole point: Windows lets the folder be renamed while it's watched.
         let moved = dir.join("proj-moved");
         fs::rename(&project, &moved).expect("the watched project folder should be renamable");
-        let mut gone: Vec<_> = (0..3).map(|_| next()).collect();
+        let mut gone: Vec<_> = (0..4).map(|_| next()).collect();
         gone.sort();
-        assert_eq!(gone, vec![(name.clone(), CHANGED_EVENT), (name.clone(), CHANGED_EVENT), (name.clone(), LOG_EVENT)]);
+        assert_eq!(gone, vec![(name.clone(), CHANGED_EVENT), (name.clone(), CHANGED_EVENT), (name.clone(), LOG_EVENT), (name.clone(), NOTES_EVENT)]);
         fs::remove_dir_all(dir).unwrap();
     }
 

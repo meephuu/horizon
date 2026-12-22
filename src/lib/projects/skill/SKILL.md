@@ -15,6 +15,7 @@ and shows your changes as Claude's.
 | File | What it is | You may |
 |---|---|---|
 | `roadmap.md` | Milestones, tasks, subtasks. The source of truth. | Read and edit (rules below) |
+| `notes.md` | Dated notes: decisions, ideas, context. May not exist yet | Read and add (rules below) |
 | `project.json` | Name, description, colour, type, status, Claude switches | Read only, unless the user asks |
 | `log.jsonl` | Activity log written by Horizon and by Claude Code hooks | **Never edit, never commit** |
 | `.gitignore` | Keeps `log.jsonl` out of git | Leave alone |
@@ -62,6 +63,24 @@ file edits. Don't remove them, and don't touch `log.jsonl` yourself: Horizon wor
 - Horizon's "Work on it" button starts you with a prompt like
   `Work on task #t12 'Title' from .horizon/roadmap.md. Read the task and its subtasks first, mark it in progress,
   and update subtasks as you finish them.` Find the task by its ID.
+
+## `notes.md`
+
+Read it before planning or making a design choice: it says what was decided and why. When the user decides something
+that later work should know about, add a note. Keep it to a few lines, and don't log ordinary progress here (the
+roadmap and git have that).
+
+```markdown
+# Notes
+
+## 2026-12-23 · Title of the decision
+
+What was decided, and why.
+```
+
+- Newest first: put a new note above the others, below the top of the file. Create the file if it doesn't exist.
+- Each note starts with `## YYYY-MM-DD · Title` and runs until the next dated heading. Use `###` for headings inside one.
+- Don't change or remove other notes unless the user asks.
 
 ## Drafting a roadmap for an existing project
 

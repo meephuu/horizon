@@ -3,8 +3,8 @@
 import { create } from "zustand";
 import { DEFAULT_FILTERS, type TaskFilters, type TaskRef } from "@/lib/roadmap";
 
-export type RoadmapViewMode = "list" | "board";
-export type ProjectTab = "overview" | "roadmap" | "activity" | "settings";
+export type RoadmapViewMode = "list" | "board" | "timeline";
+export type ProjectTab = "overview" | "roadmap" | "notes" | "activity" | "settings";
 
 export interface ProjectView {
   tab: ProjectTab;
@@ -73,6 +73,11 @@ export function showAddTask(path: string, milestone: number): void {
     open: { ...v.open, [milestone]: true },
     addTask: { milestone, n: (v.addTask?.n ?? 0) + 1 },
   }));
+}
+
+/** Opens a project's Roadmap list with one milestone unfolded (the Timeline's rows). */
+export function showMilestone(path: string, milestone: number): void {
+  useRoadmapView.getState().update(path, (v) => ({ tab: "roadmap", mode: "list", open: { ...v.open, [milestone]: true } }));
 }
 
 /** Opens a project's Roadmap tab. The caller opens the project itself. */
