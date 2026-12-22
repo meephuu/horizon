@@ -90,7 +90,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   A decision log that Claude reads for context.
 - [ ] Claude panel {#t38 tags:claude}
   Chat about the current project ("break this task down", "what's left?").
-- [ ] Command palette (Ctrl+K) {#t39}
+- [x] Command palette (Ctrl+K) {#t39}
   Grows from v0.1's Ctrl+K search popup (commands as well as projects and tasks).
 - [x] Draft a roadmap with Claude {#t40 tags:claude}
   From a README or a rough idea.

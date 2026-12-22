@@ -13,7 +13,7 @@ export interface SearchResults {
 }
 
 /** Every word of the query appears in the text (case-insensitive). */
-function matches(text: string, words: string[]): boolean {
+export function matches(text: string, words: string[]): boolean {
   const t = text.toLowerCase();
   return words.every((w) => t.includes(w));
 }
