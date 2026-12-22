@@ -82,7 +82,14 @@ pub fn write_claude_settings(path: String, text: Option<String>, expected: Optio
             crate::files::write_atomic(&file, &text)
         }
         None => match fs::remove_file(&file) {
-            Ok(()) => Ok(()),
+            Ok(()) => {
+                // Don't leave the .claude folder behind when nothing else is in it (remove_dir refuses a folder with
+                // files). A linked folder is the user's own arrangement, so it stays.
+                if let Some(dir) = file.parent().filter(|dir| !dir.is_symlink()) {
+                    let _ = fs::remove_dir(dir);
+                }
+                Ok(())
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(e) => Err(format!("Can't delete {}: {e}", file.display())),
         },
@@ -157,6 +164,82 @@ pub fn open_horizon_file(path: String, name: String) -> Result<(), String> {
     spawn(Command::new(vscode()?).arg(&file), "VS Code")
 }
 
+/// Whether a VS Code window title ("notes.md - my-app - Visual Studio Code") is about the folder `name`.
+fn title_names_folder(title: &str, name: &str) -> bool {
+    let parts = |s: &str| format!(" - {} - ", s.trim().trim_start_matches('●').trim_start().to_lowercase());
+    parts(title).contains(&parts(name))
+}
+
+/// Waits until the front-most VS Code window is the one with `folder` open, then a little longer for it to settle.
+/// Gives up after 10 seconds (e.g. a custom window title that leaves the folder out).
+fn wait_for_vscode_window(exe: &Path, folder: &Path) {
+    let name = folder.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    // Opening the folder brings its window forward, so the title seen before that can be another window's.
+    std::thread::sleep(Duration::from_millis(400));
+    for _ in 0..50 {
+        if front_window_title(exe).is_some_and(|title| title_names_folder(&title, &name)) {
+            std::thread::sleep(Duration::from_millis(400));
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}
+
+/// The title of the front-most window that belongs to the program `exe`, behind other programs' windows or not.
+#[cfg(windows)]
+fn front_window_title(exe: &Path) -> Option<String> {
+    use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM};
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible};
+
+    struct Search {
+        exe: String,
+        title: Option<String>,
+    }
+
+    fn program_of(window: HWND) -> Option<String> {
+        let mut pid = 0;
+        let mut buffer = [0u16; 1024];
+        let mut len = buffer.len() as u32;
+        // SAFETY: the pointers are to live locals, `len` is the buffer's length, and the handle is closed once.
+        let ok = unsafe {
+            GetWindowThreadProcessId(window, &mut pid);
+            let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if process.is_null() {
+                return None;
+            }
+            let ok = QueryFullProcessImageNameW(process, 0, buffer.as_mut_ptr(), &mut len);
+            CloseHandle(process);
+            ok
+        };
+        (ok != 0).then(|| String::from_utf16_lossy(&buffer[..len as usize]))
+    }
+
+    // Windows are listed front to back; returning 0 stops at the first match.
+    unsafe extern "system" fn visit(window: HWND, search: LPARAM) -> i32 {
+        // SAFETY: `search` is the `&mut Search` passed to EnumWindows below, which is alive until it returns.
+        let search = unsafe { &mut *(search as *mut Search) };
+        let mut buffer = [0u16; 512];
+        // SAFETY: the buffer is a live local and its length is passed along.
+        let (visible, len) = unsafe { (IsWindowVisible(window), GetWindowTextW(window, buffer.as_mut_ptr(), buffer.len() as i32)) };
+        if visible == 0 || len <= 0 || !program_of(window).is_some_and(|exe| exe.eq_ignore_ascii_case(&search.exe)) {
+            return 1;
+        }
+        search.title = Some(String::from_utf16_lossy(&buffer[..len as usize]));
+        0
+    }
+
+    let mut search = Search { exe: exe.to_string_lossy().to_string(), title: None };
+    // SAFETY: `visit` only runs during this call, while `search` is alive.
+    unsafe { EnumWindows(Some(visit), &mut search as *mut Search as LPARAM) };
+    search.title
+}
+
+#[cfg(not(windows))]
+fn front_window_title(_exe: &Path) -> Option<String> {
+    None
+}
+
 /// Opens Claude Code for the project. Never types a prompt in for you.
 /// - `vscode`: the folder in VS Code, then a new Claude tab in that window (the extension's link).
 /// - `desktop`: the Claude desktop app's new-session page (it can't be told the folder).
@@ -168,10 +251,10 @@ pub fn open_claude(path: String, app: String) -> Result<(), String> {
         "vscode" => {
             let exe = vscode()?;
             spawn(Command::new(&exe).arg(&folder), "VS Code")?;
-            // The link goes to the VS Code window in front, so give the project's window a moment to
-            // open first. On another thread, so the app doesn't freeze meanwhile.
+            // The link goes to the VS Code window used last, so wait until that's the project's window.
+            // On another thread, so the app doesn't freeze meanwhile.
             std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_millis(600));
+                wait_for_vscode_window(&exe, &folder);
                 let _ = Command::new(&exe).args(["--open-url", "--", "vscode://anthropic.claude-code/open"]).spawn();
             });
             Ok(())
@@ -241,7 +324,15 @@ mod tests {
         assert_eq!(read_claude_settings(path.clone()).unwrap().as_deref(), Some("{}\n"));
         assert!(write_claude_settings(path.clone(), None, Some("other".into())).is_err());
         write_claude_settings(path.clone(), None, Some("{}\n".into())).unwrap();
+        assert_eq!(read_claude_settings(path.clone()).unwrap(), None);
+        assert!(!dir.join(".claude").exists(), "the empty .claude folder goes too");
+
+        // With something else in it, only the settings file goes.
+        write_claude_settings(path.clone(), Some("{}\n".into()), None).unwrap();
+        fs::write(dir.join(".claude").join("notes.md"), "mine").unwrap();
+        write_claude_settings(path.clone(), None, Some("{}\n".into())).unwrap();
         assert_eq!(read_claude_settings(path).unwrap(), None);
+        assert_eq!(fs::read_to_string(dir.join(".claude").join("notes.md")).unwrap(), "mine");
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -249,6 +340,15 @@ mod tests {
     fn horizon_exe_is_a_plain_forward_slash_path() {
         let exe = horizon_exe().unwrap();
         assert!(!exe.contains('\\') && !exe.starts_with("//?/"), "{exe}");
+    }
+
+    #[test]
+    fn knows_a_folders_vscode_window_by_its_title() {
+        assert!(title_names_folder("horizon - Visual Studio Code", "horizon"));
+        assert!(title_names_folder("● notes.md - Horizon - Visual Studio Code", "horizon"));
+        assert!(title_names_folder("a.ts - my - app - Visual Studio Code", "my - app"));
+        assert!(!title_names_folder("a.ts - horizon-web - Visual Studio Code", "horizon"));
+        assert!(!title_names_folder("Visual Studio Code", "horizon"));
     }
 
     #[test]
