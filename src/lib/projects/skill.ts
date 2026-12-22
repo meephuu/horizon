@@ -3,7 +3,7 @@
 // a last line says which version Horizon wrote and a hash of it, so a copy you changed by hand is never overwritten.
 import bundled from "./skill/SKILL.md?raw";
 
-/** Raise this whenever skill/SKILL.md changes in a release: installed copies with a lower number are updated. */
+/** Raise this when a release changes skill/SKILL.md, so an older Horizon leaves the newer copy alone. */
 export const SKILL_VERSION = 1;
 
 const lf = (text: string) => text.replace(/\r\n/g, "\n");
@@ -29,7 +29,7 @@ export function skillFile(text = bundled, version = SKILL_VERSION): string {
  * What's installed now:
  * - `missing`: nothing there.
  * - `current`: this Horizon's version (or a newer Horizon's), as it was written.
- * - `outdated`: an older Horizon's, unchanged since: safe to update.
+ * - `outdated`: an older Horizon's (or this version with other text), not edited since: safe to update.
  * - `changed`: Horizon's, but edited since.
  * - `other`: a skill named horizon that Horizon didn't write.
  */
@@ -41,5 +41,8 @@ export function skillState(installed: string | null): SkillState {
   const mark = MARK.exec(text);
   if (!mark) return "other";
   if (hash(text.slice(0, mark.index)) !== mark[2]) return "changed";
-  return Number(mark[1]) < SKILL_VERSION ? "outdated" : "current";
+  const version = Number(mark[1]);
+  if (version > SKILL_VERSION) return "current";
+  // The text decides, not only the number: a forgotten SKILL_VERSION must not keep old text around as "up to date".
+  return text.trimEnd() === skillFile().trimEnd() ? "current" : "outdated";
 }

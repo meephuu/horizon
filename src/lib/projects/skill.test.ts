@@ -18,6 +18,10 @@ describe("Horizon's Claude skill", () => {
     expect(skillState(skillFile("---\nname: horizon\n---\nOld text\n", SKILL_VERSION - 1))).toBe("outdated");
   });
 
+  it("updates other text with the same version number", () => {
+    expect(skillState(skillFile("Before the last edit\n", SKILL_VERSION))).toBe("outdated");
+  });
+
   it("leaves a newer Horizon's copy alone", () => {
     expect(skillState(skillFile("Later text\n", SKILL_VERSION + 1))).toBe("current");
   });

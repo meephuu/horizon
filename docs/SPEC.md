@@ -257,7 +257,8 @@ Horizon watches `roadmap.md`. When it changes:
 ### 4.5 Horizon's Claude skill (v0.2, 2026-12-23)
 A personal skill, `~/.claude/skills/horizon/SKILL.md` (`CLAUDE_CONFIG_DIR` is followed), teaches every Claude session
 the `.horizon/` files and the roadmap format, even in projects without the CLAUDE.md rule.
-- The text ships with the app (`src/lib/projects/skill/SKILL.md`). Raise `SKILL_VERSION` in `skill.ts` when it changes.
+- The text ships with the app (`src/lib/projects/skill/SKILL.md`). Raise `SKILL_VERSION` in `skill.ts` when a
+  release changes it.
 - Settings → Claude Code → **Horizon skill**: Install, Update, Replace or Remove.
 - Horizon's copy ends with a marker line: its version and a hash of the text. The hash tells an untouched copy from one
   you edited. At start Horizon updates only an **untouched, older** copy. It never installs the skill by itself.

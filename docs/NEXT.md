@@ -13,11 +13,10 @@ A new installer was built from it: `src-tauri/target/release/bundle/nsis/Horizon
 the Claude panel (#t38).
 
 Checked in a test copy with scratch projects and a scratch Claude folder: skill install, an edited copy left alone,
-Replace; the draft dialog and its copied prompt; palette commands; notes add / edit / delete, a note written from outside
+Replace, Remove and the update at start; the draft dialog and its copied prompt; palette commands; notes add / edit / delete, a note written from outside
 showing up, and typed text kept when that note changes meanwhile; the Timeline with dated, undated and start-only
 milestones, and its click through to the List.
-**Not checked by hand:** the skill's Remove button and its update at start (covered by tests), "Copy and open Claude" in
-the draft dialog, and whether Claude follows the new notes.md lines.
+**Not checked by hand:** "Copy and open Claude" in the draft dialog, and whether Claude follows the new notes.md lines.
 
 **For you to do:**
 1. Install the new v0.1 installer, from your own terminal or File Explorer (not Claude's shell).
