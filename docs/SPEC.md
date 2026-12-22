@@ -267,6 +267,8 @@ The sidebar is always visible:
   ─────────
   Settings
 ```
+Drag a project to move it, or use its right-click menu or `Alt+↑/↓` (2026-12-23). The order is saved in config.json
+and used everywhere projects are listed, and by `Ctrl+1…9`.
 Selecting a project opens it with tabs: **Overview · Roadmap · Activity · Settings**.
 
 ### 5.1 Welcome / Onboarding
@@ -281,7 +283,8 @@ Shown when no projects have been added.
 The overview across all projects. **Chosen design: [design/dashboard-v4.html](../design/dashboard-v4.html)** (compact, card-based, no stat cards).
 - **Page bar** (sticky): breadcrumb; **New task** and **Add project** buttons.
 - **Header**: greeting, a "You left off in *project* N min ago" line, and the date.
-- **Focus project card** (4 cols, first): the most recent project, with milestone, due date, days left, a Live pill, % done, and the **horizon line**
+- **Focus project card** (4 cols, first): the project with real work most recently (a task change, file edit or commit; only opening a
+  Claude session doesn't count, 2026-12-23), with milestone, due date, days left, a Live pill, % done, and the **horizon line**
   (weekly ticks, today notch with the sun on it, "about N tasks behind/ahead of pace"). Then the task Claude is on and the next task,
   then **Open** and **Work on this in VS Code** (both outline buttons).
 - **Tasks completed chart** (8 cols): weekly tasks done over the last 13 weeks, with Claude as a solid ember line with the
@@ -489,6 +492,7 @@ and `horizon-logo-glow.svg` on the Welcome page. The logo's horizontal line insp
 | `Esc` | Close the drawer or modal |
 | `Ctrl+1…9` | Jump to project 1–9 |
 | `Ctrl+,` | Settings |
+| `Alt+↑/↓` | Move the focused project in the sidebar |
 
 Built so far (2026-12-07): `Esc`, `Ctrl+,`, and in the Roadmap `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y` and `Alt+arrows`
 to move the focused task. `N` and `Ctrl+1…9` built 2026-12-16.

@@ -127,6 +127,16 @@ export function normalizePath(p: string): string {
 /** Windows paths ignore case. */
 export const samePath = (a: string, b: string) => normalizePath(a).toLowerCase() === normalizePath(b).toLowerCase();
 
+/**
+ * Every project path in its new order after the ones in `moved` (some of them, e.g. without the archived ones) were
+ * put in that order. Paths not in `moved` keep their place in the list.
+ */
+export function reorderPaths(all: string[], moved: string[]): string[] {
+  const next = moved.filter((p) => all.includes(p));
+  const places = new Set(next);
+  return all.map((p) => (places.has(p) ? next.shift()! : p));
+}
+
 export function folderName(p: string): string {
   const parts = normalizePath(p).split("/").filter(Boolean);
   return parts[parts.length - 1] ?? p;

@@ -89,25 +89,32 @@ export function nextTasks(m: Milestone, count: number): Task[] {
 }
 
 /**
- * When a project last saw work (ms), or null: the latest of roadmap.md's save, its log's newest event (you or
- * Claude) and its newest commit. Logs are oldest first; commits newest first.
+ * When a project last saw work (ms), or null: the latest of roadmap.md's save, its log's newest change (you or
+ * Claude) and its newest commit. Opening or closing a Claude session isn't work (decided 2026-12-23). Logs are
+ * oldest first; commits newest first.
  */
-export function lastActiveAt(project: Project, events?: readonly { t: number }[], commits?: readonly { time: number }[]): number | null {
-  const times = [project.roadmapModified ?? 0, events?.length ? events[events.length - 1].t : 0, commits?.[0]?.time ?? 0];
+export function lastActiveAt(
+  project: Project,
+  events?: readonly { t: number; type: string }[],
+  commits?: readonly { time: number }[],
+): number | null {
+  let i = (events?.length ?? 0) - 1;
+  while (i >= 0 && (events![i].type === "session_start" || events![i].type === "session_end")) i--;
+  const times = [project.roadmapModified ?? 0, i >= 0 ? events![i].t : 0, commits?.[0]?.time ?? 0];
   const latest = Math.max(...times);
   return latest > 0 ? latest : null;
 }
 
 /**
  * The project to put in the focus card: the active project with work most recently (`activeAt`, by default
- * roadmap.md's save time) that has an active milestone; if none has one, the most recent active project.
+ * roadmap.md's save time), whether or not it has an active milestone (decided 2026-12-23).
  * Projects with a problem (e.g. a roadmap.md with errors) are left out.
  */
 export function focusProject(projects: Project[], activeAt: (p: Project) => number | null = (p) => p.roadmapModified): Project | null {
   const active = projects
     .filter((p) => p.meta.status === "active" && p.roadmap && !p.problem)
     .sort((a, b) => (activeAt(b) ?? 0) - (activeAt(a) ?? 0));
-  return active.find((p) => focusMilestone(p.roadmap)) ?? active[0] ?? null;
+  return active[0] ?? null;
 }
 
 export interface DueItem {

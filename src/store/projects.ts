@@ -9,6 +9,7 @@ import {
   nextFreeColor,
   normalizePath,
   parseProjectMeta,
+  reorderPaths,
   samePath,
   type Config,
   type MetaChanges,
@@ -62,6 +63,8 @@ type ProjectsState = {
   cancelPending: () => void;
   /** Takes a project off the list. Its folder and files are left alone. */
   remove: (path: string) => Promise<void>;
+  /** Puts the projects at `paths` (the sidebar's, so not the archived ones) in that order. Saved in config.json. */
+  reorder: (paths: string[]) => Promise<void>;
   /**
    * Points a listed project at the folder it was moved to (which must have `.horizon/project.json`), keeping its place
    * in the list. Resolves to the new path. Throws with a readable message.
@@ -194,6 +197,27 @@ export const useProjects = create<ProjectsState>((set, get) => {
       set({ projects: get().projects.filter((p) => p.path !== path) });
       const nav = useNav.getState();
       if (nav.page === "project" && nav.projectPath === path) nav.go("dashboard");
+    },
+
+    reorder: async (paths) => {
+      const before = get().projects;
+      const order = reorderPaths(before.map((p) => p.path), paths);
+      const byPath = (list: Project[]) => [...list].sort((a, b) => order.indexOf(a.path) - order.indexOf(b.path));
+      // Show it at once: a dropped project shouldn't jump back while config.json is written.
+      set({ projects: byPath(before) });
+      try {
+        const listed = get().config.projects;
+        const place = (path: string) => order.findIndex((p) => samePath(p, path));
+        await saveProjects([...listed].sort((a, b) => place(a.path) - place(b.path)));
+        // A reload that started just before may have put the old order back.
+        set({ projects: byPath(get().projects) });
+      } catch (e) {
+        const old = before.map((p) => p.path);
+        set({
+          projects: [...get().projects].sort((a, b) => old.indexOf(a.path) - old.indexOf(b.path)),
+          actionError: `Couldn't save the new order: ${message(e)}`,
+        });
+      }
     },
 
     relink: async (from, picked) => {

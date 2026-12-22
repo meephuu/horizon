@@ -70,9 +70,13 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] My tasks page {#t31}
 - [x] Activity page across all projects {#t32}
 - [x] Search: a Ctrl+K popup for projects and tasks {#t48}
-- [ ] A new Claude tab can land in the wrong VS Code window {#t33 tags:claude}
+- [x] A new Claude tab can land in the wrong VS Code window {#t33 tags:claude}
   The vscode:// link goes to the VS Code window in front.
-- [ ] Turning hooks off leaves an empty .claude folder {#t34 priority:low tags:claude}
+- [x] Focus card shows the project with the latest real work {tags:dashboard}
+  Only opening a Claude session no longer counts.
+- [x] Reorder projects in the sidebar {tags:design}
+  Drag, right-click menu or Alt+↑/↓.
+- [x] Turning hooks off leaves an empty .claude folder {#t34 priority:low tags:claude}
 
 ## v0.2 {#m6 status:planned}
 

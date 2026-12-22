@@ -227,8 +227,12 @@ function Editor({ vscode }: { vscode: string | null | undefined }) {
 }
 
 const SHORTCUTS: { keys: string[][]; action: string; where: string }[] = [
+  { keys: [["Ctrl", "K"]], action: "Search projects and tasks", where: "Anywhere" },
+  { keys: [["Ctrl", "1…9"]], action: "Open a project by its place in the sidebar", where: "Anywhere" },
   { keys: [["Ctrl", ","]], action: "Open Settings", where: "Anywhere" },
   { keys: [["Esc"]], action: "Close the task drawer or a dialog", where: "Anywhere" },
+  { keys: [["Alt", "↑"], ["Alt", "↓"]], action: "Move the focused project up or down", where: "Sidebar" },
+  { keys: [["N"]], action: "New task", where: "Roadmap" },
   { keys: [["Ctrl", "Z"]], action: "Undo", where: "Roadmap" },
   { keys: [["Ctrl", "Shift", "Z"], ["Ctrl", "Y"]], action: "Redo", where: "Roadmap" },
   { keys: [["Alt", "↑"], ["Alt", "↓"]], action: "Move the focused task up or down", where: "Roadmap" },
@@ -240,7 +244,7 @@ function Shortcuts() {
     <Card id="shortcuts" title="Shortcuts" hint="Can't be changed yet.">
       <ul className="text-sm">
         {SHORTCUTS.map((s) => (
-          <li key={s.action} className="grid grid-cols-[200px_minmax(0,1fr)_auto] items-center gap-4 border-t border-border py-2.5 first:border-t-0 first:pt-1">
+          <li key={`${s.where} ${s.action}`} className="grid grid-cols-[200px_minmax(0,1fr)_auto] items-center gap-4 border-t border-border py-2.5 first:border-t-0 first:pt-1">
             <span className="flex flex-wrap items-center gap-1.5">
               {s.keys.map((combo, i) => (
                 <span key={i} className="flex items-center gap-1">

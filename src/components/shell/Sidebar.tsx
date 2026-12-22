@@ -1,8 +1,13 @@
 import { useMemo, type ComponentType, type ReactNode } from "react";
 import { ContextMenu } from "radix-ui";
+import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import {
   Activity,
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
   FolderMinus,
   FolderPlus,
   LayoutGrid,
@@ -57,7 +62,12 @@ function NavLink({
   );
 }
 
-function ProjectLink({ project, index }: { project: Project; index: number }) {
+const menuItem =
+  "flex cursor-default items-center gap-2 rounded-xs px-2 py-1.5 text-sm text-foreground outline-none data-[highlighted]:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+
+/** One project. Drag it to move it; its menu and Alt+↑ / Alt+↓ do the same (`move`: -1 up, 1 down). */
+function ProjectLink({ project, index, count, move }: { project: Project; index: number; count: number; move: (by: -1 | 1) => void }) {
+  const sortable = useSortable({ id: project.path });
   const logs = useActivity((s) => s.logs[project.path]);
   const now = useNow().getTime();
   // A Claude session is live in this project (docs/SPEC.md → 5): a small pulsing dot beside the name.
@@ -81,7 +91,11 @@ function ProjectLink({ project, index }: { project: Project; index: number }) {
   }
 
   return (
-    <li>
+    <li
+      ref={sortable.setNodeRef}
+      style={{ transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition }}
+      className={cn(sortable.isDragging && "relative z-10 rounded-sm bg-card")}
+    >
       <ContextMenu.Root>
         <ContextMenu.Trigger asChild>
           <button
@@ -89,6 +103,12 @@ function ProjectLink({ project, index }: { project: Project; index: number }) {
             aria-current={active ? "page" : undefined}
             title={project.problem ? problemText(project.problem) : index < 9 ? `${project.path}  (Ctrl+${index + 1})` : project.path}
             onClick={() => openProject(project.path)}
+            {...sortable.listeners}
+            onKeyDown={(e) => {
+              if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+              e.preventDefault();
+              move(e.key === "ArrowUp" ? -1 : 1);
+            }}
           >
             <ProjectFolderIcon color={project.meta.color} muted={paused || done} />
             <span className="flex-1 truncate">{project.meta.name}</span>
@@ -98,8 +118,19 @@ function ProjectLink({ project, index }: { project: Project; index: number }) {
         </ContextMenu.Trigger>
         <ContextMenu.Portal>
           <ContextMenu.Content className="z-50 min-w-[200px] rounded-md border border-border-strong bg-card p-1 shadow-xl">
+            <ContextMenu.Item className={menuItem} disabled={index === 0} onSelect={() => move(-1)}>
+              <ArrowUp className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+              <span className="flex-1">Move up</span>
+              <span className="kbd">Alt ↑</span>
+            </ContextMenu.Item>
+            <ContextMenu.Item className={menuItem} disabled={index === count - 1} onSelect={() => move(1)}>
+              <ArrowDown className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+              <span className="flex-1">Move down</span>
+              <span className="kbd">Alt ↓</span>
+            </ContextMenu.Item>
+            <ContextMenu.Separator className="my-1 h-px bg-border" />
             <ContextMenu.Item
-              className="flex cursor-default items-center gap-2 rounded-xs px-2 py-1.5 text-sm text-foreground outline-none data-[highlighted]:bg-muted"
+              className={menuItem}
               onSelect={() => remove(project.path)}
             >
               <FolderMinus className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
@@ -165,6 +196,14 @@ export function Sidebar() {
   const listed = projects.filter((p) => p.meta.status !== "archived");
   const openTotal = projects.reduce((n, p) => n + (p.meta.status === "active" ? openTaskCount(p.roadmap) : 0), 0);
   const canAdd = status === "ready";
+  const reorder = useProjects((s) => s.reorder);
+  // A few pixels before a drag starts, so a click still opens the project.
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+  const paths = listed.map((p) => p.path);
+  const moveTo = (from: number, to: number) => {
+    if (from < 0 || to < 0 || to >= paths.length || from === to) return;
+    void reorder(arrayMove(paths, from, to));
+  };
 
   return (
     <aside className="flex w-[220px] flex-none flex-col gap-3 border-r border-border p-3">
@@ -202,11 +241,19 @@ export function Sidebar() {
           </button>
         </div>
         {listed.length > 0 ? (
-          <ul className="space-y-px">
-            {listed.map((p, i) => (
-              <ProjectLink key={p.path} project={p} index={i} />
-            ))}
-          </ul>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={({ active, over }) => over && moveTo(paths.indexOf(String(active.id)), paths.indexOf(String(over.id)))}
+          >
+            <SortableContext items={paths} strategy={verticalListSortingStrategy}>
+              <ul className="space-y-px">
+                {listed.map((p, i) => (
+                  <ProjectLink key={p.path} project={p} index={i} count={listed.length} move={(by) => moveTo(i, i + by)} />
+                ))}
+              </ul>
+            </SortableContext>
+          </DndContext>
         ) : (
           status === "ready" && <p className="px-2.5 py-1.5 text-xs text-subtle">No projects yet</p>
         )}

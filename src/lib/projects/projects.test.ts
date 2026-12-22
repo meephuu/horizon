@@ -10,6 +10,7 @@ import {
   nextFreeColor,
   normalizePath,
   parseProjectMeta,
+  reorderPaths,
   samePath,
   type ProjectFiles,
 } from "./model";
@@ -61,6 +62,13 @@ describe("paths", () => {
     expect(normalizePath("D:\\")).toBe("D:/");
     expect(samePath("d:\\work\\Horizon", "D:/Work/horizon/")).toBe(true);
     expect(folderName("D:\\Work\\thesis-rag")).toBe("thesis-rag");
+  });
+
+  it("reorders the listed projects and leaves the others where they are", () => {
+    expect(reorderPaths(["a", "b", "c"], ["c", "a", "b"])).toEqual(["c", "a", "b"]);
+    // "x" is archived, so the sidebar doesn't know about it.
+    expect(reorderPaths(["a", "x", "b", "c"], ["b", "c", "a"])).toEqual(["b", "x", "c", "a"]);
+    expect(reorderPaths(["a", "b"], ["gone", "b", "a"])).toEqual(["b", "a"]);
   });
 });
 
@@ -170,18 +178,26 @@ describe("dashboard numbers", () => {
     ]);
   });
 
-  it("picks the most recently changed active project with an active milestone", () => {
+  it("picks the most recently changed active project, with or without an active milestone", () => {
     const other = { ...loadProject("D:/p/b", files({ roadmap: "## A {#m1}\n" })), roadmapModified: 5000 };
     const paused = { ...project, path: "D:/p/c", roadmapModified: 9000, meta: { ...project.meta, status: "paused" as const } };
-    expect(focusProject([project, other, paused])?.path).toBe("D:/p/horizon");
+    expect(focusProject([project, other, paused])?.path).toBe("D:/p/b");
   });
 
   it("knows when a project last saw work: roadmap, log or commit", () => {
     const p = { ...project, roadmapModified: 1000 };
+    const edit = (t: number) => ({ t, type: "file_changed" });
     expect(lastActiveAt(p)).toBe(1000);
-    expect(lastActiveAt(p, [{ t: 500 }, { t: 3000 }], [{ time: 2000 }])).toBe(3000);
-    expect(lastActiveAt(p, [{ t: 500 }], [{ time: 4000 }, { time: 100 }])).toBe(4000);
+    expect(lastActiveAt(p, [edit(500), edit(3000)], [{ time: 2000 }])).toBe(3000);
+    expect(lastActiveAt(p, [edit(500)], [{ time: 4000 }, { time: 100 }])).toBe(4000);
     expect(lastActiveAt({ ...p, roadmapModified: null }, [], [])).toBeNull();
+  });
+
+  it("doesn't count only opening or closing a Claude session as work", () => {
+    const p = { ...project, roadmapModified: 1000 };
+    const session = [{ t: 5000, type: "session_start" }, { t: 6000, type: "session_end" }];
+    expect(lastActiveAt(p, session)).toBe(1000);
+    expect(lastActiveAt(p, [session[0], { t: 5500, type: "task_status" }, session[1]])).toBe(5500);
   });
 
   it("picks the focus project by when it last saw work, if told", () => {
