@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claudePrompt, DEFAULT_PROMPT_TEMPLATE, promptTemplateIssue, usableTemplate } from "./prompt";
+import { claudePrompt, DEFAULT_PROMPT_TEMPLATE, promptTemplateIssue, usableTemplate, draftRoadmapPrompt } from "./prompt";
 
 describe("claudePrompt", () => {
   it("is one line with the task's ID and title", () => {
@@ -44,5 +44,19 @@ describe("promptTemplateIssue", () => {
     expect(usableTemplate(undefined)).toBe(DEFAULT_PROMPT_TEMPLATE);
     expect(usableTemplate("no id")).toBe(DEFAULT_PROMPT_TEMPLATE);
     expect(usableTemplate("#{id}")).toBe("#{id}");
+  });
+});
+
+describe("draftRoadmapPrompt", () => {
+  it("is one line and asks Claude to wait before writing", () => {
+    const text = draftRoadmapPrompt();
+    expect(text).not.toContain("\n");
+    expect(text).toContain(".horizon/roadmap.md");
+    expect(text).toContain("wait for my answer");
+    expect(text).not.toContain("My idea");
+  });
+
+  it("adds your idea, flattened and with quotes that can't end it early", () => {
+    expect(draftRoadmapPrompt('  A "cosy" game\n\nabout tea  ')).toContain('My idea for it: "A ”cosy” game about tea".');
   });
 });

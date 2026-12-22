@@ -59,6 +59,11 @@ export const readClaudeSettings = (path: string) => invoke<string | null>("read_
 /** `text: null` deletes `.claude/settings.local.json`. Fails if the file no longer has the text `expected`. */
 export const writeClaudeSettings = (path: string, text: string | null, expected: string | null) =>
   invoke<void>("write_claude_settings", { path, text, expected });
+/** Horizon's Claude skill, `~/.claude/skills/horizon/SKILL.md`: where it is, and its text (null when there's none). */
+export const readClaudeSkill = () => invoke<{ path: string; text: string | null }>("read_claude_skill");
+/** `text: null` removes it. `recycle`: the copy that's there now goes to the Recycle Bin. Fails if it isn't `expected` any more. */
+export const writeClaudeSkill = (text: string | null, expected: string | null, recycle: boolean) =>
+  invoke<void>("write_claude_skill", { text, expected, recycle });
 /** This running horizon.exe, with forward slashes. */
 export const horizonExe = () => invoke<string>("horizon_exe");
 /** The Welcome page's Claude check (src-tauri/src/check.rs). Never fails. */

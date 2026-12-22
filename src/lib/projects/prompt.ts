@@ -42,3 +42,15 @@ export function claudePrompt(task: PromptTask, template?: string): string {
   };
   return oneLine(usableTemplate(template).replace(/\{(id|title|milestone)\}/g, (_, name: string) => values[name]));
 }
+
+/** The prompt for "Draft a roadmap" (SPEC 4.6), with your rough idea when you gave one. One line, like the task prompt. */
+export function draftRoadmapPrompt(idea = ""): string {
+  const own = oneLine(idea).replace(/"/g, "”");
+  return oneLine(
+    `Draft this project's roadmap in .horizon/roadmap.md. First read what the project says about itself: README, CLAUDE.md, docs, TODO files, the code's layout and the git log.
+    ${own ? `My idea for it: "${own}".` : ""}
+    Then show me the milestones with a few example tasks each, and wait for my answer before you write the file.
+    When you write it, follow the format described at the top of roadmap.md: finished work goes in done milestones, one active milestone holds what's next, and later work is planned.
+    Keep the tasks that are already there, keep titles short, and leave out {#id}s and due dates.`,
+  );
+}

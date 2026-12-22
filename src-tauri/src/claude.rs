@@ -96,6 +96,67 @@ pub fn write_claude_settings(path: String, text: Option<String>, expected: Optio
     }
 }
 
+// ── Horizon's Claude skill (SPEC 4.5) ──────────────────────────────────────
+// A personal skill, so it lives in Claude Code's own folder, not in a project. The UI decides what it
+// says and whether it may be replaced (src/lib/projects/skill.ts).
+
+/// `~/.claude/skills/horizon/SKILL.md`, or in `CLAUDE_CONFIG_DIR` when that's set (as Claude Code does).
+fn skill_file_in(env: impl Fn(&str) -> Option<std::ffi::OsString>) -> Result<PathBuf, String> {
+    let set = |var: &str| env(var).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let claude = set("CLAUDE_CONFIG_DIR")
+        .or_else(|| set(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(|home| home.join(".claude")))
+        .ok_or("Can't find your home folder.")?;
+    Ok(claude.join("skills").join("horizon").join("SKILL.md"))
+}
+
+#[derive(serde::Serialize)]
+pub struct InstalledSkill {
+    path: String,
+    /// None when it isn't installed.
+    text: Option<String>,
+}
+
+#[tauri::command(async)]
+pub fn read_claude_skill() -> Result<InstalledSkill, String> {
+    let file = skill_file_in(|var| std::env::var_os(var))?;
+    Ok(InstalledSkill { text: read_optional(&file)?, path: file.to_string_lossy().to_string() })
+}
+
+/// Writes the skill (`text: None` removes it), only if it still has `expected`. With `recycle`, the copy
+/// that's there now goes to the Recycle Bin instead of being overwritten or deleted.
+#[tauri::command(async)]
+pub fn write_claude_skill(text: Option<String>, expected: Option<String>, recycle: bool) -> Result<(), String> {
+    write_skill(&skill_file_in(|var| std::env::var_os(var))?, text, expected, recycle)
+}
+
+fn write_skill(file: &Path, text: Option<String>, expected: Option<String>, recycle: bool) -> Result<(), String> {
+    if read_optional(file)? != expected {
+        return Err("The skill changed while Horizon was updating it. Try again.".into());
+    }
+    if recycle && expected.is_some() {
+        trash::delete(file).map_err(|e| format!("Couldn't move the old skill to the Recycle Bin: {e}"))?;
+    }
+    let dir = file.parent().ok_or("Can't find the skill's folder.")?;
+    match text {
+        Some(text) => {
+            fs::create_dir_all(dir).map_err(|e| format!("Can't create {}: {e}", dir.display()))?;
+            crate::files::write_atomic(file, &text)
+        }
+        None => {
+            match fs::remove_file(file) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(format!("Can't delete {}: {e}", file.display())),
+            }
+            // Only goes when nothing else is in it.
+            if !dir.is_symlink() {
+                let _ = fs::remove_dir(dir);
+            }
+            Ok(())
+        }
+    }
+}
+
 /// This running `horizon.exe`, with forward slashes (hooks run through Git Bash on Windows).
 #[tauri::command(async)]
 pub fn horizon_exe() -> Result<String, String> {
@@ -340,6 +401,36 @@ mod tests {
     fn horizon_exe_is_a_plain_forward_slash_path() {
         let exe = horizon_exe().unwrap();
         assert!(!exe.contains('\\') && !exe.starts_with("//?/"), "{exe}");
+    }
+
+    #[test]
+    fn finds_the_skill_in_claudes_folder() {
+        let home = |var: &str| (var == "USERPROFILE" || var == "HOME").then(|| "C:/Users/me".into());
+        assert_eq!(skill_file_in(home).unwrap(), PathBuf::from("C:/Users/me/.claude/skills/horizon/SKILL.md"));
+        let moved = |var: &str| if var == "CLAUDE_CONFIG_DIR" { Some("D:/claude".into()) } else { home(var) };
+        assert_eq!(skill_file_in(moved).unwrap(), PathBuf::from("D:/claude/skills/horizon/SKILL.md"));
+        assert!(skill_file_in(|_| None).is_err());
+    }
+
+    #[test]
+    fn installs_updates_and_removes_the_skill() {
+        let dir = temp_dir("skill");
+        let file = dir.join("skills").join("horizon").join("SKILL.md");
+        write_skill(&file, Some("one".into()), None, false).unwrap();
+        assert_eq!(read_optional(&file).unwrap().as_deref(), Some("one"));
+        assert!(write_skill(&file, Some("two".into()), Some("else".into()), false).is_err(), "changed in between");
+        write_skill(&file, Some("two".into()), Some("one".into()), false).unwrap();
+        assert_eq!(read_optional(&file).unwrap().as_deref(), Some("two"));
+
+        // Another file in the skill's folder stays, and so does the folder.
+        let extra = file.with_file_name("extra.md");
+        fs::write(&extra, "mine").unwrap();
+        write_skill(&file, None, Some("two".into()), false).unwrap();
+        assert!(!file.exists() && extra.exists());
+        fs::remove_file(&extra).unwrap();
+        write_skill(&file, None, None, false).unwrap();
+        assert!(!file.parent().unwrap().exists());
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

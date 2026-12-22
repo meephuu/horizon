@@ -5,6 +5,7 @@ import { Sidebar } from "@/components/shell/Sidebar";
 import { PageBar } from "@/components/shell/PageBar";
 import { Button } from "@/components/ui/button";
 import { AddProjectDialog } from "@/components/AddProjectDialog";
+import { DraftRoadmapDialog } from "@/components/DraftRoadmapDialog";
 import { SearchDialog, useSearch } from "@/components/SearchDialog";
 import { Welcome } from "@/pages/welcome/Welcome";
 import { ProjectFolderIcon } from "@/components/project-icons";
@@ -15,6 +16,7 @@ import { MyTasksPage } from "@/pages/my-tasks/MyTasksPage";
 import { ActivityPage } from "@/pages/activity/ActivityPage";
 import { pageTitles, useNav, type Page } from "@/store/nav";
 import { fixHookPaths } from "@/store/claude";
+import { updateSkill } from "@/store/skill";
 import { startLiveUpdates } from "@/store/live";
 import { startActivity } from "@/store/activity";
 import { useProjects } from "@/store/projects";
@@ -67,6 +69,8 @@ export default function App() {
   useEffect(() => {
     // Once loaded, make sure every project's Claude hooks point at this horizon.exe (it can move).
     load().then(fixHookPaths);
+    // An installed Claude skill from an older Horizon is brought up to date.
+    updateSkill();
     // roadmap.md and project.json are watched, so changes from Claude or your editor show up at once.
     const stopLive = startLiveUpdates();
     // log.jsonl feeds the Dashboard's activity cards and the drawer's History.
@@ -179,6 +183,7 @@ export default function App() {
       </div>
       <AddProjectDialog />
       <SearchDialog />
+      <DraftRoadmapDialog />
     </div>
   );
 }

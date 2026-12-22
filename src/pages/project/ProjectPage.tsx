@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { AlertTriangle, ChevronDown, CodeXml, RefreshCw, Terminal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useDraftRoadmap } from "@/components/DraftRoadmapDialog";
 import { ProjectFolderArt } from "@/components/project-icons";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -69,6 +71,11 @@ function StartClaude({ project, canOpen }: { project: Project; canOpen: boolean 
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>This project</DropdownMenuLabel>
+          {project.roadmap && (
+            <DropdownMenuItem disabled={!canOpen} onSelect={() => useDraftRoadmap.getState().open(project.path)}>
+              Draft a roadmap…
+            </DropdownMenuItem>
+          )}
           <DropdownMenuCheckboxItem
             checked={project.meta.claude.rule}
             disabled={busy || !canOpen || !canSetRules}

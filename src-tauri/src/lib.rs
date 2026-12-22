@@ -30,6 +30,8 @@ pub fn run() {
             claude::open_claude,
             claude::read_claude_settings,
             claude::write_claude_settings,
+            claude::read_claude_skill,
+            claude::write_claude_skill,
             claude::horizon_exe,
             claude::vscode_path,
             check::claude_check,

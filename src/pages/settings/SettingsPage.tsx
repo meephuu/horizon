@@ -13,6 +13,8 @@ import { CLAUDE_APPS, CLAUDE_APP_MENU_LABEL, type ClaudeApp } from "@/lib/projec
 import { claudePrompt, DEFAULT_PROMPT_TEMPLATE, PROMPT_PLACEHOLDERS, promptTemplateIssue } from "@/lib/projects/prompt";
 import { Card, Row, Segmented, SettingsLayout, SettingsMenu, useSavedNote, type SettingsSection } from "@/components/settings";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/pages/project/parts";
+import { useSkill } from "@/store/skill";
 import { saveSettings, setClaudeApp, useClaudeApp, usePromptTemplate } from "@/store/claude";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -206,6 +208,77 @@ function PromptTemplate({ flash }: { flash: Flash }) {
   );
 }
 
+/** Horizon's Claude skill (SPEC 4.5): what's installed, and Install / Update / Replace / Remove. */
+function ClaudeSkill({ flash }: { flash: Flash }) {
+  const { state, path, error, load, install, remove } = useSkill();
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const run = async (what: () => Promise<void>, done: string) => {
+    setBusy(true);
+    try {
+      await what();
+      flash(done);
+    } catch (e) {
+      flash(message(e), true);
+    }
+    setBusy(false);
+  };
+
+  const notOurs = state === "changed" || state === "other";
+  const text = {
+    missing: "Not installed",
+    current: "Installed · up to date",
+    outdated: "Installed · an update is ready",
+    changed: "Installed · you changed this copy, so Horizon leaves it alone",
+    other: "A skill named horizon is there, but Horizon didn't write it",
+  };
+  return (
+    <Row title="Horizon skill" hint="Teaches every Claude session how your roadmaps work, even without the CLAUDE.md rule.">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className={cn("mr-1 text-xs", error ? "text-ember" : "text-muted-foreground")}>{error ?? (state ? text[state] : "Looking…")}</p>
+        {state === "missing" && (
+          <Button size="sm" disabled={busy} onClick={() => run(install, "Skill installed")}>
+            Install
+          </Button>
+        )}
+        {state === "outdated" && (
+          <Button size="sm" disabled={busy} onClick={() => run(install, "Skill updated")}>
+            Update
+          </Button>
+        )}
+        {notOurs && (
+          <Button size="sm" disabled={busy} onClick={() => setConfirm(true)}>
+            Replace
+          </Button>
+        )}
+        {(state === "current" || state === "outdated") && (
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(remove, "Skill removed")}>
+            Remove
+          </Button>
+        )}
+      </div>
+      {path && (
+        <p className="mt-1.5 truncate font-mono text-2xs text-subtle" title={path}>
+          {path}
+        </p>
+      )}
+      <p className="mt-1.5 text-2xs text-subtle">Horizon keeps its own copy up to date when it starts.</p>
+      <ConfirmDialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        title="Replace this skill?"
+        description="Horizon's version takes its place. The one that's there now goes to the Recycle Bin."
+        confirmLabel="Replace"
+        onConfirm={() => run(install, "Skill replaced")}
+      />
+    </Row>
+  );
+}
+
 // ── Other sections ─────────────────────────────────────────────────────────
 
 function Editor({ vscode }: { vscode: string | null | undefined }) {
@@ -227,7 +300,7 @@ function Editor({ vscode }: { vscode: string | null | undefined }) {
 }
 
 const SHORTCUTS: { keys: string[][]; action: string; where: string }[] = [
-  { keys: [["Ctrl", "K"]], action: "Search projects and tasks", where: "Anywhere" },
+  { keys: [["Ctrl", "K"]], action: "Search, or run a command", where: "Anywhere" },
   { keys: [["Ctrl", "1…9"]], action: "Open a project by its place in the sidebar", where: "Anywhere" },
   { keys: [["Ctrl", ","]], action: "Open Settings", where: "Anywhere" },
   { keys: [["Esc"]], action: "Close the task drawer or a dialog", where: "Anywhere" },
@@ -296,6 +369,7 @@ export function SettingsPage() {
       <Card id="claude" title="Claude Code" hint="For every project.">
         <WhereClaudeOpens flash={flash} vscode={vscode} />
         <PromptTemplate flash={flash} />
+        <ClaudeSkill flash={flash} />
       </Card>
       <Editor vscode={vscode} />
       <Shortcuts />

@@ -81,7 +81,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 ## v0.2 {#m6 status:planned}
 
 - [ ] Settings: choose another editor, custom claude path {#t35 priority:low tags:settings}
-- [ ] Horizon installs and updates its own Claude skill {#t49 tags:claude}
+- [x] Horizon installs and updates its own Claude skill {#t49 tags:claude}
   A personal skill (~/.claude/skills/horizon/SKILL.md, written by hand 2026-12-16) teaches every Claude session the
   .horizon/ files and the roadmap format. Let Horizon write it from Settings so it matches the app's version.
 - [ ] Timeline view in the Roadmap {#t36}
@@ -92,7 +92,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   Chat about the current project ("break this task down", "what's left?").
 - [ ] Command palette (Ctrl+K) {#t39}
   Grows from v0.1's Ctrl+K search popup (commands as well as projects and tasks).
-- [ ] Draft a roadmap with Claude {#t40 tags:claude}
+- [x] Draft a roadmap with Claude {#t40 tags:claude}
   From a README or a rough idea.
 
 ## v0.3 {#m7 status:planned}

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ChevronDown, Columns3, Flag, List, Plus, Redo2, Search, Undo2, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, Columns3, Flag, List, Plus, Redo2, Search, Terminal, Undo2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { todayISO } from "@/lib/dates";
 import { focusMilestone } from "@/lib/projects/summary";
 import type { Project } from "@/lib/projects/model";
-import { DEFAULT_FILTERS, allTags, filtersActive, isReadOnly, type DueFilter, type Priority, type TaskFilters } from "@/lib/roadmap";
+import { DEFAULT_FILTERS, allTags, filtersActive, isReadOnly, taskEntries, type DueFilter, type Priority, type TaskFilters } from "@/lib/roadmap";
 import { useEditor, useUndoState } from "@/store/editor";
 import { useProjectView, useRoadmapView } from "@/store/roadmapView";
 import { Button } from "@/components/ui/button";
+import { useDraftRoadmap } from "@/components/DraftRoadmapDialog";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -80,6 +81,7 @@ export function RoadmapTab({ project }: { project: Project }) {
   const f = view.filters;
   const setFilters = (patch: Partial<TaskFilters>) => update(path, (v) => ({ filters: { ...v.filters, ...patch } }));
   const tags = allTags(roadmap);
+  const noTasks = roadmap.milestones.every((_, i) => taskEntries(roadmap, i).length === 0);
   const errors = roadmap.issues.filter((i) => i.severity === "error");
 
   useUndoKeys(path, !readOnly);
@@ -318,6 +320,21 @@ export function RoadmapTab({ project }: { project: Project }) {
           </div>
         )}
       </div>
+
+      {noTasks && !readOnly && (
+        <section className="card mt-3 flex flex-wrap items-center gap-3 p-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Let Claude draft it</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Claude reads the project, or a rough idea from you, and suggests milestones and tasks before it writes them.
+            </p>
+          </div>
+          <Button onClick={() => useDraftRoadmap.getState().open(path)}>
+            <Terminal strokeWidth={1.75} />
+            Draft a roadmap
+          </Button>
+        </section>
+      )}
 
       {roadmap.milestones.length === 0 ? (
         <section className="card mt-3 p-4">
