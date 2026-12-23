@@ -4,11 +4,13 @@
 > global Settings page, the Add Project modal, Welcome and the Dashboard empty states are built and checked by hand.
 
 ## Session 2026-12-23: v0.1 fixes and most of v0.2
-**On `main` (v0.1):** the focus card shows the project with the latest real work; projects can be reordered in the
-sidebar; the Claude tab opens in the project's own VS Code window; turning logging off removes an empty `.claude`.
-A new installer was built from it: `src-tauri/target/release/bundle/nsis/Horizon_0.1.0_x64-setup.exe`. **Not installed yet.**
+**Everything below is on `main`** (v0.2 merged 2026-12-23) and in the Horizon installed on this PC the same day. The
+version number is still 0.1.0. Nothing has been pushed to GitHub.
 
-**On branch `v0.2`, not merged:** the Claude skill in Settings (SPEC 4.5), Draft a roadmap (4.6), the command palette
+**v0.1 fixes:** the focus card shows the project with the latest real work; projects can be reordered in the
+sidebar; the Claude tab opens in the project's own VS Code window; turning logging off removes an empty `.claude`.
+
+**v0.2 features:** the Claude skill in Settings (SPEC 4.5), Draft a roadmap (4.6), the command palette
 (5.8), the Notes tab (5.9) and the Timeline view (5.4). v0.2 still has: another editor / custom claude path (#t35) and
 the Claude panel (#t38).
 
@@ -19,10 +21,8 @@ milestones, and its click through to the List.
 **Not checked by hand:** "Copy and open Claude" in the draft dialog, and whether Claude follows the new notes.md lines.
 
 **For you to do:**
-1. Install the new v0.1 installer, from your own terminal or File Explorer (not Claude's shell).
-2. The hand check before release (#t25).
-3. Try `v0.2` with `pnpm tauri dev`, then merge it. Nothing has been pushed to GitHub.
-4. In v0.2's Settings, press **Replace** on the Horizon skill once: the one on this PC was written by hand, so Horizon
+1. The hand check before release (#t25).
+2. In Settings, press **Replace** on the Horizon skill once: the one on this PC was written by hand, so Horizon
    leaves it alone until you do.
 
 Dev note: editing `SearchDialog.tsx` while the app runs can stop Ctrl+K until you press F5 (hot reload only, not a bug).
