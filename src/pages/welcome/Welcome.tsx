@@ -1,9 +1,9 @@
 // Welcome / first launch (docs/SPEC.md → 5.1). Decided 2026-12-15: its own centred page in place of the Dashboard while
-// no projects are listed (no greeting, no empty cards), with the glowing logo, one line on what Horizon does, the
+// no projects are listed (no greeting, no empty cards), with the logo, one line on what Horizon does, the
 // Claude check (what Horizon opens, see claudeCheck.ts) and "Add your first project".
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, CircleAlert, CircleDashed, FolderPlus, RotateCw } from "lucide-react";
-import logo from "@/assets/horizon-logo-glow.svg";
+import logo from "@/assets/horizon-logo.svg";
 import { Button } from "@/components/ui/button";
 import * as api from "@/lib/projects/api";
 import { checkReady, checkRows, type CheckState } from "@/lib/projects/claudeCheck";
@@ -85,7 +85,7 @@ export function Welcome() {
   const addFromPicker = useProjects((s) => s.addFromPicker);
   return (
     <div className="flex min-h-full flex-col items-center justify-center px-6 py-12 text-center">
-      <img src={logo} alt="" className="h-[110px] w-[200px] object-cover" />
+      <img src={logo} alt="" className="size-[120px]" />
       <h1 className="mt-4">Welcome to Horizon</h1>
       <p className="mt-1.5 max-w-[560px] text-sm text-muted-foreground">
         Plan each project as milestones and tasks, and see what you and Claude Code get done.

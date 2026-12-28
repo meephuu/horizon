@@ -52,7 +52,7 @@ The roadmap lives as plain Markdown inside each project folder (`.horizon/roadma
 ## Brand Commitments
 
 - Name: **Horizon**.
-- Logo: an eclipse ring cut by a glowing horizon line (`idea/horizon-logo/*.svg`).
+- Logo: an eclipse ring cut by a glowing horizon line (`src/assets/horizon-logo.svg`).
 - Palette (binding): True Eclipse, from `idea/design-idea/palette.png`: core #FFF6EA, gold #FFC174, ember #E16235, crimson #A12032, wine #7A1240, black #000000, night #120818.
 - Binding style direction from the user: minimal and flat, **almost-black background**, not glassy. The gradient appears only on a few important elements.
 

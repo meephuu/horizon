@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { AppWindow, Code2, Info, Keyboard, RotateCcw, Terminal, type LucideIcon } from "lucide-react";
-import logo from "@/assets/horizon-logo-glow.svg";
+import logo from "@/assets/horizon-logo.svg";
 import { cn } from "@/lib/utils";
 import * as api from "@/lib/projects/api";
 import { CLAUDE_APPS, CLAUDE_APP_MENU_LABEL, type ClaudeApp } from "@/lib/projects/model";
@@ -347,7 +347,7 @@ function About() {
   return (
     <Card id="about" title="About">
       <div className="flex items-center gap-4 pt-1">
-        <img src={logo} alt="" className="h-14 w-24 flex-none object-cover" />
+        <img src={logo} alt="" className="size-14 flex-none" />
         <div>
           <p className="text-sm font-semibold">Horizon</p>
           <p className="font-mono text-2xs text-subtle">{version ? `Version ${version}` : "Version …"}</p>
