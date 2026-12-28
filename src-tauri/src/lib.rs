@@ -4,6 +4,7 @@ mod files;
 mod git;
 pub mod hook;
 mod inspect;
+pub mod uninstall;
 mod watch;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

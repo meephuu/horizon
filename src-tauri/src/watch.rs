@@ -170,21 +170,24 @@ mod tests {
         let project = dir.join("proj");
         let horizon = project.join(HORIZON_DIR);
         fs::create_dir_all(&horizon).unwrap();
-        fs::write(horizon.join("roadmap.md"), "# A\n").unwrap();
+        // Each file appears whole, and each change has another size: a poll that lands in the middle of a plain write
+        // sees two changes, and two writes within one tick of the clock look the same when their sizes match.
+        let save = |name: &str, text: &str| crate::files::write_atomic(&horizon.join(name), text).unwrap();
+        save("roadmap.md", "# A\n");
         let name = project.to_string_lossy().to_string();
         let (tx, rx) = channel();
         let _stop = start_poller(&[name.clone()], tx);
         let next = || rx.recv_timeout(Duration::from_secs(3)).expect("a change should be reported");
 
-        fs::write(horizon.join("roadmap.md"), "# B\n").unwrap();
+        save("roadmap.md", "# B, changed\n");
         assert_eq!(next(), (name.clone(), CHANGED_EVENT));
-        fs::write(horizon.join("project.json"), "{}").unwrap();
+        save("project.json", "{}");
         assert_eq!(next(), (name.clone(), CHANGED_EVENT));
-        fs::write(horizon.join("log.jsonl"), "{}\n").unwrap();
+        save("log.jsonl", "{}\n");
         assert_eq!(next(), (name.clone(), LOG_EVENT));
-        fs::write(horizon.join("notes.md"), "# Notes\n").unwrap();
+        save("notes.md", "# Notes\n");
         assert_eq!(next(), (name.clone(), NOTES_EVENT));
-        fs::write(horizon.join("notes.txt"), "not watched").unwrap();
+        save("notes.txt", "not watched");
         assert!(rx.recv_timeout(POLL * 3).is_err());
 
         // The whole point: Windows lets the folder be renamed while it's watched.

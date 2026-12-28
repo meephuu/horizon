@@ -231,6 +231,9 @@ off, the Overview's Claude card and the Activity tab offer a **Turn on** button.
   must never break Claude.
 - When Horizon starts, it checks that the `<horizon.exe>` path in each project's hooks is still
   correct (it can change after an app update) and fixes it.
+- Uninstalling runs `horizon.exe uninstall` first (`src-tauri/installer-hooks.nsh`, not during an update), which takes
+  Horizon's hooks out of every project in config.json. Everything else stays, and installing again puts the hooks back
+  at the first start. Projects taken off the list before that keep theirs.
 - Merge carefully: keep any existing hooks the user already has, and only add or remove Horizon's entries
   (any command ending in `horizon.exe" hook`, whatever its folder). If only Horizon's hooks were in the file,
   turning them off deletes it. A file that isn't valid JSON is never overwritten.
@@ -493,8 +496,9 @@ Everything else uses flat colours. No gradient text.
 - Dark theme only in the MVP.
 
 ### Logo
-The files are in `idea/horizon-logo/`. Use `horizon-logo-true-eclipse.svg` in the sidebar and as the app icon,
-and `horizon-logo-glow.svg` on the Welcome page. The logo's horizontal line inspired the progress line.
+Since 1.0.0: the ring **without tails** in the True Eclipse colors, everywhere. `src/assets/horizon-logo.svg` is for the
+Welcome page and Settings; `src-tauri/icons/source/app-icon.svg` is the app icon, a little thicker so it holds up small.
+The first drafts, with tails, are in `idea/horizon-logo/`. The logo's horizontal line inspired the progress line.
 
 ---
 
