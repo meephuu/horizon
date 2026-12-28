@@ -27,3 +27,6 @@ dist-ssr
 src-tauri/target
 src-tauri/gen/schemas
 *.tsbuildinfo
+
+# Design reference pictures: kept on this PC only
+idea/design-idea/*.jpg

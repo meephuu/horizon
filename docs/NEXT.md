@@ -3,6 +3,14 @@
 > Last session: 2026-12-23 (see the section right below). Before that, 2026-12-15: Step 3 is done. **Step 4 is done**: the project Activity, Overview and Settings tabs, the
 > global Settings page, the Add Project modal, Welcome and the Dashboard empty states are built and checked by hand.
 
+## Session 2026-12-28: version 1.0.0
+The user finished the hand check (#t25). For the first public release: the no-tails logo in the True Eclipse colors, the
+uninstaller takes Horizon's hooks out of the projects (`src-tauri/src/uninstall.rs`), publisher meephuu, MIT license,
+README, and the watcher test no longer fails at random. The reference pictures in `idea/design-idea` are no longer in git.
+**To release again:** raise the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, run
+`pnpm tauri build`, publish the setup .exe as a GitHub release, then change `src/release.ts` in the website
+(`../horizon-web`). Not signed, and no updater yet.
+
 ## Session 2026-12-23: v0.1 fixes and most of v0.2
 **Everything below is on `main`** (v0.2 merged 2026-12-23) and in the Horizon installed on this PC the same day. The
 version number is still 0.1.0. Nothing has been pushed to GitHub.

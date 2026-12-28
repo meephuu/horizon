@@ -48,16 +48,16 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] Custom colour picker for projects {#t47 tags:design}
   A sixth swatch opens Horizon's own picker (square, hue bar, hex); in Add Project and project Settings.
 
-## v0.1 {#m1 status:active start:2026-12-04}
+## v0.1 {#m1 status:done start:2026-12-04}
 
 - [x] Release build: installer and app icon {#t24 priority:high tags:release}
   `pnpm tauri build`; check the installed app finds VS Code and fixes the hook paths.
-- [ ] Hand check before release {#t25 priority:high tags:release}
+- [x] Hand check before release {#t25 priority:high tags:release}
   Things only a person can try (see docs/NEXT.md, "Not checked").
-  - [ ] Add Project and Relink with the real Windows folder picker
-  - [ ] Claude desktop app and Terminal as where Claude opens
-  - [ ] Start Claude from the Dashboard's empty Claude tab
-  - [ ] A PC without VS Code: the red notes and the Claude check
+  - [x] Add Project and Relink with the real Windows folder picker
+  - [x] Claude desktop app and Terminal as where Claude opens
+  - [x] Start Claude from the Dashboard's empty Claude tab
+  - [x] A PC without VS Code: the red notes and the Claude check
 - [x] "You left off in…" and project card times from log.jsonl {#t26 tags:dashboard}
   They still use roadmap.md's save time.
 - [x] Git commits in the Dashboard's Recent activity {#t27 tags:dashboard}
